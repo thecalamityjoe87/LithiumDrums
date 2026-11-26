@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PartitionedConvolution.h"
 #include "Svf.h"
 
 #include <juce_dsp/juce_dsp.h>
@@ -25,15 +26,16 @@ struct ConvolutionSettings
 /** The Room return: a measured (or synthesized) space, by convolution.
 
     The send is filtered and pre-delayed, then convolved with the impulse
-    response by juce::dsp::Convolution, in its non-uniform partitioned mode:
-    the first 512 samples of the IR are convolved in small blocks (zero
-    latency), the rest in larger ones, which is much cheaper for a reverb's
-    long tail.
+    response by PartitionedConvolution: the first 1024 samples of the IR are
+    convolved in small blocks (zero latency), the rest in larger ones, which
+    is much cheaper for a reverb's long tail, with the work for those spread
+    evenly over the calls, so small host buffers don't get periodic spikes.
 
-    The IR itself is loaded elsewhere (IrLoader): Convolution's
-    loadImpulseResponse() is wait-free, and the Convolution builds the new
-    engine on a background thread of its own and swaps it in lock-free at
-    the start of a later process() call, so the audio thread never waits.
+    The IR itself is loaded elsewhere (IrLoader): PartitionedConvolution's
+    loadImpulseResponse() returns at once, the convolution builds the new
+    engine on a background thread of its own, and process() swaps it in
+    without waiting at the start of a later call, so the audio thread never
+    waits.
 
     process() is the audio thread's; everything else is called while it isn't
     running (prepare) or is lock-free. When nothing has been sent for longer
@@ -42,10 +44,7 @@ struct ConvolutionSettings
 class ConvolutionReverb
 {
 public:
-    static constexpr int headSize = 512;
     static constexpr double maxPreDelayMs = 250.0;
-
-    ConvolutionReverb();
 
     /** Allocates everything. Not real-time safe. */
     void prepare (double sampleRate, int maxBlockSize);
@@ -56,7 +55,7 @@ public:
                   const ConvolutionSettings&) noexcept;
 
     /** For IrLoader: the engine to load IRs into. */
-    juce::dsp::Convolution& getEngine() noexcept         { return convolution; }
+    PartitionedConvolution& getEngine() noexcept         { return convolution; }
 
     /** The current IR's length, so the reverb knows when it has rung out.
         Set by IrLoader when it sends an IR. */
@@ -66,7 +65,7 @@ public:
     int getLatency() const                               { return convolution.getLatency(); }
 
 private:
-    juce::dsp::Convolution convolution;
+    PartitionedConvolution convolution;
     double sampleRate = 44100.0;
 
     std::array<dsp::SvfState, 2> lowCut, highCut;

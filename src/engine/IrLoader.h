@@ -32,9 +32,9 @@ namespace irs
 /** Loads impulse responses into the Room reverb, on a thread of its own.
 
     The message thread asks for an IR (request()); the loader decodes it,
-    normalises it, applies the Decay setting (see below), and hands it to
-    the ConvolutionReverb's juce::dsp::Convolution with loadImpulseResponse(),
-    which is wait-free. The Convolution then prepares the new IR on a
+    normalizes it, applies the Decay setting (see below), and hands it to
+    the ConvolutionReverb's PartitionedConvolution with loadImpulseResponse(),
+    which returns at once. The convolution then prepares the new IR on a
     background thread of its own and swaps it in lock-free at the start of a
     later audio block. The audio thread never waits for any of this.
 
@@ -80,7 +80,7 @@ public:
     Status getStatus() const;
 
     /** Held around ConvolutionReverb::prepare(), so a prepare never overlaps
-        this thread handing the Convolution an IR. Never taken on the audio thread. */
+        this thread handing the convolution an IR. Never taken on the audio thread. */
     std::mutex& getEngineLock() noexcept         { return engineLock; }
 
 private:

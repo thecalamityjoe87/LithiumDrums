@@ -5,18 +5,13 @@
 namespace lithium
 {
 
-ConvolutionReverb::ConvolutionReverb()
-    : convolution (juce::dsp::Convolution::NonUniform { headSize })
-{
-}
-
 void ConvolutionReverb::prepare (double newSampleRate, int maxBlockSize)
 {
     sampleRate = newSampleRate;
 
-    // Convolution resamples the IR to this rate itself, and re-prepares the
+    // The convolution resamples the IR to this rate itself, and rebuilds the
     // last IR it was given.
-    convolution.prepare ({ sampleRate, (juce::uint32) maxBlockSize, 2 });
+    convolution.prepare (sampleRate, maxBlockSize);
     wet.setSize (2, maxBlockSize);
 
     const auto length = juce::nextPowerOfTwo ((int) std::ceil (maxPreDelayMs * 0.001 * sampleRate) + 4);
@@ -118,9 +113,7 @@ void ConvolutionReverb::process (const float* inL, const float* inR, float* outL
     lowCut = lc;
     highCut = hc;
 
-    // AudioBlock only wraps the buffer's channel pointers; nothing is allocated.
-    juce::dsp::AudioBlock<float> block (wet.getArrayOfWritePointers(), 2, (size_t) numSamples);
-    convolution.process (juce::dsp::ProcessContextReplacing<float> (block));
+    convolution.process (wl, wr, numSamples);
 
     for (int i = 0; i < numSamples; ++i)
     {

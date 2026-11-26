@@ -282,8 +282,7 @@ void IrLoader::run()
 
             {
                 std::scoped_lock lock (engineLock);
-                reverb.getEngine().loadImpulseResponse (std::move (ir), sourceRate, juce::dsp::Convolution::Stereo::yes,
-                                                        juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+                reverb.getEngine().loadImpulseResponse (std::move (ir), sourceRate);
                 reverb.setTailSeconds (seconds);
             }
 

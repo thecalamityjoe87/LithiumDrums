@@ -5,6 +5,9 @@
 #include "engine/KitLoader.h"
 #include "engine/Mixer.h"
 
+#include <algorithm>
+#include <chrono>
+#include <numeric>
 #include <thread>
 
 namespace lithium
@@ -46,6 +49,70 @@ namespace
         const auto loaded = waitFor ([&p] { p.applyPendingKitLoad(); return ! p.isKitLoading() && p.getKitInfo() != nullptr; });
         p.applyPendingKitLoad();
         return loaded;
+    }
+
+    /** A room-like stereo IR: decaying noise after a direct sound, scaled by
+        energy as IrLoader does it. */
+    juce::AudioBuffer<float> makeTestIr (double irRate, double seconds, int seed)
+    {
+        juce::Random random (seed);
+        const auto length = (int) (seconds * irRate);
+        juce::AudioBuffer<float> ir (2, length);
+        double energy = 0.0;
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            for (int i = 0; i < length; ++i)
+            {
+                const auto x = i == ch * 7 ? 1.0f : (random.nextFloat() * 2.0f - 1.0f) * 0.3f * std::exp (-6.9f * (float) i / (float) length);
+                ir.setSample (ch, i, x);
+                energy += (double) x * x;
+            }
+        }
+
+        ir.applyGain ((float) (0.125 / std::sqrt (energy / 2.0)));
+        return ir;
+    }
+
+    /** Times each of a run of blocks, several times over, and keeps each
+        block's fastest time: what's left is the cost of the work that block
+        does, rather than the scheduler's interruptions. */
+    struct BlockTimes
+    {
+        std::vector<double> sorted;   // microseconds
+
+        double median() const       { return sorted[sorted.size() / 2]; }
+        double max() const          { return sorted.back(); }
+        double mean() const         { return std::accumulate (sorted.begin(), sorted.end(), 0.0) / (double) sorted.size(); }
+
+        juce::String describe() const
+        {
+            return "mean " + juce::String (mean(), 1) + " us, median " + juce::String (median(), 1) + " us, 99th percentile " + juce::String (sorted[sorted.size() * 99 / 100], 1)
+                 + " us, max " + juce::String (max(), 1) + " us (" + juce::String (max() / median(), 1) + "x the median)";
+        }
+    };
+
+    template <typename Reset, typename Process>
+    BlockTimes timeBlocks (int numBlocks, Reset&& reset, Process&& process)
+    {
+        BlockTimes times;
+        times.sorted.assign ((size_t) numBlocks, 1.0e9);
+
+        for (int pass = 0; pass < 5; ++pass)
+        {
+            reset();
+
+            for (int b = 0; b < numBlocks; ++b)
+            {
+                const auto start = std::chrono::steady_clock::now();
+                process (b);
+                const auto us = std::chrono::duration<double, std::micro> (std::chrono::steady_clock::now() - start).count();
+                times.sorted[(size_t) b] = std::min (times.sorted[(size_t) b], us);
+            }
+        }
+
+        std::sort (times.sorted.begin(), times.sorted.end());
+        return times;
     }
 
     /** A mixer with the test kit, and an impulse on the first drum's channel. */
@@ -292,6 +359,193 @@ public:
             loader.request ({ -1, juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("no-such-ir.wav"), 1.0f });
             expect (waitFor ([&] { return ! loader.getStatus().loading; }));
             expect (loader.getStatus().error.isNotEmpty());
+        }
+
+        beginTest ("The room convolution matches juce::dsp::Convolution, at any block size");
+        {
+            // A 44.1 kHz IR, so it's resampled on the way in too.
+            const auto ir = makeTestIr (44100.0, 1.0, 3);
+            const auto length = (int) (1.5 * rate);
+            juce::Random random (11);
+            juce::AudioBuffer<float> noise (2, length), impulse (2, length);
+            impulse.clear();
+            impulse.setSample (0, 100, 1.0f);
+            impulse.setSample (1, 700, 1.0f);
+
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < length; ++i)
+                    noise.setSample (ch, i, random.nextFloat() - 0.5f);
+
+            for (const auto blockSize : { 32, 96, 256, 1024, 0 })   // 0: anything from 1 to 1024
+            {
+                for (const auto* signal : { &impulse, &noise })
+                {
+                    const auto maxBlock = blockSize > 0 ? blockSize : 1024;
+                    juce::dsp::Convolution reference (juce::dsp::Convolution::NonUniform { 512 });
+                    reference.loadImpulseResponse (juce::AudioBuffer<float> (ir), 44100.0, juce::dsp::Convolution::Stereo::yes,
+                                                   juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+                    reference.prepare ({ rate, (juce::uint32) maxBlock, 2 });   // builds it now, so there's no crossfade
+
+                    PartitionedConvolution convolution;
+                    convolution.loadImpulseResponse (juce::AudioBuffer<float> (ir), 44100.0);
+                    convolution.prepare (rate, maxBlock);
+
+                    auto expected = *signal, actual = *signal;
+                    juce::Random sizes (blockSize + 1);
+
+                    for (int start = 0; start < length;)
+                    {
+                        const auto n = std::min (blockSize > 0 ? blockSize : 1 + sizes.nextInt (1024), length - start);
+                        juce::dsp::AudioBlock<float> block (expected.getArrayOfWritePointers(), 2, (size_t) start, (size_t) n);
+                        reference.process (juce::dsp::ProcessContextReplacing<float> (block));
+                        convolution.process (actual.getWritePointer (0, start), actual.getWritePointer (1, start), n);
+                        start += n;
+                    }
+
+                    float error = 0.0f, peak = 0.0f;
+
+                    for (int ch = 0; ch < 2; ++ch)
+                    {
+                        for (int i = 0; i < length; ++i)
+                        {
+                            error = std::max (error, std::abs (actual.getSample (ch, i) - expected.getSample (ch, i)));
+                            peak = std::max (peak, std::abs (expected.getSample (ch, i)));
+                        }
+                    }
+
+                    const auto what = juce::String (signal == &impulse ? "impulse" : "noise") + ", blocks of "
+                                    + (blockSize > 0 ? juce::String (blockSize) : juce::String ("1 to 1024"));
+                    expect (peak > 1.0e-3f, what);
+                    expect (error < 1.0e-5f, what + ": off by " + juce::String (error));
+                }
+            }
+        }
+
+        beginTest ("The room reverb's cost is even from block to block at small buffers");
+        {
+            // juce::dsp::Convolution's non-uniform mode, which the reverb used
+            // to use, is timed too, for comparison.
+            const auto ir = makeTestIr (rate, 3.0, 5);
+            constexpr int blockSize = 32, numBlocks = 3000;
+            juce::Random random (6);
+            juce::AudioBuffer<float> input (2, blockSize * numBlocks), out (2, blockSize);
+
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < input.getNumSamples(); ++i)
+                    input.setSample (ch, i, random.nextFloat() - 0.5f);
+
+            juce::dsp::Convolution reference (juce::dsp::Convolution::NonUniform { 512 });
+            reference.loadImpulseResponse (juce::AudioBuffer<float> (ir), rate, juce::dsp::Convolution::Stereo::yes,
+                                           juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+            reference.prepare ({ rate, (juce::uint32) blockSize, 2 });
+
+            const auto before = timeBlocks (numBlocks, [&] { reference.reset(); }, [&] (int b)
+            {
+                out.copyFrom (0, 0, input, 0, b * blockSize, blockSize);
+                out.copyFrom (1, 0, input, 1, b * blockSize, blockSize);
+                juce::dsp::AudioBlock<float> block (out);
+                reference.process (juce::dsp::ProcessContextReplacing<float> (block));
+            });
+
+            ConvolutionReverb reverb;
+            reverb.getEngine().loadImpulseResponse (juce::AudioBuffer<float> (ir), rate);
+            reverb.prepare (rate, blockSize);
+
+            const auto now = timeBlocks (numBlocks, [&] { reverb.reset(); }, [&] (int b)
+            {
+                reverb.process (input.getReadPointer (0, b * blockSize), input.getReadPointer (1, b * blockSize),
+                                out.getWritePointer (0), out.getWritePointer (1), blockSize, ConvolutionSettings {});
+            });
+
+            logMessage ("juce::dsp::Convolution (non-uniform, 512): " + before.describe());
+            logMessage ("ConvolutionReverb: " + now.describe());
+            expect (now.max() <= 3.0 * now.median(), "the slowest block takes " + juce::String (now.max() / now.median(), 1) + "x the median");
+        }
+
+        beginTest ("The room reverb doesn't allocate, even while it swaps IRs");
+        {
+            ConvolutionReverb reverb, fresh;
+            reverb.getEngine().loadImpulseResponse (makeTestIr (rate, 2.0, 7), rate);
+            reverb.setTailSeconds (2.0f);
+            reverb.prepare (rate, 256);
+
+            juce::Random random (8);
+            juce::AudioBuffer<float> input (2, 256), out (2, 256);
+            int allocations = 0;
+
+            auto play = [&] (int blocks)
+            {
+                test::ScopedAllocationCounter counter;
+
+                for (int b = 0; b < blocks; ++b)
+                {
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < 256; ++i)
+                            input.setSample (ch, i, random.nextFloat() - 0.5f);
+
+                    reverb.process (input.getReadPointer (0), input.getReadPointer (1),
+                                    out.getWritePointer (0), out.getWritePointer (1), 256, ConvolutionSettings {});
+                }
+
+                allocations += counter.count();
+            };
+
+            play (50);
+
+            // A new IR, at another rate: built on the convolution's thread,
+            // then crossfaded to (over 50 ms) while playing.
+            const auto second = makeTestIr (44100.0, 1.0, 9);
+            reverb.getEngine().loadImpulseResponse (juce::AudioBuffer<float> (second), 44100.0);
+            expect (waitFor ([&] { return reverb.getEngine().isSwapWaiting(); }));
+            play (50);
+            expect (! reverb.getEngine().isSwapWaiting(), "it was picked up");
+
+            // And another, reset in the middle of its crossfade.
+            reverb.getEngine().loadImpulseResponse (makeTestIr (rate, 0.5, 10), rate);
+            expect (waitFor ([&] { return reverb.getEngine().isSwapWaiting(); }));
+            play (2);
+
+            {
+                test::ScopedAllocationCounter counter;
+                reverb.reset();
+                allocations += counter.count();
+            }
+
+            play (50);
+            expectEquals (allocations, 0);
+
+            // Back to the second: the reverb now sounds just like one that was
+            // prepared with it.
+            reverb.getEngine().loadImpulseResponse (juce::AudioBuffer<float> (second), 44100.0);
+            expect (waitFor ([&] { return reverb.getEngine().isSwapWaiting(); }));
+            play (20);
+            reverb.reset();
+            fresh.getEngine().loadImpulseResponse (juce::AudioBuffer<float> (second), 44100.0);
+            fresh.prepare (rate, 256);
+
+            // Silence first, so its width settles from where prepare() leaves it.
+            juce::AudioBuffer<float> expected (2, 256);
+            input.clear();
+
+            for (int b = 0; b < 20; ++b)
+                fresh.process (input.getReadPointer (0), input.getReadPointer (1), expected.getWritePointer (0), expected.getWritePointer (1), 256, ConvolutionSettings {});
+
+            input.setSample (0, 10, 1.0f);
+            input.setSample (1, 20, 1.0f);
+            float error = 0.0f;
+
+            for (int b = 0; b < 200; ++b)
+            {
+                reverb.process (input.getReadPointer (0), input.getReadPointer (1), out.getWritePointer (0), out.getWritePointer (1), 256, ConvolutionSettings {});
+                fresh.process (input.getReadPointer (0), input.getReadPointer (1), expected.getWritePointer (0), expected.getWritePointer (1), 256, ConvolutionSettings {});
+                input.clear();
+
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < 256; ++i)
+                        error = std::max (error, std::abs (out.getSample (ch, i) - expected.getSample (ch, i)));
+            }
+
+            expectEquals (error, 0.0f);
         }
 
         beginTest ("The master chain leaves the mix alone with every stage off");

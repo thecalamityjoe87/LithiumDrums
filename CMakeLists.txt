@@ -111,6 +111,7 @@ target_sources(LithiumDrums PRIVATE
     src/engine/dsp/ChannelChain.cpp
     src/engine/dsp/FdnReverb.cpp
     src/engine/dsp/ConvolutionReverb.cpp
+    src/engine/dsp/PartitionedConvolution.cpp
     src/engine/dsp/TempoDelay.cpp
     src/engine/dsp/MasterChain.cpp
     src/ui/LithiumLookAndFeel.cpp
