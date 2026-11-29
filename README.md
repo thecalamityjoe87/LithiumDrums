@@ -82,6 +82,8 @@ Each installer lets you pick the standalone app and the plugin formats. The inst
 
 Then open Lithium Drums (in your DAW, rescan plugins and add it to an instrument track), press **Browse** in the header and download a kit. For rock, start with CrocellKit or Naked Drums.
 
+To play the standalone app from an electronic kit or MIDI keyboard, choose your audio output and MIDI input under Options › Audio/MIDI Settings. On Linux it can use ALSA or JACK (including PipeWire's JACK support); on Windows, WASAPI, DirectSound or ASIO (your interface's own ASIO driver, or ASIO4ALL) for the lowest latency; on macOS, Core Audio.
+
 ## The kits
 
 The kits and grooves aren't in this repository; they're free libraries by other people, and Lithium Drums downloads them for you. Open the kit browser (Browse, in the header): every library that isn't installed yet is there, greyed out, with a Download button. It fetches the library from its authors' site, converts it and deletes the download again, so there's nothing to unzip or keep around. The Grooves tab does the same for the grooves. From a terminal, `LithiumImport --list-packs` lists them and `LithiumImport --install <id>` (or `all`) installs one. How it works is in [docs/packs.md](docs/packs.md).

@@ -225,9 +225,15 @@ target_compile_definitions(LithiumDrums
         JUCE_USE_MP3AUDIOFORMAT=0
         JUCE_USE_LAME_AUDIO_FORMAT=0
         JUCE_USE_WINDOWS_MEDIA_FORMAT=0
-        # JACK only on Linux: macOS and Windows have no JACK headers on a
-        # normal system (and use Core Audio / WASAPI and ASIO instead).
+        # The standalone app's audio systems, beside JUCE's defaults (ALSA on
+        # Linux, WASAPI and DirectSound on Windows, Core Audio on macOS):
+        # JACK on Linux (PipeWire's JACK support too; JUCE loads libjack at
+        # runtime, so only its headers are needed to build), and ASIO on
+        # Windows, for an interface's own ASIO driver or ASIO4ALL (JUCE
+        # comes with the ASIO SDK's headers, under the GPLv3). macOS and
+        # Windows have no JACK headers on a normal system.
         $<$<PLATFORM_ID:Linux>:JUCE_JACK=1>
+        $<$<PLATFORM_ID:Windows>:JUCE_ASIO=1>
         LITHIUM_VERSION_STRING="${PROJECT_VERSION}"
         LITHIUM_AUTHOR_STRING="${LITHIUM_AUTHOR}"
         LITHIUM_COMPANY_STRING="${LITHIUM_COMPANY_NAME}"
