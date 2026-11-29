@@ -11,6 +11,14 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# No linker dependency files (ld's --dependency-file, which CMake 3.27+ uses
+# with Ninja). JUCE names the plugin's shared code "libLithium
+# Drums_SharedCode.a", and ld writes that space unescaped, so Ninja read it
+# as two files that don't exist and relinked the standalone app, the plugins
+# and the tests on every build, changed or not. Links still follow the
+# libraries and objects CMake knows about.
+set(CMAKE_LINK_DEPENDS_USE_LINKER OFF)
+
 option(LITHIUM_BUILD_TESTS "Build the headless engine tests" ON)
 option(LITHIUM_COPY_PLUGINS "Copy built plugins to the user plugin folders (~/.vst3, ~/.clap)" OFF)
 
