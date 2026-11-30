@@ -29,7 +29,7 @@ jobs:
     # The oldest supported Ubuntu, so the binaries run on older glibc too.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -38,7 +38,7 @@ jobs:
             libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libgl-dev libcurl4-openssl-dev
       - name: Build and package
         run: scripts/package.sh release dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: dist/*.tar.gz
@@ -46,14 +46,14 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Install Inno Setup and Ninja
         run: choco install innosetup ninja -y --no-progress
       - name: Build and package
         shell: pwsh
         run: scripts/package.ps1 -Preset release -OutputDirectory dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
@@ -70,7 +70,7 @@ jobs:
       HAS_CERTS: ${{ secrets.MACOS_CERTIFICATES_P12 != '' }}
       HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Ninja
         run: brew install ninja
       - name: Import signing certificates
@@ -97,7 +97,7 @@ jobs:
           LITHIUM_SIGN_APP: ${{ secrets.MACOS_SIGN_APP }}
           LITHIUM_SIGN_INSTALLER: ${{ secrets.MACOS_SIGN_INSTALLER }}
         run: scripts/package.sh release dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: |
@@ -109,7 +109,7 @@ jobs:
     needs: [linux, windows, macos]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
