@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<LithiumPreset formatVersion="2" kitId="basalt-garnet" kitPath="" kitName="Garnet"
+<LithiumPreset formatVersion="3" kitId="basalt-garnet" kitPath="" kitName="Garnet"
                description="Close mics only and no reverb: a short, tight kick, a snare cut off right after the crack, short toms and the honk taken out of the mids.">
   <swaps/>
-  <LithiumDrums>
+  <LithiumDrums roomIrId="studio" emulatedRoomId="seminar-room">
     <PARAM id="delay_feedback" value="35.0"/>
     <PARAM id="delay_highcut" value="6000.0"/>
     <PARAM id="delay_lowcut" value="150.0"/>
@@ -897,7 +897,7 @@
     <PARAM id="mic_emulate_room" value="0.0"/>
     <PARAM id="mic_emulated_room" value="1.0"/>
     <PARAM id="piece10_attack" value="0.1000000014901161"/>
-    <PARAM id="piece10_choke_note" value="-1.0"/>
+    <PARAM id="piece10_choke_note" value="88.0"/>
     <PARAM id="piece10_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece10_comp_makeup" value="0.0"/>
     <PARAM id="piece10_comp_mix" value="100.0"/>
@@ -910,7 +910,7 @@
     <PARAM id="piece10_dynamics" value="0.0"/>
     <PARAM id="piece10_eq_high_freq" value="8000.0"/>
     <PARAM id="piece10_eq_high_gain" value="0.0"/>
-    <PARAM id="piece10_eq_hpf" value="20.0"/>
+    <PARAM id="piece10_eq_hpf" value="300.0"/>
     <PARAM id="piece10_eq_low_freq" value="100.0"/>
     <PARAM id="piece10_eq_low_gain" value="0.0"/>
     <PARAM id="piece10_eq_mid1_freq" value="400.0"/>
@@ -943,10 +943,10 @@
     <PARAM id="piece10_trans_on" value="0.0"/>
     <PARAM id="piece10_trans_sustain" value="0.0"/>
     <PARAM id="piece10_tune" value="0.0"/>
-    <PARAM id="piece10_volume" value="-2.399997711181641"/>
+    <PARAM id="piece10_volume" value="-5.399997711181641"/>
     <PARAM id="piece10_width" value="100.0"/>
     <PARAM id="piece11_attack" value="0.1000000014901161"/>
-    <PARAM id="piece11_choke_note" value="-1.0"/>
+    <PARAM id="piece11_choke_note" value="90.0"/>
     <PARAM id="piece11_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece11_comp_makeup" value="0.0"/>
     <PARAM id="piece11_comp_mix" value="100.0"/>
@@ -959,7 +959,7 @@
     <PARAM id="piece11_dynamics" value="0.0"/>
     <PARAM id="piece11_eq_high_freq" value="8000.0"/>
     <PARAM id="piece11_eq_high_gain" value="0.0"/>
-    <PARAM id="piece11_eq_hpf" value="20.0"/>
+    <PARAM id="piece11_eq_hpf" value="300.0"/>
     <PARAM id="piece11_eq_low_freq" value="100.0"/>
     <PARAM id="piece11_eq_low_gain" value="0.0"/>
     <PARAM id="piece11_eq_mid1_freq" value="400.0"/>
@@ -992,7 +992,7 @@
     <PARAM id="piece11_trans_on" value="0.0"/>
     <PARAM id="piece11_trans_sustain" value="0.0"/>
     <PARAM id="piece11_tune" value="0.0"/>
-    <PARAM id="piece11_volume" value="-2.399997711181641"/>
+    <PARAM id="piece11_volume" value="-5.399997711181641"/>
     <PARAM id="piece11_width" value="100.0"/>
     <PARAM id="piece12_attack" value="0.1000000014901161"/>
     <PARAM id="piece12_choke_note" value="-1.0"/>
@@ -1093,7 +1093,7 @@
     <PARAM id="piece13_volume" value="-2.399997711181641"/>
     <PARAM id="piece13_width" value="100.0"/>
     <PARAM id="piece14_attack" value="0.1000000014901161"/>
-    <PARAM id="piece14_choke_note" value="87.0"/>
+    <PARAM id="piece14_choke_note" value="-1.0"/>
     <PARAM id="piece14_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece14_comp_makeup" value="0.0"/>
     <PARAM id="piece14_comp_mix" value="100.0"/>
@@ -1106,7 +1106,7 @@
     <PARAM id="piece14_dynamics" value="0.0"/>
     <PARAM id="piece14_eq_high_freq" value="8000.0"/>
     <PARAM id="piece14_eq_high_gain" value="0.0"/>
-    <PARAM id="piece14_eq_hpf" value="300.0"/>
+    <PARAM id="piece14_eq_hpf" value="20.0"/>
     <PARAM id="piece14_eq_low_freq" value="100.0"/>
     <PARAM id="piece14_eq_low_gain" value="0.0"/>
     <PARAM id="piece14_eq_mid1_freq" value="400.0"/>
@@ -1139,10 +1139,10 @@
     <PARAM id="piece14_trans_on" value="0.0"/>
     <PARAM id="piece14_trans_sustain" value="0.0"/>
     <PARAM id="piece14_tune" value="0.0"/>
-    <PARAM id="piece14_volume" value="-5.399997711181641"/>
+    <PARAM id="piece14_volume" value="-2.399997711181641"/>
     <PARAM id="piece14_width" value="100.0"/>
     <PARAM id="piece15_attack" value="0.1000000014901161"/>
-    <PARAM id="piece15_choke_note" value="90.0"/>
+    <PARAM id="piece15_choke_note" value="-1.0"/>
     <PARAM id="piece15_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece15_comp_makeup" value="0.0"/>
     <PARAM id="piece15_comp_mix" value="100.0"/>
@@ -1155,7 +1155,7 @@
     <PARAM id="piece15_dynamics" value="0.0"/>
     <PARAM id="piece15_eq_high_freq" value="8000.0"/>
     <PARAM id="piece15_eq_high_gain" value="0.0"/>
-    <PARAM id="piece15_eq_hpf" value="300.0"/>
+    <PARAM id="piece15_eq_hpf" value="20.0"/>
     <PARAM id="piece15_eq_low_freq" value="100.0"/>
     <PARAM id="piece15_eq_low_gain" value="0.0"/>
     <PARAM id="piece15_eq_mid1_freq" value="400.0"/>
@@ -1188,7 +1188,7 @@
     <PARAM id="piece15_trans_on" value="0.0"/>
     <PARAM id="piece15_trans_sustain" value="0.0"/>
     <PARAM id="piece15_tune" value="0.0"/>
-    <PARAM id="piece15_volume" value="-5.399997711181641"/>
+    <PARAM id="piece15_volume" value="-2.399997711181641"/>
     <PARAM id="piece15_width" value="100.0"/>
     <PARAM id="piece16_attack" value="0.1000000014901161"/>
     <PARAM id="piece16_choke_note" value="-1.0"/>
@@ -1926,7 +1926,7 @@
     <PARAM id="piece6_volume" value="-5.399997711181641"/>
     <PARAM id="piece6_width" value="100.0"/>
     <PARAM id="piece7_attack" value="0.1000000014901161"/>
-    <PARAM id="piece7_choke_note" value="88.0"/>
+    <PARAM id="piece7_choke_note" value="86.0"/>
     <PARAM id="piece7_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece7_comp_makeup" value="0.0"/>
     <PARAM id="piece7_comp_mix" value="100.0"/>
@@ -1975,7 +1975,7 @@
     <PARAM id="piece7_volume" value="-5.399997711181641"/>
     <PARAM id="piece7_width" value="100.0"/>
     <PARAM id="piece8_attack" value="0.1000000014901161"/>
-    <PARAM id="piece8_choke_note" value="86.0"/>
+    <PARAM id="piece8_choke_note" value="87.0"/>
     <PARAM id="piece8_comp_attack" value="10.00000190734863"/>
     <PARAM id="piece8_comp_makeup" value="0.0"/>
     <PARAM id="piece8_comp_mix" value="100.0"/>
