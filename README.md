@@ -6,7 +6,7 @@
 
 ![The Kit page: a drum kit on stage in a studio room, with the selected piece and the groove player in the corners](docs/images/kit.jpg)
 
-VST3, CLAP, AU and a standalone app · Linux, Windows and macOS · Version 0.9.8 · Free software, [GNU AGPLv3](LICENSE)
+VST3, CLAP, AU and a standalone app · Linux, Windows and macOS · Version 1.0.0 · Free software, [GNU AGPLv3](LICENSE)
 
 By Isaac Joseph ([Calamity Audio](https://github.com/thecalamityjoe87)).
 
@@ -78,7 +78,7 @@ Download the installer for your system from the [Releases](../../releases) page:
 - **Windows:** run `LithiumDrums-<version>-windows-setup.exe`.
 - **macOS:** open `LithiumDrums-<version>-macos.pkg`.
 
-Each installer lets you pick the standalone app and the plugin formats. The installers aren't signed yet, so Windows may show a SmartScreen warning ("More info", then "Run anyway") and macOS may refuse to open it as coming from an unidentified developer (allow it under System Settings › Privacy & Security, Open Anyway).
+Each installer lets you pick the standalone app and the plugin formats. The installers aren't signed yet, so Windows may show a SmartScreen warning ("More info", then "Run anyway") and macOS may refuse to open it as coming from an unidentified developer (allow it under System Settings › Privacy & Security, Open Anyway). Signing for Windows is coming; see the [Code signing policy](#code-signing-policy).
 
 Then open Lithium Drums (in your DAW, rescan plugins and add it to an instrument track), press **Browse** in the header and download a kit. For rock, start with CrocellKit or Naked Drums.
 
@@ -103,23 +103,23 @@ The kits and grooves aren't in this repository; they're free libraries by other 
 | Tchimera Drum Kit (Tchackpoum's Ludwig Black Cortex recordings), made for e-kits | 800 MB | CC BY-SA 4.0 (music made with it: CC0) |
 | Groove MIDI Dataset (Google Magenta) | 3 MB | CC BY 4.0 |
 
-Kits go into your kits folder: `~/.local/share/Lithium Drums/Kits` on Linux, `~/Library/Application Support/Lithium Drums/Kits` on macOS, `%LOCALAPPDATA%\Lithium Drums\Kits` on Windows. You can change it in the plugin's settings (the gear in the top right). Grooves go into a Grooves folder next to it.
+Kits go into your kits folder: `~/.local/share/Lithium Drums/Kits` on Linux, `~/Library/Application Support/Lithium Drums/Kits` on macOS, `%LOCALAPPDATA%\Lithium Drums\Kits` on Windows. You can change it in the plugin's settings (Settings, in the menu at the top right). Grooves go into a Grooves folder next to it.
 
 If you've downloaded a library yourself, `LithiumImport <folder>` converts it from the unpacked folder (for CrocellKit, the `CrocellKit` folder inside the zip; for The Open Source Drum Kit, the `the-open-source-drumkit-master` folder). On the same drive, the audio is hard-linked rather than copied, so the kits take no extra space, and deleting the download afterwards is fine.
 
-The kits' authors ask to be credited when you publish music made with them; the About dialog (the "i" button) shows the credits of every installed pack. SM Drums has no licence beyond its author's "use it in your productions", so don't pass that converted kit on. The Basalt Kits (from the AVL Drumkits), the Salamander kits and the Tchimera Drum Kit are share-alike: music you make with them is yours to license, but the converted kits themselves may only be passed on under the same licence, which is why each library is kept in a pack of its own.
+The kits' authors ask to be credited when you publish music made with them; the About dialog (About and credits, in the menu at the top right) shows the credits of every installed pack. SM Drums has no licence beyond its author's "use it in your productions", so don't pass that converted kit on. The Basalt Kits (from the AVL Drumkits), the Salamander kits and the Tchimera Drum Kit are share-alike: music you make with them is yours to license, but the converted kits themselves may only be passed on under the same licence, which is why each library is kept in a pack of its own.
 
 ## Using it
 
-The box in the middle of the header is the preset menu: your presets, the factory presets, and under "Start from a kit" every installed kit. The arrows either side step through them, and an asterisk shows when the sound has changed since it was saved. Save your own with Save as...; presets go in a `Presets` folder next to the kits folder, one `.lithiumpreset` file each.
+The box in the middle of the header is the preset menu: your presets, the factory presets, and under "Start from a kit" every installed kit. The arrows either side step through them, and an asterisk shows when the sound has changed since it was saved. The two buttons to its left undo and redo changes to the sound: controls, kits, presets and swapped pieces, up to 100 steps (also Ctrl+Z and Ctrl+Shift+Z, or Cmd on a Mac, when the plugin has the keyboard; in a DAW the host often keeps those keys). Save your own with Save as...; presets go in a `Presets` folder next to the kits folder, one `.lithiumpreset` file each. In a DAW, the factory presets are also in the host's own preset (program) list, as "Rock: Arena Thunder" and so on, after "Custom", which stands for any other sound.
 
-Every kit plays from the same MIDI map, Lithium Standard: General MIDI plus a fixed note for every other kind of hit. Cymbals are choked by notes 85-92, also the same on every kit. The MIDI panel (the MIDI button in the header, which flashes as notes arrive) also offers each library's own map, General MIDI and the e-kit maps. Learn remaps any articulation; Save as keeps the map for other projects, and Set as default starts every new instance with it. E-kit settings belong to the MIDI map, not to presets, so loading a preset never changes your hardware setup.
+Every kit plays from the same MIDI map, Lithium Standard: General MIDI plus a fixed note for every other kind of hit. Cymbals are choked by notes 85-92, also the same on every kit. The MIDI panel (MIDI mapping, in the menu at the top right of the header; the menu button flashes as notes arrive) also offers each library's own map, General MIDI and the e-kit maps. Learn remaps any articulation; Save as keeps the map for other projects, and Set as default starts every new instance with it. E-kit settings belong to the MIDI map, not to presets, so loading a preset never changes your hardware setup.
 
 On the Grooves page, pick a style and a groove, then click any phrase or fill tile to hear it. With the tempo on Host it follows your project's tempo and stays in step while the project plays. Drag a tile (or the Drag MIDI handle) onto a track to get its MIDI, written in the notes of whichever MIDI map you use. Import, next to Rescan, adds a folder of your own MIDI grooves (or a pack from elsewhere) to the page, styled by its folders ([docs/grooves.md](docs/grooves.md)).
 
 For mixing in a DAW, enable the plugin's sixteen stereo aux outs in the host, then pick an output for each channel in the Mixer; several can share one, such as all the toms on Aux 4. The plugin adds no latency unless you switch on the limiter's lookahead on the FX page, which adds 2 ms and tells the host.
 
-Kits over 512 MB stream from disk. The first time one streams, its audio is decoded into a stream cache (`~/.cache/Lithium Drums/Stream Cache` on Linux, `~/Library/Caches/...` on macOS, `%LOCALAPPDATA%\Lithium Drums\Stream Cache` on Windows), which takes a few seconds and about as much disk space as the kit takes in RAM. The header says "Caching" while that happens; after that the kit loads in a fraction of a second. Settings (the gear in the header) has the streaming mode, the preload size, a button to clear the cache, and the kits folder. Muting a mic for a couple of seconds unloads it from memory.
+Kits over 512 MB stream from disk. The first time one streams, its audio is decoded into a stream cache (`~/.cache/Lithium Drums/Stream Cache` on Linux, `~/Library/Caches/...` on macOS, `%LOCALAPPDATA%\Lithium Drums\Stream Cache` on Windows), which takes a few seconds and about as much disk space as the kit takes in RAM. The header says "Caching" while that happens; after that the kit loads in a fraction of a second. Settings (in the menu at the top right of the header) has the streaming mode, the preload size, a button to clear the cache, and the kits folder. Muting a mic for a couple of seconds unloads it from memory.
 
 ## Licence and credits
 
@@ -128,6 +128,19 @@ Lithium Drums is Copyright (C) 2026 Isaac Joseph. It is free software: you can r
 The packages also carry `THIRD-PARTY-NOTICES.txt`, the copyright notices and licences of the code built into the program (JUCE and the libraries it includes, the VST3 SDK, CLAP, the LZMA SDK) and of the fonts. `scripts/third-party-notices.py` writes it from the licence files of the downloaded dependencies, so it follows their versions.
 
 The grooves are the Groove MIDI Dataset's drummers', under CC BY 4.0; the About dialog credits them. The Room reverb's Seminar Room IR is from the HOMULA-RIR dataset (Politecnico di Milano, CC BY 4.0); its other IRs are synthesized by `tools/irgen` and are CC0. The fonts (Barlow, Barlow Condensed, IBM Plex Mono) are under the SIL Open Font License; see `assets/fonts/`. JUCE is dual-licensed under the AGPLv3 and a commercial licence. The kits are their authors', under the licences in the table above.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+This covers the Windows releases: the installer, the standalone app, the VST3 and CLAP plugins and `LithiumImport`. They are built from this repository by GitHub Actions (`.github/workflows/release.yml`), and only those builds are signed. Every release is approved by hand before it is signed.
+
+Team roles:
+
+- Committers and reviewers: [Isaac Joseph](https://github.com/thecalamityjoe87)
+- Approvers: [Isaac Joseph](https://github.com/thecalamityjoe87)
+
+Privacy: Lithium Drums sends no information about you or your use of it. It connects to the internet only when you ask it to: to download a kit or groove library from its authors' site (Browse, then Download, or `LithiumImport --install`), and to open a link in your web browser.
 
 ## Development
 
@@ -167,7 +180,7 @@ Each system gets a graphical installer that shows the two ways to use Lithium Dr
 
 Running the Linux installer again offers Update and Remove; Remove deletes only what it installed (it keeps a list in `~/.local/lib/lithium-drums/install.json`), never kits, presets or settings. It also runs from a terminal: `./"Install Lithium Drums" --install` (or `--remove`).
 
-`.github/workflows/release.yml` builds all three on GitHub's machines: run it from the Actions tab, or push a version tag (`v0.9.8`) to get a draft release with the installers attached. Unsigned, Windows shows a SmartScreen warning and macOS an "unidentified developer" one; the workflow's comments list the secrets that turn on macOS signing and notarization (an Apple Developer account).
+`.github/workflows/release.yml` builds all three on GitHub's machines: run it from the Actions tab, or push a version tag (`v1.0.0`) to get a draft release with the installers attached. Signing is optional, and the workflow's comments list the secrets and variables that turn it on; without them the installers are built unsigned. On Windows, SignPath Foundation signs the programs and then the installer for free (see the [Code signing policy](#code-signing-policy)); `package.ps1 -StageOnly` and `-FromStaging` leave room for that between building and packaging, `packaging/windows/signpath.ps1` moves the files, and `packaging/windows/signpath-artifact-configuration.xml` is the configuration to give SignPath. On macOS, signing and notarization need a paid Apple Developer account; with it, the app, the plugins and `LithiumImport` in both the .pkg and the .zip are signed, and both files are notarized.
 
 The icon and the installers' artwork (`assets/icon/`) are drawn from the same code as the header's logo (`src/ui/Logo.cpp`); after changing it, run `scripts/make-icons.sh` (needs ImageMagick).
 
@@ -178,6 +191,7 @@ build/release/LithiumDrumsTests                    # engine, loader, streaming, 
 build/release/LithiumHostSmokeTest_artefacts/Release/LithiumHostSmokeTest   # loads the VST3 like a host
 build/release/LithiumDrumsTests --measure-kit "<kit folder>"   # plays a real kit and reports its memory use
 build/release/LithiumDrumsTests --measure-kit "<kit folder>" --stream --stress 30 --cold   # streams it, under load, from a cold cache
+build/release/LithiumDrumsTests --measure-kit "<kit folder>" --stream --stress 30 --offline  # as fast as it can, like a DAW export: must have 0 dropouts
 build/release/LithiumDrumsTests --measure-kit "<kit folder>" --stress 30 --full-mix       # with every effect and all the shaping switched on
 build/release/LithiumDrumsTests --measure-kit "<kit folder>" --map roland-vdrums           # through the Roland map, sweeping the hi-hat pedal and snare position
 build/release/LithiumDrumsTests --midi-audit                                               # every installed kit against every MIDI map, and every articulation played once
@@ -187,6 +201,12 @@ build/release/LithiumDrumsTests --emulation-compare "<kit folder>" [--out <folde
 ```
 
 The tests use a small synthesized kit that the build generates, so they don't need the real kits.
+
+[pluginval](https://github.com/Tracktion/pluginval) checks the plugin the way hosts use it. The release workflow runs it at strictness 10 on every system, on the VST3 and on macOS also on the AU, and stops if it fails. To run it here:
+
+```
+pluginval --strictness-level 10 --validate "build/release/LithiumDrums_artefacts/Release/VST3/Lithium Drums.vst3"
+```
 
 ### Re-rendering the kit images
 

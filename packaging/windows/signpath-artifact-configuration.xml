@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The artifact configuration for Lithium Drums' SignPath project: paste it into
+  the project on signpath.io (Artifact configurations, the default one).
+
+  The release workflow sends two signing requests per Windows build, each a
+  zip of a flat folder:
+    1. the programs: Lithium Drums.exe, LithiumImport.exe, and the VST3 and
+       CLAP plugins renamed to .dll (see packaging/windows/signpath.ps1)
+    2. the installer, LithiumDrums-<version>-windows-setup.exe, built from the
+       signed programs
+  This one configuration covers both: every .exe and .dll in the zip.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="*.exe" max-matches="unbounded" />
+      <include path="*.dll" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

@@ -1,8 +1,8 @@
 # MIDI maps and e-kits
 
 A MIDI map says which note plays what. Lithium Drums ships ten, picked in the
-MIDI panel (the round MIDI button in the header, which also lights up when
-notes arrive):
+MIDI panel (MIDI mapping, in the menu at the top right of the header; the
+menu button lights up when notes arrive):
 
 | Map | What it's for |
 |---|---|
@@ -95,7 +95,9 @@ default it plays on 66 and on 59. The kit's own notes always win.
 
 Whatever a map still doesn't reach (a kit's tenth snare articulation, a second
 china, a bucket) gets a **spare note**: the first free note from 96 up, then
-from 0 up, then from 60 up, in kit order. A spare never takes a note the map
+from 0 up, then from 60 up, in the kit's own order (as its kit.json lists the
+pieces, with pieces added on the Kit tab last; not the Kit tab's order, so
+spares stay where they were before 1.0). A spare never takes a note the map
 has an entry for (even one this kit can't play), so the map's own notes keep
 their meaning; under Lithium Standard spares land on 0-20 and 60-84. Notes
 85-95 are kept for the cymbal choke notes. Spare notes aren't part of the map: they're worked out again for

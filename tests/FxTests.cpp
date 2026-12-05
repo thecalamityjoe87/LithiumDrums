@@ -1,6 +1,7 @@
 #include "AllocationCounter.h"
 #include "FxPresets.h"
 #include "PluginProcessor.h"
+#include "Presets.h"
 #include "engine/IrLoader.h"
 #include "engine/KitLoader.h"
 #include "engine/Mixer.h"
@@ -214,6 +215,71 @@ public:
             expectEquals (value (after, params::pieceParamId (0, params::roomSend)), params::minVolumeDb);
             expect (value (after, params::limitOn) < 0.5f);
             expect (value (after, params::ChannelId::master().param (params::compOn)) < 0.5f, "the master chain starts off");
+        }
+
+        beginTest ("The room IR choices load by IR id, so built-in IRs can be added later");
+        {
+            const auto numBuiltIn = (float) irs::builtIn().size();
+
+            // Saves a project, moves the saved room choices to the wrong
+            // place (as a longer built-in list would) and loads it again.
+            auto roundTrip = [this] (LithiumDrumsProcessor& from, bool keepIds)
+            {
+                juce::MemoryBlock state;
+                from.getStateInformation (state);
+                auto tree = juce::ValueTree::fromXml (*juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize()));
+
+                for (const auto* id : { params::roomIr, params::emulatedRoomIr })
+                    tree.getChildWithProperty ("id", id).setProperty ("value", 1, nullptr);
+
+                if (! keepIds)
+                    for (const auto* property : { "roomIrId", "emulatedRoomId" })
+                        tree.removeProperty (property, nullptr);
+
+                juce::MemoryBlock moved;
+                juce::AudioProcessor::copyXmlToBinary (*tree.createXml(), moved);
+
+                LithiumDrumsProcessor to;
+                to.setStateInformation (moved.getData(), (int) moved.getSize());
+                expect (! to.getParameters().state.hasProperty ("roomIrId"), "the ids don't stay in the live state");
+                return std::pair { value (to, params::roomIr), value (to, params::emulatedRoomIr) };
+            };
+
+            LithiumDrumsProcessor builtIn;
+            setParam (builtIn, params::roomIr, 3.0f);
+            setParam (builtIn, params::emulatedRoomIr, 2.0f);
+            const auto [room, emulated] = roundTrip (builtIn, true);
+            expectWithinAbsoluteError (room, 3.0f, 0.01f, "a built-in room IR is found by its id");
+            expectWithinAbsoluteError (emulated, 2.0f, 0.01f, "so is the emulated room");
+
+            LithiumDrumsProcessor custom;
+            const auto irFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Lithium test IR.wav");
+            custom.setRoomIrFile (irFile);
+            expectWithinAbsoluteError (value (custom, params::roomIr), numBuiltIn, 0.01f);
+            expectWithinAbsoluteError (roundTrip (custom, true).first, numBuiltIn, 0.01f, "\"Custom file\" stays the custom file");
+
+            expectWithinAbsoluteError (roundTrip (builtIn, false).first, 1.0f, 0.01f, "a save without ids (before 1.0) goes by the place");
+
+            // Presets carry the ids too.
+            const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Lithium room id test.lithiumpreset");
+            presets::Contents contents;
+            contents.kitId = "test-kit";
+            contents.parameters = builtIn.getParameters().copyState();
+            expect (presets::write (file, contents).wasOk());
+
+            auto xml = juce::XmlDocument::parse (file);
+            auto tree = juce::ValueTree::fromXml (*xml);
+
+            for (auto child : tree)
+                if (auto param = child.getChildWithProperty ("id", params::roomIr); param.isValid())
+                    param.setProperty ("value", 1, nullptr);
+
+            expect (tree.createXml()->writeTo (file));
+            presets::Contents read;
+            expect (presets::read (file, read).wasOk());
+            expectWithinAbsoluteError ((float) read.parameters.getChildWithProperty ("id", params::roomIr)["value"], 3.0f, 0.01f,
+                                       "a preset's room IR is found by its id");
+            file.deleteFile();
         }
 
         beginTest ("Sends reach their return before or after the fader");
@@ -635,6 +701,11 @@ public:
             expectWithinAbsoluteError (value (processor, params::masterVolume), -6.0f, 0.05f, "the master fader isn't part of the FX page");
             processor.selectFxSlot (1);
             expectWithinAbsoluteError (value (processor, params::delayFeedback), 70.0f, 0.01f);
+            setParam (processor, params::roomIr, 4.0f);
+            processor.selectFxSlot (0);
+            expectWithinAbsoluteError (value (processor, params::delayFeedback), 20.0f, 0.01f);
+            processor.selectFxSlot (1);
+            expectWithinAbsoluteError (value (processor, params::roomIr), 4.0f, 0.01f, "B keeps its room IR");
             processor.selectFxSlot (0);
         }
 

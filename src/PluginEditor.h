@@ -18,6 +18,7 @@ public:
 
     void resized() override;
     void parentHierarchyChanged() override;
+    bool keyPressed (const juce::KeyPress&) override;
 
 private:
     /** For the standalone app's window: JUCE draws that window's title bar

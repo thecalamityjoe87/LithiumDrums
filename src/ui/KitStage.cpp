@@ -154,7 +154,7 @@ void KitStage::showFinishes()
 
 void KitStage::resized()
 {
-    // The renders are of a 1280 x 744 stage, the Kit tab's size. It's scaled
+    // The renders are of a 1280 x 744 stage, near the Kit tab's size. It's scaled
     // to cover the whole component, centred, so a component of another shape
     // crops the room's edges rather than squashing the kit.
     const auto cover = std::max ((float) getWidth() / (float) theme::windowWidth, (float) getHeight() / (float) theme::stageHeight);

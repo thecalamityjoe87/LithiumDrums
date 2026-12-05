@@ -601,6 +601,24 @@ void apply (KitManifest& kit, const PieceSwaps& swaps)
     kit.pieces.erase (std::remove_if (kit.pieces.begin(), kit.pieces.end(),
                                       [&] (const PieceManifest& p) { return removed.contains (p.id); }),
                       kit.pieces.end());
+
+    // Finally, the pieces in the Kit tab's order: Kick, Snare, Hi-Hat, the
+    // toms, the cymbals, then the Extras. A piece's parameters are numbered
+    // by its place in this list, so piece 1 is the kick and piece 2 the snare
+    // in almost every kit, and host automation stays on the same kind of drum
+    // when the kit changes. Before 1.0 the pieces stayed in the kit's own
+    // order, with added pieces last; legacyIndex remembers that place, so
+    // saves from then can be moved over (params::moveFromLegacyOrder).
+    for (size_t i = 0; i < kit.pieces.size(); ++i)
+        kit.pieces[i].legacyIndex = (int) i;
+
+    // Stable, so pieces without a slot (only possible past maxPieces) keep
+    // their order, at the end.
+    std::stable_sort (kit.pieces.begin(), kit.pieces.end(), [] (const PieceManifest& a, const PieceManifest& b)
+    {
+        auto key = [] (const PieceManifest& p) { return p.slot >= 0 ? p.slot : maxPieces; };
+        return key (a) < key (b);
+    });
 }
 
 std::optional<PieceSwap> find (const PieceSwaps& swaps, const juce::String& pieceId)

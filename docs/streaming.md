@@ -9,7 +9,7 @@ read.
 
 ## When a kit streams
 
-The Settings panel (the gear in the header) has three modes:
+The Settings panel (Settings, in the menu at the top right of the header) has three modes:
 
 - **Large kits** (the default) streams kits that would take more than 512 MB
   in RAM. DRSKit, MuldjordKit and Virtuosity stream. Salamander and the Basalt
@@ -120,6 +120,23 @@ If the disk does fall behind, the voice plays silence for the missing frames
 (a *dropout*) and carries on in step with its other mics. The disk thread
 then skips ahead to where the voice is. The header's DISK readout turns red
 for a few seconds after a dropout, and its tooltip counts them.
+
+**Offline rendering.** When the host exports or freezes a track it renders
+as fast as it can, often 10 times real time or more, and no preload lasts
+long enough for that. So while the host says it is rendering offline
+(`isNonRealtime()`), processBlock sets `StreamStats::waitForDisk`, and a
+voice whose frames haven't arrived wakes the disk thread and waits for them
+instead of playing silence. Blocking is fine there: nobody is listening, and
+every frame has to be in the file. The wait always ends, because one read is
+at most 2056 frames (a 256-frame slice at the highest pitch ratio) and the
+disk thread fills a ring to at least two 4096-frame chunks ahead of the
+voice. If the disk delivers nothing for 10 s, the kit stops waiting, so a
+broken cache file leaves gaps in the export rather than hanging it.
+
+Measured with `--stress 20 --rate 48000 --offline` on DRSKit Full: before
+this, the export ran at 13.6x real time with 5021 dropouts (1.1 million
+frames of silence); now 0 dropouts at 12 to 14x, cold cache included, and
+3.8x with `--full-mix`. The check costs nothing measurable in real time.
 
 ## Measurements
 

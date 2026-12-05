@@ -17,6 +17,36 @@ LithiumDrumsEditor::LithiumDrumsEditor (LithiumDrumsProcessor& p)
                      theme::windowWidth * 2, theme::windowHeight * 2);
     getConstrainer()->setFixedAspectRatio ((double) theme::windowWidth / (double) theme::windowHeight);
     setSize (theme::windowWidth, theme::windowHeight);
+
+    // Undo and redo keys reach the editor from whichever control has the
+    // keyboard focus. In a DAW the host usually keeps the keyboard (and its
+    // own Ctrl+Z), so the header's buttons are the sure way; the standalone
+    // app's window takes the focus itself, so the keys always work there.
+    if (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
+        setWantsKeyboardFocus (true);
+}
+
+bool LithiumDrumsEditor::keyPressed (const juce::KeyPress& key)
+{
+    // Ctrl+Z / Cmd+Z, and Shift with it or Ctrl+Y to redo. (KeyPress
+    // compares letters regardless of case.)
+    using juce::ModifierKeys;
+    auto& history = static_cast<LithiumDrumsProcessor&> (processor).getUndoHistory();
+
+    if (key == juce::KeyPress ('z', ModifierKeys::commandModifier, 0))
+    {
+        history.undo();
+        return true;
+    }
+
+    if (key == juce::KeyPress ('z', ModifierKeys::commandModifier | ModifierKeys::shiftModifier, 0)
+        || key == juce::KeyPress ('y', ModifierKeys::commandModifier, 0))
+    {
+        history.redo();
+        return true;
+    }
+
+    return false;
 }
 
 LithiumDrumsEditor::~LithiumDrumsEditor()

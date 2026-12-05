@@ -98,7 +98,10 @@ defaults, so 0 dB and centre mean "as the kit was mixed". A kit has at most
 
 ## Pieces, articulations and zones
 
-`pieces` lists the kit's drums and cymbals (at most 24). Each has:
+`pieces` lists the kit's drums and cymbals (at most 24). Once loaded they're
+put in the Kit tab's slot order (see [Slots](#slots-filling-and-emptying)),
+whatever order the file lists them in; the file's order only decides which
+piece of a kind comes first (which crash is Crash 1). Each has:
 
 | Key        | Meaning |
 |------------|---------|
@@ -290,7 +293,7 @@ DRSKit Full, and "MuldjordKit Low" is MuldjordKit tuned down.
 | Key           | Meaning |
 |---------------|---------|
 | `base`        | The id of the kit whose recordings the preset plays. It must be a kit, not another preset. It is looked for in the preset's own content pack first, then anywhere in the kits folder. |
-| `pieces`      | Which of the base kit's pieces to use, in this order (the order decides stage slots and strips). Each names a base `piece` and may give `articulations` (which ones, in this order: the first is what a click plays), and a new `id`, `name`, `role`, `tune`, `volumeDb`, `decay` or `chokeNote`. A piece can be used twice under two ids, tuned differently. Leave `pieces` out to keep them all. |
+| `pieces`      | Which of the base kit's pieces to use. Among pieces of a kind, this order decides which slot each goes to (which tom is Tom 1); the kit's own order is the slots'. Each names a base `piece` and may give `articulations` (which ones, in this order: the first is what a click plays), and a new `id`, `name`, `role`, `tune`, `volumeDb`, `decay` or `chokeNote`. A piece can be used twice under two ids, tuned differently. Leave `pieces` out to keep them all. |
 | `mics`        | Changes to the base kit's mics, by id: `enabled: false` leaves a mic out (it is never loaded, so the preset needs less memory), and `volumeDb`, `pan` and `name` replace the kit's defaults. |
 | `midiMap`     | The preset's own map. Without one, the base kit's map is used for the pieces the preset keeps (under their new ids). |
 | `name`, `description`, `tags` | The preset's own. |
@@ -304,7 +307,7 @@ preset did (the base kit's settings stay its 0 dB, as for any kit). Two kinds
 of change stay built in instead:
 
 - one the control can't show: a level change outside -60..+12 dB, a tuning
-  change beyond 12 semitones, a decay longer than the base kit's;
+  change beyond 24 semitones, a decay longer than the base kit's;
 - the level of the only mic a preset keeps. That mic is the whole mix, and its
   level matches it to the base kit's mix (the Virtuosity Ribbon preset plays
   the ribbon mic 12 dB up), so it isn't a fader move.
@@ -397,11 +400,20 @@ Splash), and anything with no named slot left (a second kick, a cowbell, a
 gong) to the next Extra. Every installed library fits; Basalt Cobblestone's
 nine percussion pieces fill all nine extras.
 
+The loaded kit's pieces are then in the slots' order, empty slots skipped:
+the Edit page's list, the mixer strips and the piece parameters all follow
+it. So `piece1_` is the kick and `piece2_` the snare in almost every kit,
+and host automation stays on the same kind of drum across kits. Before 1.0
+the pieces stayed in the kit's own order, with added pieces last; projects
+(state version below 3) and preset files (format below 3) saved then are
+moved over to the slots' order when their kit loads
+(`params::moveFromLegacyOrder`).
+
 An empty slot can be filled from any installed kit, and a full one emptied.
 Both are entries in the same swap list, saved the same way:
 
 - **Filling** a slot is a swap whose piece id is `slot-` and the slot's id
-  (`slot-tom3`). The new piece is added after the kit's own, named after the
+  (`slot-tom3`). The new piece takes its slot's place among the kit's own, named after the
   slot (or, in an Extra, after the piece), and mapped onto the kit's mics as
   above. In a named slot it plays as the slot's kind (a floor tom in Tom 3 is
   a rack tom, for its MIDI notes and its place on the stage); in an Extra, as

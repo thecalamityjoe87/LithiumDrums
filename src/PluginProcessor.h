@@ -4,6 +4,7 @@
 #include "Parameters.h"
 #include "Presets.h"
 #include "SelectionModel.h"
+#include "UndoHistory.h"
 #include "engine/DrumEngine.h"
 #include "engine/GroovePlayer.h"
 #include "engine/IrLoader.h"
@@ -18,6 +19,9 @@
 
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace lithium
 {
@@ -59,10 +63,16 @@ public:
     bool isMidiEffect() const override                       { return false; }
     double getTailLengthSeconds() const override             { return 0.0; }
 
-    int getNumPrograms() override                            { return 1; }
-    int getCurrentProgram() override                         { return 0; }
-    void setCurrentProgram (int) override                    {}
-    const juce::String getProgramName (int) override         { return {}; }
+    // The host's program (preset) list: "Custom", then the factory presets
+    // as "Rock: Arena Thunder". Hosts read the list once and save a project's
+    // program by number, so it's fixed when the plugin is created and doesn't
+    // depend on which kits are installed. "Custom" is any other sound: a
+    // user preset, or none; choosing it keeps the sound and only lets go of
+    // the factory preset. Hosts call these on the message thread.
+    int getNumPrograms() override                            { return 1 + (int) factoryPrograms.size(); }
+    int getCurrentProgram() override;
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock&) override;
@@ -160,13 +170,27 @@ public:
     juce::File getPresetFile() const                                 { return presetFile; }
 
     /** After a rename. */
-    void setPresetFile (const juce::File& f)                         { presetFile = f; sendChangeMessage(); }
+    void setPresetFile (const juce::File& f)                         { history.presetRenamed (presetFile, f); presetFile = f; presetChanged(); }
 
     /** Whether anything differs from the preset as it was loaded or saved. */
     bool isPresetModified() const;
 
     /** Whether a preset's kit is still loading. */
     bool isPresetLoading() const noexcept                            { return pendingPreset != nullptr; }
+
+    /** Why the last preset chosen from the host's program list didn't load
+        (its kit isn't installed, say), if the editor was open to show it.
+        Reading it clears it. */
+    /** Undo and redo of the sound (message thread). It sends its own
+        change messages; whether it can undo also depends on isKitLoading()
+        and isPresetLoading(), which this one's change messages cover. */
+    UndoHistory& getUndoHistory() noexcept                           { return history; }
+
+    struct HostPresetError
+    {
+        juce::String preset, message;
+    };
+    std::optional<HostPresetError> takeHostPresetError()             { return std::exchange (hostPresetError, std::nullopt); }
 
     //==============================================================================
     // The MIDI map (message thread). Every change is resolved against the
@@ -276,6 +300,11 @@ private:
     std::uint64_t requestKit (const KitRequest&);
     void applyPresetBaseline (const presets::Contents&);
     void addKitStarts (presets::Contents&, const KitInfo&);
+    /** After presetFile changes: tells the editor, and the host which program is current. */
+    void presetChanged();
+    UndoHistory::Callbacks historyCallbacks();
+    SoundState captureSound() const;
+    void restoreSound (const SoundState&);
     void migrateLegacyState (const KitInfo&);
     void handleAsyncUpdate() override;
     void applyLoadResult (const KitLoader::Result&);
@@ -409,16 +438,22 @@ private:
 
     juce::File presetFile;
     std::unique_ptr<PendingPreset> pendingPreset;    // waiting for its kit
+    std::vector<presets::Entry> factoryPrograms;     // the host's programs after "Custom"; set once, in the constructor
+    std::optional<HostPresetError> hostPresetError;
+    UndoHistory history { *this, historyCallbacks() };   // after the parameters, which it watches
     juce::String presetKitId;
     PieceSwaps presetSwaps;
     std::vector<std::pair<juce::RangedAudioParameter*, float>> presetValues;   // as the preset set them
-    std::optional<presets::Contents> legacyBaseline;  // a version 1 preset file's, waiting for its kit (see addKitStarts)
+    std::optional<presets::Contents> legacyBaseline;  // an older preset file's, waiting for its kit (see addKitStarts)
 
-    // A project saved before state version 2 played a kit preset's own
-    // changes under the parameters (see params::addKitStarts); this is the
-    // kit whose starts still have to be added to the restored parameters
-    // once it's loaded. Empty if there's nothing to add. Under stateMutex.
+    // A project saved before the current state version needs its kit to be
+    // brought up to date: before version 3 its pieces are in the kit's own
+    // order (see params::moveFromLegacyOrder), and before version 2 it
+    // played a kit preset's own changes under the parameters (see
+    // params::addKitStarts). This is that kit, and the version the project
+    // was saved in; empty if there's nothing to do. Under stateMutex.
     juce::File legacyStateKit;
+    int legacyStateVersion = 0;
 
     // Message thread only.
     juce::String kitError;

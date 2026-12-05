@@ -165,7 +165,12 @@ public:
                                 if (safe == nullptr || result <= 0)
                                     return;
 
-                                fxpresets::apply (state, fxpresets::factory (module)[(size_t) result - 1]);
+                                const auto& preset = fxpresets::factory (module)[(size_t) result - 1];
+
+                                if (auto* p = dynamic_cast<LithiumDrumsProcessor*> (&state.processor))
+                                    p->getUndoHistory().nameNextStep ("FX preset " + preset.name);
+
+                                fxpresets::apply (state, preset);
                                 refresh();
                             });
     }

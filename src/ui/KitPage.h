@@ -27,6 +27,10 @@ public:
     /** The page whose groove selection the stage's groove card plays. */
     void setGroovesPage (GroovesPage&);
 
+    /** The middle of the kick drum on the stage, across this page: the
+        kit's visual middle, which the header's preset group lines up with. */
+    float getKickCenterX() const;
+
     void paint (juce::Graphics&) override;
     void resized() override;
 

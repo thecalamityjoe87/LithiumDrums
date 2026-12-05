@@ -7,10 +7,9 @@
 #
 # Unsigned, the package works, but macOS warns that it's from an unidentified
 # developer, and plugins inside it may be blocked from loading. To sign and
-# notarize (needs an Apple Developer account), set before running:
-#   LITHIUM_SIGN_APP="Developer ID Application: Isaac Joseph (TEAMID)"
-#   LITHIUM_SIGN_INSTALLER="Developer ID Installer: Isaac Joseph (TEAMID)"
-#   LITHIUM_NOTARY_PROFILE=<profile saved with: xcrun notarytool store-credentials>
+# notarize (needs an Apple Developer account), set the variables listed in
+# signing.sh before running scripts/package.sh. It signs the bundles in the
+# artifacts folder first; this script signs and notarizes the package.
 set -euo pipefail
 
 artefacts="$1"
@@ -19,17 +18,11 @@ output_dir="$3"
 notices="$4"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+source "$here/signing.sh"
 id="io.github.thecalamityjoe87.lithiumdrums"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-
-# Sign the bundles first: the signature must be inside the package.
-sign_bundle() {
-    if [[ -n "${LITHIUM_SIGN_APP:-}" ]]; then
-        codesign --force --deep --timestamp --options runtime --sign "$LITHIUM_SIGN_APP" "$1"
-    fi
-}
 
 # One component package per choice. Each gets its own root folder holding
 # just its bundle, installed into its standard location.
@@ -37,7 +30,6 @@ component() {
     local name="$1" source="$2" location="$3"
     mkdir -p "$work/roots/$name"
     cp -R "$source" "$work/roots/$name/"
-    sign_bundle "$work/roots/$name/$(basename "$source")"
 
     # Turn off bundle relocation: otherwise Installer "upgrades" a copy it
     # finds anywhere on the disk (an old build, say) instead of installing
@@ -82,9 +74,9 @@ sign_args=()
 productbuild --distribution "$work/distribution.xml" --resources "$work/resources" \
     --package-path "$work/pkgs" ${sign_args[@]+"${sign_args[@]}"} "$pkg"
 
-if [[ -n "${LITHIUM_NOTARY_PROFILE:-}" ]]; then
-    xcrun notarytool submit "$pkg" --keychain-profile "$LITHIUM_NOTARY_PROFILE" --wait
-    xcrun stapler staple "$pkg"
+if [[ -n "${LITHIUM_SIGN_INSTALLER:-}" ]]; then
+    pkgutil --check-signature "$pkg"
 fi
+notarize "$pkg"
 
 echo "Created $pkg"

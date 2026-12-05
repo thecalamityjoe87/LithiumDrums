@@ -521,21 +521,30 @@ public:
 
             const auto tom3 = kitslots::find ("tom3");
 
-            beginTest ("Filling an empty slot adds the piece at the end, at its defaults");
+            beginTest ("Filling an empty slot adds the piece in the Kit tab's order, at its defaults");
             {
                 const auto before = (int) processor.getKitInfo()->pieces.size();
-                setParam (processor, params::pieceParamId (before, "volume"), -20.0f);   // left over from some earlier kit
+                const auto tom2 = pieceIndex (*processor.getKitInfo(), "tom2"), floor = pieceIndex (*processor.getKitInfo(), "floor");
+                setParam (processor, params::pieceParamId (floor, "volume"), -5.0f);
                 processor.setPieceSwap ({ kitslots::addedPieceId (tom3), "preset-other", "floor", true });
                 expect (waitForKit (processor));
 
                 const auto info = processor.getKitInfo();
                 expectEquals ((int) info->pieces.size(), before + 1);
-                const auto& added = info->pieces.back();
+                const auto addedIndex = pieceIndex (*info, kitslots::addedPieceId (tom3));
+                expectEquals (addedIndex, tom2 + 1, "Tom 3 comes after Tom 2, before the floor tom");
+                const auto& added = info->pieces[(size_t) addedIndex];
                 expectEquals (added.slot, tom3);
                 expectEquals (added.name, juce::String ("Tom 3"));
                 expect (added.role == PieceRole::tom, "a floor tom in a rack tom's slot plays as a rack tom");
                 expectEquals (added.swappedFrom, juce::String ("Kit preset-other"));
-                expectWithinAbsoluteError (getParam (processor, params::pieceParamId (before, "volume")), 0.0f, 0.01f);
+                expectWithinAbsoluteError (getParam (processor, params::pieceParamId (addedIndex, "volume")), 0.0f, 0.01f,
+                                           "the new piece starts at its defaults, not the floor tom's settings");
+                expectEquals (pieceIndex (*info, "floor"), floor + 1);
+                expectWithinAbsoluteError (getParam (processor, params::pieceParamId (floor + 1, "volume")), -5.0f, 0.01f,
+                                           "the floor tom's settings moved with it");
+                expectEquals (info->pieces[(size_t) floor + 1].legacyIndex, floor, "before 1.0 the floor tom stayed put");
+                setParam (processor, params::pieceParamId (floor + 1, "volume"), 0.0f);
             }
 
             beginTest ("Emptying a slot removes the piece; the others keep their settings");

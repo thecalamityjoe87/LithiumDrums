@@ -2,12 +2,31 @@
 #
 # Runs by hand (Actions tab > Release > Run workflow), which leaves the
 # installers as downloadable artifacts of the run, or on pushing a version tag
-# (git tag v0.9.3 && git push --tags), which also puts them in a draft GitHub
+# (git tag v1.0.0 && git push --tags), which also puts them in a draft GitHub
 # Release to check and publish.
 #
-# macOS signing and notarization happen only when these repository secrets
-# exist (Settings > Secrets and variables > Actions); without them the .pkg is
-# unsigned:
+# Signing is optional on both systems: without the secrets and variables
+# below (Settings > Secrets and variables > Actions), the installers are
+# built unsigned.
+#
+# Windows: free signing for open-source projects by SignPath Foundation
+# (https://signpath.org). Once they've accepted the project:
+#   secret   SIGNPATH_API_TOKEN        token of a SignPath user who may submit requests
+#   variable SIGNPATH_ORGANIZATION_ID  the SignPath organization's id
+#   variable SIGNPATH_PROJECT_SLUG     if the project's slug isn't "lithium-drums"
+# A version tag uses the release certificate, and each of its two signing
+# requests (the programs, then the installer) waits for approval on
+# signpath.io; a run by hand uses SignPath's test certificate. The policy
+# slugs default to release-signing and test-signing; set the variables
+# SIGNPATH_RELEASE_POLICY and SIGNPATH_TEST_POLICY if yours differ. The
+# artifact configuration to give SignPath is in packaging/windows.
+#
+# Each system's job also runs pluginval (https://github.com/Tracktion/pluginval)
+# at its strictest level on the VST3, and on macOS on the AU, before
+# packaging is finished; a failure stops the job and keeps pluginval's logs
+# as an artifact. pluginval doesn't test CLAP.
+#
+# macOS: signing and notarization need a paid Apple Developer account:
 #   MACOS_CERTIFICATES_P12      base64 of a .p12 holding both Developer ID certificates
 #   MACOS_CERTIFICATES_PASSWORD its password
 #   MACOS_SIGN_APP              "Developer ID Application: Isaac Joseph (TEAMID)"
@@ -21,8 +40,15 @@ on:
   push:
     tags: ["v*"]
 
+env:
+  # 1.0.4 is the last release with this command line; the 2.0 betas change it.
+  PLUGINVAL_VERSION: v1.0.4
+  PLUGINVAL_ARGS: --strictness-level 10 --output-dir pluginval-logs
+
 permissions:
   contents: write
+  # SignPath fetches the files to sign from this run's artifacts.
+  actions: read
 
 jobs:
   linux:
@@ -35,9 +61,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build libasound2-dev libjack-jackd2-dev \
             libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev \
-            libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libgl-dev libcurl4-openssl-dev
+            libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libgl-dev libcurl4-openssl-dev \
+            xvfb
       - name: Build and package
         run: scripts/package.sh release dist
+      - name: Validate the plugin
+        # xvfb-run gives pluginval a screen for its editor tests.
+        run: |
+          curl -sSfL -o pluginval.zip \
+            "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_Linux.zip"
+          unzip -q pluginval.zip -d pluginval
+          xvfb-run -a pluginval/pluginval $PLUGINVAL_ARGS \
+            --validate "build/release/LithiumDrums_artefacts/Release/VST3/Lithium Drums.vst3"
+      - name: Keep pluginval's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginval-linux
+          path: pluginval-logs
       - uses: actions/upload-artifact@v7
         with:
           name: linux
@@ -45,14 +86,106 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    env:
+      # Step conditions can't read secrets directly; this says whether it exists.
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      SIGNPATH_POLICY: ${{ startsWith(github.ref, 'refs/tags/v') && (vars.SIGNPATH_RELEASE_POLICY || 'release-signing') || (vars.SIGNPATH_TEST_POLICY || 'test-signing') }}
     steps:
       - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Install Inno Setup and Ninja
         run: choco install innosetup ninja -y --no-progress
-      - name: Build and package
+      - name: Build
         shell: pwsh
-        run: scripts/package.ps1 -Preset release -OutputDirectory dist
+        run: scripts/package.ps1 -Preset release -OutputDirectory dist -StageOnly
+      # Before signing, so a failing build never asks for an approval.
+      - name: Validate the plugin
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -OutFile pluginval.zip `
+            "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL_VERSION/pluginval_Windows.zip"
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $pluginvalArgs = $env:PLUGINVAL_ARGS -split ' '
+          # Start-Process -Wait, so the step waits for the GUI program and gets its exit code.
+          $run = Start-Process pluginval/pluginval.exe -Wait -PassThru -NoNewWindow -ArgumentList ($pluginvalArgs + @(
+            '--validate', '"build\release\LithiumDrums_artefacts\Release\VST3\Lithium Drums.vst3"'))
+          if ($run.ExitCode -ne 0) { throw "pluginval failed (exit code $($run.ExitCode))" }
+      - name: Keep pluginval's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginval-windows
+          path: pluginval-logs
+
+      # The programs are signed first, so the installer holds signed copies,
+      # then the installer itself.
+      - name: Collect the programs to sign
+        if: env.HAS_SIGNPATH == 'true'
+        shell: pwsh
+        run: packaging/windows/signpath.ps1 -Collect -Output dist -Folder dist/unsigned-programs
+      - name: Upload the programs to sign
+        if: env.HAS_SIGNPATH == 'true'
+        id: unsigned-programs
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned-programs
+          path: dist/unsigned-programs/*
+          retention-days: 1
+      - name: Sign the programs
+        if: env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'lithium-drums' }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          github-artifact-id: ${{ steps.unsigned-programs.outputs.artifact-id }}
+          wait-for-completion: true
+          # Time to approve the request on signpath.io.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/signed-programs
+      - name: Put the signed programs in place
+        if: env.HAS_SIGNPATH == 'true'
+        shell: pwsh
+        run: |
+          $trusted = $env:IS_RELEASE -eq 'true'
+          packaging/windows/signpath.ps1 -Restore -Output dist -Folder dist/signed-programs -RequireTrusted:$trusted
+
+      - name: Package
+        shell: pwsh
+        run: scripts/package.ps1 -Preset release -OutputDirectory dist -FromStaging
+      - name: Upload the installer to sign
+        if: env.HAS_SIGNPATH == 'true'
+        id: unsigned-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned-installer
+          path: dist/*-setup.exe
+          retention-days: 1
+      - name: Sign the installer
+        if: env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'lithium-drums' }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/signed-installer
+      - name: Put the signed installer in place
+        if: env.HAS_SIGNPATH == 'true'
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist/signed-installer/*-setup.exe
+          if (@($installer).Count -ne 1) { throw "SignPath returned no signed installer" }
+          $signature = Get-AuthenticodeSignature $installer.FullName
+          if (-not $signature.SignerCertificate -or ($env:IS_RELEASE -eq 'true' -and $signature.Status -ne 'Valid')) {
+            throw "The installer is not validly signed: $($signature.StatusMessage)"
+          }
+          Move-Item $installer.FullName dist -Force
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -83,11 +216,19 @@ jobs:
           security create-keychain -p ci build.keychain
           security default-keychain -s build.keychain
           security unlock-keychain -p ci build.keychain
+          # A new keychain locks itself after 5 minutes, long before the build
+          # ends and signing starts; keep it unlocked for 6 hours.
+          security set-keychain-settings -lut 21600 build.keychain
+          security list-keychains -d user -s build.keychain
           security import certs.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
           security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
           rm certs.p12
+          # Fails here, not after the build, if a certificate is missing.
+          security find-identity -v -p codesigning build.keychain | grep -F "${{ secrets.MACOS_SIGN_APP }}"
+          security find-identity -v build.keychain | grep -F "${{ secrets.MACOS_SIGN_INSTALLER }}"
       - name: Store notarization credentials
-        if: env.HAS_NOTARY == 'true'
+        # Apple rejects unsigned code, so notarize only signed builds.
+        if: env.HAS_CERTS == 'true' && env.HAS_NOTARY == 'true'
         run: |
           xcrun notarytool store-credentials lithium --apple-id "${{ secrets.APPLE_ID }}" \
             --team-id "${{ secrets.APPLE_TEAM_ID }}" --password "${{ secrets.APPLE_APP_PASSWORD }}"
@@ -97,6 +238,35 @@ jobs:
           LITHIUM_SIGN_APP: ${{ secrets.MACOS_SIGN_APP }}
           LITHIUM_SIGN_INSTALLER: ${{ secrets.MACOS_SIGN_INSTALLER }}
         run: scripts/package.sh release dist
+      - name: Validate the plugins
+        # The AU must be in a Components folder for macOS (and auval, which
+        # pluginval runs on it) to find it; restarting the registrar makes
+        # macOS notice it without logging out.
+        run: |
+          curl -sSfL -o pluginval.zip \
+            "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_macOS.zip"
+          unzip -q pluginval.zip -d pluginval
+          pluginval=pluginval/pluginval.app/Contents/MacOS/pluginval
+          built=build/release/LithiumDrums_artefacts/Release
+          $pluginval $PLUGINVAL_ARGS --validate "$built/VST3/Lithium Drums.vst3"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$built/AU/Lithium Drums.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2> /dev/null || true
+          $pluginval $PLUGINVAL_ARGS --validate ~/Library/Audio/Plug-Ins/Components/"Lithium Drums.component"
+      - name: Keep pluginval's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginval-macos
+          path: pluginval-logs
+      - name: Check the installer's signature
+        if: env.HAS_CERTS == 'true'
+        run: |
+          pkgutil --check-signature dist/*.pkg
+          if [[ -n "${LITHIUM_NOTARY_PROFILE:-}" ]]; then
+            xcrun stapler validate dist/*.pkg
+            spctl --assess --type install --verbose dist/*.pkg
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: macos
@@ -118,4 +288,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/* --repo "${{ github.repository }}" \
-            --draft --title "Lithium Drums ${GITHUB_REF_NAME#v}" --generate-notes
+            --draft --title "Lithium Drums ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "Windows code signing: see the [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."

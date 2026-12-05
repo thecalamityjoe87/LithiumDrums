@@ -34,7 +34,9 @@ inline constexpr auto fileExtension = ".lithiumpreset";
 // 2: a kit preset's own changes (its levels, pans, tunings and decays) are
 //    in the parameters, where the kit starts them; version 1 files played
 //    them inside the kit, under the parameters (see params::addKitStarts).
-inline constexpr int formatVersion = 2;
+// 3: the piece parameters are in the Kit tab's order (1.0); earlier files
+//    have them in the kit's own order (see params::moveFromLegacyOrder).
+inline constexpr int formatVersion = 3;
 
 struct Entry
 {

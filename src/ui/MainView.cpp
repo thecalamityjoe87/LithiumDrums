@@ -132,6 +132,9 @@ void MainView::resized()
     for (auto* page : std::initializer_list<juce::Component*> { &kitPage, &editPage, &mixerPage, &groovesPage, &fxPage })
         page->setBounds (area);
 
+    // The preset group sits over the kit on the Kit tab, on every tab.
+    header.setPresetGroupCenter (juce::roundToInt (header.getLocalPoint (&kitPage, juce::Point<float> (kitPage.getKickCenterX(), 0.0f)).x));
+
     aboutPanel.setBounds (getLocalBounds());
     settingsPanel.setBounds (getLocalBounds());
     midiPanel.setBounds (getLocalBounds());

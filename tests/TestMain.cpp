@@ -14,7 +14,10 @@
 //   LithiumDrumsTests --sfz-dump <file.sfz> [n]
 //                                     parse an SFZ instrument and print its first n regions (default 5),
 //                                     its controller defaults and warnings: for writing import mappings
-//   LithiumDrumsTests --midi-audit [--no-play]
+//   LithiumDrumsTests --preset-dump <folder>
+//                                     load every preset file in the folder and print each piece's settings by
+//                                     piece id (not by slot), so two builds' results can be diffed
+//   LithiumDrumsTests --midi-audit [--no-play] [--notes]
 //                                     check every installed kit and preset against every built-in MIDI map:
 //                                     what each map reaches, what only spare notes reach, and (unless
 //                                     --no-play) that every articulation makes a sound
@@ -30,12 +33,14 @@
 //                                     resolve every installed groove against every installed kit and preset:
 //                                     hits a kit can't play, how the hi-hat spreads over its openness steps,
 //                                     and that dragged MIDI plays the same hits in each built-in map
-//   LithiumDrumsTests --measure-kit <kit folder> [--map <map id>] [--stream] [--preload <frames>] [--stress <seconds> [--full-mix] [--rate <Hz>]] [--cold]
+//   LithiumDrumsTests --measure-kit <kit folder> [--map <map id>] [--stream] [--preload <frames>] [--stress <seconds> [--full-mix] [--rate <Hz>] [--offline] [--tune <st>]] [--cold]
 //                                     load a real kit, report its RAM use and play every mapped note.
 //                                     --stream streams it from the stream cache (building the cache if needed),
 //                                     --stress then plays a dense groove in real time and counts dropouts,
 //                                     --full-mix runs it with EQ, compression and a reverb send on every mic,
 //                                     --rate runs the stress at that host rate instead of the kit's (e.g. 48000),
+//                                     --offline runs it as fast as it can, as a DAW export does,
+//                                     --tune sets every piece's Tune (+24 reads the disk four times as fast),
 //                                     --cold first drops the cache file from the OS page cache (Linux),
 //                                     --map plays it through another MIDI map (roland-vdrums, alesis, ...),
 //                                     and then sweeps the hi-hat pedal and snare position
@@ -61,6 +66,7 @@
 #include "engine/MidiMapping.h"
 #include "grooves/GrooveMidi.h"
 #include "ui/GroovesPage.h"
+#include "ui/HeaderBar.h"
 #include "ui/MixerPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -201,10 +207,16 @@ private:
                 if (auto* page = findComponent<lithium::GroovesPage> (*editor); page != nullptr && page->onImportFolder)
                     page->onImportFolder (importFolder);
 
-            // Several buttons may be given, comma-separated, and are clicked in order.
+            // Several buttons may be given, comma-separated, and are clicked
+            // in order. The header menu's items ("MIDI mapping", "Settings",
+            // "About and credits") open as if picked from the menu.
             for (const auto& name : juce::StringArray::fromTokens (clickName, ",", {}))
+            {
                 if (auto* button = findButton (*editor, name))
                     button->triggerClick();
+                else if (auto* header = findComponent<lithium::HeaderBar> (*editor))
+                    header->openMenuItem (name);
+            }
 
         }
         else if (editor != nullptr && ticks > readyTick + 4)
@@ -588,6 +600,56 @@ static bool waitForLoad (lithium::LithiumDrumsProcessor& processor, juce::AudioB
     }
 
     return false;
+}
+
+static int presetDump (const juce::StringArray& args)
+{
+    using namespace lithium;
+
+    const auto folder = juce::File::getCurrentWorkingDirectory().getChildFile (args[args.indexOf ("--preset-dump") + 1]);
+    auto files = folder.findChildFiles (juce::File::findFiles, true, juce::String ("*") + presets::fileExtension);
+    files.sort();
+    int failed = 0;
+
+    LithiumDrumsProcessor processor;
+    processor.prepareToPlay (48000.0, 512);
+    juce::AudioBuffer<float> buffer (2, 512);
+
+    for (const auto& file : files)
+    {
+        const auto name = file.getRelativePathFrom (folder);
+
+        if (const auto r = processor.loadPreset (file); r.failed())
+        {
+            std::cout << name << ": FAILED: " << r.getErrorMessage() << std::endl;
+            ++failed;
+            continue;
+        }
+
+        for (int i = 0; i < 6000 && (processor.isKitLoading() || processor.isPresetLoading()); ++i)
+        {
+            processor.applyPendingKitLoad();
+            juce::MidiBuffer none;
+            processor.processBlock (buffer, none);
+            juce::Thread::sleep (10);
+        }
+
+        const auto info = processor.getKitInfo();
+
+        for (auto* p : processor.getParameters().processor.getParameters())
+        {
+            auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (p);
+            const auto id = ranged != nullptr ? ranged->getParameterID() : juce::String();
+            const auto piece = id.substring (5).upToFirstOccurrenceOf ("_", false, false).getIntValue() - 1;
+
+            if (id.startsWith ("piece") && juce::isPositiveAndBelow (piece, (int) info->pieces.size()))
+                std::cout << name << " " << info->pieces[(size_t) piece].id << "." << id.fromFirstOccurrenceOf ("_", false, false)
+                          << " = " << ranged->convertFrom0to1 (ranged->getValue()) << std::endl;
+        }
+    }
+
+    std::cout << files.size() << " presets, " << failed << " failed" << std::endl;
+    return failed == 0 ? 0 : 1;
 }
 
 static int playAudit (const juce::StringArray& args)
@@ -1128,6 +1190,22 @@ static int midiAudit (const juce::StringArray& args)
         for (const auto& map : maps)
         {
             const auto table = resolveMidiMap (map, info);
+
+            // --notes: what every note plays, by piece and articulation id, so
+            // two builds' tables can be diffed.
+            if (args.contains ("--notes"))
+            {
+                for (int n = 0; n < 128; ++n)
+                {
+                    if (const auto& t = table.targets[(size_t) n]; t.articulation >= 0)
+                    {
+                        const auto [p, local] = pieceAndArticulation (info, t.articulation);
+                        std::cout << "  note " << map.name << " " << n << ": " << info.pieces[(size_t) p].id << "/"
+                                  << info.pieces[(size_t) p].articulations[(size_t) local].id << (t.spare ? " (spare)" : "") << std::endl;
+                    }
+                }
+            }
+
             std::vector<bool> byMap ((size_t) numArticulations), bySpare ((size_t) numArticulations);
             std::vector<bool> pieceByMap (info.pieces.size());
             juce::StringArray spareNotes;
@@ -1505,7 +1583,7 @@ static long residentKb()
     on every beat and a tom fill every other bar, so dozens of long cymbal
     tails stream at once. */
 static int stressKit (lithium::Kit& kit, const lithium::KitInfo& info, lithium::StreamStats& stats, double seconds, bool fullMix,
-                      double rate)
+                      double rate, bool offline, float tune)
 {
     using namespace lithium;
 
@@ -1542,6 +1620,9 @@ static int stressKit (lithium::Kit& kit, const lithium::KitInfo& info, lithium::
     EngineParams params;
     params.resetForKit (kit);
     engine.prepare (rate);
+
+    for (size_t p = 0; p < kit.pieces.size(); ++p)
+        params.pieces[p].tuneSemitones = tune;
 
     if (fullMix)
     {
@@ -1587,6 +1668,8 @@ static int stressKit (lithium::Kit& kit, const lithium::KitInfo& info, lithium::
     const auto start = std::chrono::steady_clock::now();
     const auto processCpuBefore = cpuSeconds (true), threadCpuBefore = cpuSeconds (false);
 
+    // As the processor does while the host renders offline.
+    stats.waitForDisk = offline;
     const auto dropoutsBefore = stats.dropouts.load(), framesBefore = stats.dropoutFrames.load();
     const auto bytesBefore = stats.bytesRead.load();
     int peakVoices = 0, peakStreams = 0, nextStep = 0, lateBlocks = 0;
@@ -1645,11 +1728,16 @@ static int stressKit (lithium::Kit& kit, const lithium::KitInfo& info, lithium::
 
         const auto deadline = start + std::chrono::duration_cast<std::chrono::steady_clock::duration> (blockDuration * (b + 1));
 
+        if (offline)
+            continue;     // straight on to the next block, as a DAW export does
+
         if (t1 > deadline)
             ++lateBlocks;
         else
             std::this_thread::sleep_until (deadline);
     }
+
+    stats.waitForDisk = false;
 
     // Everything but this (the audio) thread: the disk streamer, mostly.
     const auto backgroundCpu = (cpuSeconds (true) - processCpuBefore) - (cpuSeconds (false) - threadCpuBefore);
@@ -1658,7 +1746,13 @@ static int stressKit (lithium::Kit& kit, const lithium::KitInfo& info, lithium::
     const auto dropouts = stats.dropouts.load() - dropoutsBefore;
     const auto mbRead = (double) (stats.bytesRead.load() - bytesBefore) / (1024.0 * 1024.0);
 
-    std::cout << "  stress, " << juce::String (seconds, 0) << " s real time: peak " << peakVoices << " voices, "
+    const auto wallSeconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
+
+    if (offline)
+        std::cout << "  offline stress: " << juce::String (seconds, 0) << " s of audio rendered in "
+                  << juce::String (wallSeconds, 1) << " s (" << juce::String (seconds / wallSeconds, 1) << "x real time)" << std::endl;
+
+    std::cout << "  stress, " << juce::String (seconds, 0) << (offline ? " s of audio: peak " : " s real time: peak ") << peakVoices << " voices, "
               << peakStreams << " streams; read " << juce::String (mbRead, 0) << " MB ("
               << juce::String (mbRead / seconds, 1) << " MB/s); engine load "
               << juce::String (100.0 * renderSeconds / seconds, 1) << "% (mixer " << juce::String (100.0 * mixSeconds / seconds, 1)
@@ -2077,7 +2171,8 @@ static int measureKit (const juce::File& folder, const juce::StringArray& args)
         // --rate runs the engine at a host rate other than the kit's, as a DAW
         // session would, so every hit goes through the resampler.
         const auto rate = option ("--rate").getDoubleValue() > 0.0 ? option ("--rate").getDoubleValue() : kit->sampleRate;
-        result |= stressKit (*kit, info, *options.streamStats, seconds, args.contains ("--full-mix"), rate);
+        result |= stressKit (*kit, info, *options.streamStats, seconds, args.contains ("--full-mix"), rate,
+                             args.contains ("--offline"), (float) option ("--tune").getDoubleValue());
     }
 
     return result;
@@ -2096,6 +2191,9 @@ int main (int argc, char* argv[])
 
     if (args.contains ("--snapshot"))
         return writeSnapshot (args);
+
+    if (args.contains ("--preset-dump"))
+        return presetDump (args);
 
     if (args.contains ("--preset-sync"))
         return presetSync (args);

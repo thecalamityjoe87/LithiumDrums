@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(LithiumDrums VERSION 0.9.8 LANGUAGES C CXX)
+project(LithiumDrums VERSION 1.0.0 LANGUAGES C CXX)
 
 if(APPLE)
     # JUCE's macOS sources are Objective-C++.
@@ -78,6 +78,14 @@ clap_juce_extensions_plugin(TARGET LithiumDrums
     CLAP_ID       "${LITHIUM_CLAP_ID}"
     CLAP_FEATURES instrument drum sampler stereo)
 
+# On Windows, JUCE gives the VST3 and standalone builds a version resource
+# (product name, version, company), but the CLAP build gets none. Link the
+# same one into it: the free code signing for Windows releases requires
+# product name and version on every signed file. This is JUCE's internal
+# helper, so check it still exists after a JUCE update; it does nothing off
+# Windows.
+_juce_add_resources_rc(LithiumDrums LithiumDrums_CLAP)
+
 target_sources(LithiumDrums PRIVATE
     src/PluginProcessor.cpp
     src/StandaloneAudioFix.cpp
@@ -87,6 +95,7 @@ target_sources(LithiumDrums PRIVATE
     src/KitLibrary.cpp
     src/MidiMapLibrary.cpp
     src/Presets.cpp
+    src/UndoHistory.cpp
     src/FxPresets.cpp
     src/importer/Importer.cpp
     src/importer/KitWriter.cpp

@@ -1,6 +1,8 @@
 #include "StreamingSampleSource.h"
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 
 namespace lithium
 {
@@ -135,10 +137,10 @@ void StreamingSampleSource::read (SampleCursor& cursor, float* const* dest, int 
     {
         auto& slot = slots[(size_t) cursor.streamSlot];
         const auto generation = slot.generation.load (std::memory_order_relaxed);   // our own write
-        const auto filled = slot.filled.load (std::memory_order_acquire);
-        const auto end = (std::uint32_t) (filled >> frameBits) == (generation & generationMask)
-                           ? (std::int64_t) (filled & frameMask)
-                           : s.storedFrames;     // nothing read for this use of the slot yet
+        auto end = filledEnd (slot, generation, s.storedFrames);
+
+        if (end < streamStart + wanted && stats->waitForDisk.load (std::memory_order_relaxed))
+            end = waitForDisk (slot, generation, s.storedFrames, streamStart + wanted);
 
         got = (int) std::clamp<std::int64_t> (end - streamStart, 0, wanted);
 
@@ -176,6 +178,52 @@ void StreamingSampleSource::read (SampleCursor& cursor, float* const* dest, int 
     }
 
     cursor.position += numFrames;
+}
+
+std::int64_t StreamingSampleSource::filledEnd (const Slot& slot, std::uint32_t generation, std::int64_t storedFrames) noexcept
+{
+    const auto filled = slot.filled.load (std::memory_order_acquire);
+
+    return (std::uint32_t) (filled >> frameBits) == (generation & generationMask)
+             ? (std::int64_t) (filled & frameMask)
+             : storedFrames;     // nothing read for this use of the slot yet
+}
+
+std::int64_t StreamingSampleSource::waitForDisk (const Slot& slot, std::uint32_t generation, std::int64_t storedFrames,
+                                                 std::int64_t needed) noexcept
+{
+    // The disk thread can always get this far without the voice reading on:
+    // it fills a ring to at least 2 chunks past readFrame (which is where this
+    // read starts), and one read is at most a slice at the highest pitch
+    // ratio, far less than that. So the wait ends, unless the disk does.
+    if (diskStalled || ! valid)
+        return filledEnd (slot, generation, storedFrames);
+
+    // Long enough for a sleeping hard disk to spin up. If it still hasn't
+    // delivered, something is wrong (the file is gone, say): give up waiting
+    // for this kit, so the export finishes, with gaps, instead of hanging.
+    constexpr auto timeout = std::chrono::seconds (10);
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+
+    streamer->wake();
+
+    for (;;)
+    {
+        const auto end = filledEnd (slot, generation, storedFrames);
+
+        if (end >= needed)
+            return end;
+
+        if (std::chrono::steady_clock::now() > deadline)
+        {
+            diskStalled = true;
+            return end;
+        }
+
+        // A chunk takes the disk thread well under a millisecond from the
+        // page cache, so a short sleep; spinning would only take its CPU.
+        std::this_thread::sleep_for (std::chrono::microseconds (50));
+    }
 }
 
 void StreamingSampleSource::close (SampleCursor& cursor) noexcept

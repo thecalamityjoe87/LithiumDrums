@@ -419,6 +419,75 @@ bool hasMicChannel (const juce::AudioProcessorValueTreeState& state, const KitIn
     return ! mic.emulated || isEmulating (state, mic.role);
 }
 
+namespace
+{
+    struct SavedChoice
+    {
+        const char* parameter;
+        juce::Identifier property;
+        bool hasCustom;     // a last choice after the built-in IRs: "Custom file"
+    };
+
+    const std::array<SavedChoice, 2>& savedRoomChoices()
+    {
+        static const std::array<SavedChoice, 2> choices {{ { roomIr, "roomIrId", true },
+                                                           { emulatedRoomIr, "emulatedRoomId", false } }};
+        return choices;
+    }
+
+    constexpr auto customIrId = "custom";
+}
+
+void addRoomIds (juce::ValueTree& tree)
+{
+    const auto& all = irs::builtIn();
+
+    for (const auto& c : savedRoomChoices())
+    {
+        tree.removeProperty (c.property, nullptr);
+
+        if (const auto child = tree.getChildWithProperty ("id", c.parameter); child.isValid())
+        {
+            const auto index = juce::roundToInt ((float) child["value"]);
+
+            if (juce::isPositiveAndBelow (index, (int) all.size()))
+                tree.setProperty (c.property, all[(size_t) index].id, nullptr);
+            else if (c.hasCustom && index == (int) all.size())
+                tree.setProperty (c.property, customIrId, nullptr);
+        }
+    }
+}
+
+void applyRoomIds (juce::ValueTree& tree)
+{
+    const auto& all = irs::builtIn();
+
+    for (const auto& c : savedRoomChoices())
+    {
+        const auto id = tree[c.property].toString();
+        tree.removeProperty (c.property, nullptr);
+
+        auto child = tree.getChildWithProperty ("id", c.parameter);
+
+        if (id.isEmpty() || ! child.isValid())
+            continue;
+
+        int index = -1;
+
+        if (c.hasCustom && id == customIrId)
+            index = (int) all.size();
+
+        for (size_t i = 0; i < all.size() && index < 0; ++i)
+            if (all[i].id == id)
+                index = (int) i;
+
+        // An id this version doesn't know (an IR from a newer version, or one
+        // taken out) keeps the saved place.
+        if (index >= 0)
+            child.setProperty ("value", index, nullptr);
+    }
+}
+
 bool isFxParameter (const juce::String& id)
 {
     // The master fader is the Mixer page's, not part of the chain.
@@ -439,7 +508,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
 
         // The drum as a whole, through every mic.
         add.addFloat ("volume", "Volume", volumeRange (12.0f), 0.0f, volumeAttributes());
-        add.addFloat ("tune", "Tune", { -12.0f, 12.0f, 0.01f }, 0.0f,
+        add.addFloat ("tune", "Tune", { -24.0f, 24.0f, 0.01f }, 0.0f,
                       juce::AudioParameterFloatAttributes()
                           .withLabel ("st")
                           .withStringFromValueFunction ([] (float v, int) { return (v > 0.0f ? "+" : "") + juce::String (v, 2) + " st"; }));
@@ -684,17 +753,52 @@ void addKitStarts (juce::ValueTree& tree, const juce::AudioProcessorValueTreeSta
     }
 }
 
-void movePieces (juce::AudioProcessorValueTreeState& state, const KitInfo& info, const std::vector<int>& from)
+namespace
 {
-    // "piece3_volume" -> 2 and "volume"; -1 for anything else.
-    auto split = [] (const juce::String& id) -> std::pair<int, juce::String>
+    /** "piece3_volume" -> 2 and "volume"; -1 for anything else. */
+    std::pair<int, juce::String> splitPieceParameter (const juce::String& id)
     {
         if (! id.startsWith ("piece") || ! id.containsChar ('_'))
             return { -1, {} };
 
         return { id.substring (5).upToFirstOccurrenceOf ("_", false, false).getIntValue() - 1,
                  id.fromFirstOccurrenceOf ("_", false, false) };
-    };
+    }
+}
+
+void moveFromLegacyOrder (juce::ValueTree& tree, const KitInfo& info)
+{
+    // Old place -> place now, for the pieces that moved.
+    std::map<int, int> to;
+
+    for (size_t n = 0; n < info.pieces.size(); ++n)
+        if (const auto old = info.pieces[n].legacyIndex; old >= 0 && old != (int) n)
+            to[old] = (int) n;
+
+    if (to.empty())
+        return;
+
+    // Every rename is worked out before any is made: the APVTS finds
+    // parameters by id, and two children mustn't share one even for a moment
+    // of the loop. (The pieces only swap places among themselves, so the
+    // ids taken are exactly the ids freed.)
+    std::vector<std::pair<juce::ValueTree, juce::String>> renames;
+
+    for (const auto& child : tree)
+    {
+        const auto [piece, name] = splitPieceParameter (child["id"].toString());
+
+        if (const auto it = to.find (piece); piece >= 0 && it != to.end())
+            renames.emplace_back (child, pieceParamId (it->second, name.toStdString()));
+    }
+
+    for (auto& [child, id] : renames)
+        child.setProperty ("id", id, nullptr);
+}
+
+void movePieces (juce::AudioProcessorValueTreeState& state, const KitInfo& info, const std::vector<int>& from)
+{
+    const auto split = splitPieceParameter;
 
     // Every piece parameter's value first, so moves can't read values
     // already overwritten by other moves.

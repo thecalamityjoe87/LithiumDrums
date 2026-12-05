@@ -291,7 +291,7 @@ EditPage::EditPage (LithiumDrumsProcessor& p)
         "Dynamics: turn it up for a bigger difference between soft and hard hits, or down to even them out. "
         "The hardest hits stay as they are." });
     pitchModule.setHelp ("Pitch", {
-        "Tune: raises or lowers the drum's pitch, up to 12 semitones (an octave) either way. "
+        "Tune: raises or lowers the drum's pitch, up to 24 semitones (two octaves) either way. "
         "Down makes a drum deeper and longer, up makes it tighter and higher.",
         "Bend: starts each hit higher or lower than its pitch and glides it back, like the pitch drop of a "
         "hard-hit tom. Bend time: how long the glide takes." });

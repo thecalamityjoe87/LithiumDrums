@@ -1325,13 +1325,31 @@ public:
 
             if (kit != nullptr)
             {
+                auto indexOf = [&info] (const char* id)
+                {
+                    for (size_t i = 0; i < info.pieces.size(); ++i)
+                        if (info.pieces[i].id == id)
+                            return (int) i;
+
+                    return -1;
+                };
+
+                const auto snare = (size_t) indexOf ("snare"), kick = (size_t) indexOf ("kick");
                 expect (info.isPreset);
                 expect (info.folder == presetFolder);
                 expect (info.memoryBytes < shared().info.memoryBytes / 2);
-                expectWithinAbsoluteError (kit->pieces[0].startTune, 3.0f, 1.0e-6f);
-                expectWithinAbsoluteError (kit->pieces[0].startGain, juce::Decibels::decibelsToGain (-6.0f), 1.0e-4f);
-                expectWithinAbsoluteError (kit->pieces[0].startDecay, 0.5f, 1.0e-6f);
-                expectWithinAbsoluteError (info.pieces[0].startVolumeDb, -6.0f, 1.0e-6f);
+
+                // In the Kit tab's order, whatever order the preset lists them in.
+                expectEquals ((int) kick, 0);
+                expectEquals ((int) snare, 1);
+                expectEquals (indexOf ("tom1"), 2);
+                expectEquals (indexOf ("tom_up"), 3);
+                expectEquals (info.pieces[snare].legacyIndex, 0, "before 1.0 the snare was first, as the preset lists it");
+
+                expectWithinAbsoluteError (kit->pieces[snare].startTune, 3.0f, 1.0e-6f);
+                expectWithinAbsoluteError (kit->pieces[snare].startGain, juce::Decibels::decibelsToGain (-6.0f), 1.0e-4f);
+                expectWithinAbsoluteError (kit->pieces[snare].startDecay, 0.5f, 1.0e-6f);
+                expectWithinAbsoluteError (info.pieces[snare].startVolumeDb, -6.0f, 1.0e-6f);
 
                 // The same tom, tuned up five semitones, plays about 2^(-5/12) as long.
                 EngineFeedback feedback;
@@ -1357,12 +1375,12 @@ public:
                     return n;
                 };
 
-                const auto natural = lengthOf (2), tuned = lengthOf (3);
+                const auto natural = lengthOf (indexOf ("tom1")), tuned = lengthOf (indexOf ("tom_up"));
                 expectWithinAbsoluteError ((double) tuned / natural, std::exp2 (-5.0 / 12.0), 0.06);
 
                 // A piece's kit level is applied under its Volume parameter.
-                kit->pieces[1].defaultGain = 0.0f;
-                engine.trigger (*kit, kit->pieces[1].firstArticulation, 100, params);
+                kit->pieces[kick].defaultGain = 0.0f;
+                engine.trigger (*kit, kit->pieces[kick].firstArticulation, 100, params);
                 bus.clear();
                 pieceBus.clear();
                 engine.render (*kit, { bus, pieceBus }, 0, 512, params);
@@ -1403,16 +1421,55 @@ public:
 
             const auto info = processor.getKitInfo();
             const auto oh = [&] { for (size_t i = 0; i < info->mics.size(); ++i) if (info->mics[i].id == "overheads") return (int) i; return -1; }();
-            const auto snareVolume = params::pieceParamId (0, "volume"), snareTune = params::pieceParamId (0, "tune");
-            const auto snareDecay = params::pieceParamId (0, "decay"), ohVolume = params::micParamId (oh, "volume");
+            auto piece = [&] (const char* id) { for (size_t i = 0; i < info->pieces.size(); ++i) if (info->pieces[i].id == id) return (int) i; return -1; };
+            const auto snare = piece ("snare");
+            const auto snareVolume = params::pieceParamId (snare, "volume"), snareTune = params::pieceParamId (snare, "tune");
+            const auto snareDecay = params::pieceParamId (snare, "decay"), ohVolume = params::micParamId (oh, "volume");
+
+            // A save from before 1.0 had the pieces in the preset's own order
+            // (snare, kick, tom1, tom_up), not the Kit tab's: this puts a
+            // parameters' state back that way.
+            auto toLegacyOrder = [&] (juce::ValueTree tree)
+            {
+                std::vector<std::pair<juce::ValueTree, juce::String>> renames;
+
+                for (const auto& child : tree)
+                {
+                    const auto id = child["id"].toString();
+                    const auto n = id.substring (5).upToFirstOccurrenceOf ("_", false, false).getIntValue() - 1;
+
+                    if (id.startsWith ("piece") && juce::isPositiveAndBelow (n, (int) info->pieces.size()))
+                        renames.emplace_back (child, params::pieceParamId (info->pieces[(size_t) n].legacyIndex,
+                                                                           id.fromFirstOccurrenceOf ("_", false, false).toStdString()));
+                }
+
+                for (auto& [child, id] : renames)
+                    child.setProperty ("id", id, nullptr);
+
+                return tree;
+            };
+
+            auto legacyProject = [&] (const juce::MemoryBlock& current, int version)
+            {
+                auto tree = toLegacyOrder (juce::ValueTree::fromXml (*juce::AudioProcessor::getXmlFromBinary (current.getData(), (int) current.getSize())));
+
+                if (version > 1)
+                    tree.setProperty ("stateVersion", version, nullptr);
+                else
+                    tree.removeProperty ("stateVersion", nullptr);
+
+                juce::MemoryBlock old;
+                juce::AudioProcessor::copyXmlToBinary (*tree.createXml(), old);
+                return old;
+            };
 
             // Chosen from the menu, the kit starts its controls where the preset set them.
             expectWithinAbsoluteError (value (processor, snareVolume), -6.0f, 0.05f);
             expectWithinAbsoluteError (value (processor, snareTune), 3.0f, 0.01f);
             expectWithinAbsoluteError (value (processor, snareDecay), 50.0f, 0.1f);
             expectWithinAbsoluteError (value (processor, ohVolume), -3.0f, 0.05f);
-            expectWithinAbsoluteError (value (processor, params::pieceParamId (3, "tune")), 5.0f, 0.01f);   // tom_up
-            expectWithinAbsoluteError (value (processor, params::pieceParamId (1, "volume")), 0.0f, 0.05f);  // the kick
+            expectWithinAbsoluteError (value (processor, params::pieceParamId (piece ("tom_up"), "tune")), 5.0f, 0.01f);
+            expectWithinAbsoluteError (value (processor, params::pieceParamId (piece ("kick"), "volume")), 0.0f, 0.05f);
 
             // A project saved now comes back as it was.
             set (processor, snareVolume, -8.0f);
@@ -1427,6 +1484,24 @@ public:
                 expectWithinAbsoluteError (value (restored, ohVolume), -3.0f, 0.05f);
             }
 
+            // A project saved by 0.9 (state version 2) has the pieces in the
+            // preset's order: each piece's settings come back on that piece.
+            {
+                set (processor, params::pieceParamId (piece ("kick"), "tune"), -4.0f);
+                juce::MemoryBlock current;
+                processor.getStateInformation (current);
+                const auto old = legacyProject (current, 2);
+
+                LithiumDrumsProcessor restored;
+                restored.setStateInformation (old.getData(), (int) old.getSize());
+                expect (waitFor (restored, presetFolder));
+                expectWithinAbsoluteError (value (restored, snareVolume), -8.0f, 0.05f, "the snare's settings stay on the snare");
+                expectWithinAbsoluteError (value (restored, snareTune), 3.0f, 0.01f);
+                expectWithinAbsoluteError (value (restored, params::pieceParamId (piece ("kick"), "tune")), -4.0f, 0.01f);
+                expectWithinAbsoluteError (value (restored, params::pieceParamId (piece ("tom_up"), "tune")), 5.0f, 0.01f);
+                set (processor, params::pieceParamId (piece ("kick"), "tune"), 0.0f);
+            }
+
             // A project from before state version 2 kept the preset's changes
             // in the kit: its controls read 0 dB, Natural and no tuning for
             // the preset as it came. They come back with the changes added.
@@ -1434,11 +1509,9 @@ public:
             set (processor, snareTune, 0.0f);
             set (processor, snareDecay, 100.0f);
             set (processor, ohVolume, params::minVolumeDb);   // silenced stays silenced
-            juce::MemoryBlock current, old;
+            juce::MemoryBlock current;
             processor.getStateInformation (current);
-            auto xml = juce::AudioProcessor::getXmlFromBinary (current.getData(), (int) current.getSize());
-            xml->removeAttribute ("stateVersion");
-            juce::AudioProcessor::copyXmlToBinary (*xml, old);
+            const auto old = legacyProject (current, 1);
 
             {
                 LithiumDrumsProcessor restored;
@@ -1456,9 +1529,9 @@ public:
             presets::Contents contents;
             contents.kitId = "preset-test";
             contents.kitPath = presetFolder.getFullPathName();
-            contents.parameters = processor.getParameters().copyState();
+            contents.parameters = toLegacyOrder (processor.getParameters().copyState());
             expect (presets::write (presetFile, contents).wasOk());
-            presetFile.replaceWithText (presetFile.loadFileAsString().replace ("formatVersion=\"2\"", "formatVersion=\"1\""));
+            presetFile.replaceWithText (presetFile.loadFileAsString().replace ("formatVersion=\"3\"", "formatVersion=\"1\""));
 
             {
                 LithiumDrumsProcessor other;
@@ -1480,6 +1553,167 @@ public:
             }
 
             presetFile.deleteFile();
+        }
+
+        beginTest ("The host's program list is \"Custom\", then the factory presets");
+        {
+            const auto factory = presetFolder.getSiblingFile ("Factory Programs Test");
+            factory.deleteRecursively();
+
+            auto write = [&] (const juce::String& path, const juce::String& kitId)
+            {
+                presets::Contents contents;
+                contents.kitId = kitId;
+                contents.kitName = kitId;
+                contents.parameters = LithiumDrumsProcessor().getParameters().copyState();
+                const auto file = factory.getChildFile (path);
+                file.getParentDirectory().createDirectory();
+                expect (presets::write (file, contents).wasOk());
+                return file;
+            };
+
+            const auto alpha = write ("Rock/Alpha.lithiumpreset", "preset-test");
+            write ("Rock/Missing Kit.lithiumpreset", "no-such-kit");
+            write ("Jazz/Beta.lithiumpreset", "preset-test");
+            test::setEnvironment ("LITHIUM_FACTORY_PRESETS_FOLDER", factory.getFullPathName());
+
+            {
+                LithiumDrumsProcessor processor;
+                expectEquals (processor.getNumPrograms(), 4);
+                expectEquals (processor.getProgramName (0), juce::String ("Custom"));
+                expectEquals (processor.getProgramName (1), juce::String ("Jazz: Beta"));
+                expectEquals (processor.getProgramName (2), juce::String ("Rock: Alpha"));
+                expectEquals (processor.getProgramName (3), juce::String ("Rock: Missing Kit"));
+                expectEquals (processor.getCurrentProgram(), 0);
+
+                processor.setCurrentProgram (2);
+                expectEquals (processor.getCurrentProgram(), 2);
+                expect (processor.getPresetFile() == alpha);
+
+                // A preset whose kit isn't installed doesn't load: the
+                // program stays, and with no editor open, nothing waits to
+                // be shown.
+                processor.setCurrentProgram (3);
+                expectEquals (processor.getCurrentProgram(), 2);
+                expect (! processor.takeHostPresetError().has_value());
+
+                // "Custom" keeps the sound and lets go of the preset.
+                processor.setCurrentProgram (0);
+                expectEquals (processor.getCurrentProgram(), 0);
+                expect (processor.getPresetFile() == juce::File());
+
+                // A factory preset loaded from the plugin's own browser is
+                // the host's current program too.
+                expect (processor.loadPreset (alpha).wasOk());
+                expectEquals (processor.getCurrentProgram(), 2);
+            }
+
+            test::setEnvironment ("LITHIUM_FACTORY_PRESETS_FOLDER", {});
+            factory.deleteRecursively();
+        }
+
+        beginTest ("Undo and redo: control changes, kits and presets");
+        {
+            auto waitFor = [] (LithiumDrumsProcessor& p, const juce::File& folder)
+            {
+                for (int i = 0; i < 300; ++i)
+                {
+                    p.applyPendingKitLoad();
+
+                    if (const auto info = p.getKitInfo(); info != nullptr && info->folder == folder && ! p.isKitLoading()
+                                                          && ! p.isPresetLoading())
+                        return true;
+
+                    juce::Thread::sleep (20);
+                }
+
+                return false;
+            };
+
+            auto value = [] (LithiumDrumsProcessor& p, const juce::String& id) { return p.getParameters().getRawParameterValue (id)->load(); };
+            // As a control sets it: inside a gesture.
+            auto turn = [] (LithiumDrumsProcessor& p, const juce::String& id, float v)
+            {
+                auto* param = p.getParameters().getParameter (id);
+                param->beginChangeGesture();
+                param->setValueNotifyingHost (param->convertTo0to1 (v));
+                param->endChangeGesture();
+            };
+
+            LithiumDrumsProcessor processor;
+            auto& history = processor.getUndoHistory();
+            processor.loadKit (testKitFolder, true);   // replacing the default kit: a change
+            expect (waitFor (processor, testKitFolder));
+            history.clear();
+
+            // Opening the editor isn't a change.
+            {
+                std::unique_ptr<juce::AudioProcessorEditor> editor (processor.createEditor());
+                history.flush();
+                expect (! history.canUndo(), "a step at start: " + history.getUndoName());
+            }
+
+            const auto volume = params::pieceParamId (0, "volume");
+            const auto pan = params::pieceParamId (0, "pan");
+            const auto volumeName = processor.getParameters().getParameter (volume)->getName (64);
+
+            turn (processor, volume, -6.0f);
+            history.flush();
+            expect (history.canUndo());
+            expectEquals (history.getUndoName(), volumeName);
+
+            // The same control again straight away is the same step.
+            turn (processor, volume, -9.0f);
+            history.flush();
+
+            // Host automation (no gesture) isn't recorded, and isn't undone.
+            auto* panParam = processor.getParameters().getParameter (pan);
+            panParam->setValueNotifyingHost (panParam->convertTo0to1 (50.0f));
+            history.flush();
+            expectEquals (history.getUndoName(), volumeName);
+
+            history.undo();
+            expectWithinAbsoluteError (value (processor, volume), 0.0f, 0.01f);
+            expectWithinAbsoluteError (value (processor, pan), 50.0f, 0.5f);
+            expect (! history.canUndo());
+            expect (history.canRedo());
+
+            history.redo();
+            expectWithinAbsoluteError (value (processor, volume), -9.0f, 0.01f);
+
+            // Changes made together are one step, named after what they share.
+            turn (processor, params::pieceParamId (0, "tune"), 2.0f);
+            turn (processor, params::pieceParamId (0, "decay"), 50.0f);
+            history.flush();
+            const auto sharedName = history.getUndoName();
+            expect (sharedName.isNotEmpty() && sharedName != volumeName, sharedName);
+            history.undo();
+            expectWithinAbsoluteError (value (processor, params::pieceParamId (0, "tune")), 0.0f, 0.01f);
+            expectWithinAbsoluteError (value (processor, params::pieceParamId (0, "decay")), 100.0f, 0.1f);
+
+            // A new change drops what could be redone.
+            turn (processor, pan, -25.0f);
+            history.flush();
+            expect (! history.canRedo());
+
+            // Another kit, then undo: the first kit is back, with its settings.
+            processor.loadKit (presetFolder, true);
+            history.flush();
+            expectEquals (history.getUndoName(), juce::String ("Change kit"));
+            expect (! history.canUndo(), "undo waits while the kit loads");
+            expect (waitFor (processor, presetFolder));
+            expect (history.canUndo());
+            expectWithinAbsoluteError (value (processor, volume), 0.0f, 0.01f);   // a new kit starts neutral
+
+            history.undo();
+            expect (waitFor (processor, testKitFolder));
+            expectWithinAbsoluteError (value (processor, volume), -9.0f, 0.01f);
+            expectWithinAbsoluteError (value (processor, pan), -25.0f, 0.5f);
+
+            // And redo goes to the second kit again, as it was.
+            history.redo();
+            expect (waitFor (processor, presetFolder));
+            expectWithinAbsoluteError (value (processor, volume), 0.0f, 0.01f);
         }
 
         beginTest ("Presets fail clearly without their base kit");

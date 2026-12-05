@@ -8,6 +8,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <optional>
+
 namespace lithium
 {
 
@@ -31,11 +33,20 @@ public:
     std::function<void (PromptPanel::Request)> onPrompt;   // asks something (a preset's name), or reports a problem
     void setTab (Tab);
 
+    /** Opens one of the menu's items: "MIDI mapping", "Settings" or "About
+        and credits". False if there's no such item. */
+    bool openMenuItem (const juce::String& name);
+
     /** Re-reads the kits folder (after it changes). */
     void refreshKitBox();
 
     /** Loads the next (or previous) preset in the menu's order. */
     void stepPreset (int delta);
+
+    /** Where the middle of the preset group (undo, redo, the preset box and
+        Browse) goes, in the header's x: over the kit on the Kit tab's stage.
+        Until it's set, the header's middle. */
+    void setPresetGroupCenter (int x);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -45,13 +56,16 @@ public:
 
 private:
     class TabButton;
-    class IconButton;
-    class MidiButton;
+    class UndoButton;
+    class MenuButton;
+    class MainMenu;
     class PresetBox;
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
     void updatePresetBox();
+    void updateUndoButtons();
+    void showMainMenu();
     void showPresetMenu();
     void loadPreset (const juce::File&);
     void savePresetAs();
@@ -69,8 +83,9 @@ private:
     ChevronButton previousPreset { "Previous preset", ChevronButton::Direction::left };
     ChevronButton nextPreset { "Next preset", ChevronButton::Direction::right };
     juce::TextButton browseButton { "Browse" };
-    std::unique_ptr<IconButton> aboutButton, settingsButton;
-    std::unique_ptr<MidiButton> midiButton;
+    std::unique_ptr<UndoButton> undoButton, redoButton;
+    std::unique_ptr<MenuButton> menuButton;
+    std::optional<int> presetGroupCenter;
     kitlibrary::Library library;
     juce::SharedResourcePointer<packs::Installer> installer;
 

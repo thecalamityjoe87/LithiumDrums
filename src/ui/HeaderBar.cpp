@@ -13,19 +13,27 @@ namespace lithium
 
 namespace
 {
-    constexpr float wordmarkSize = 21.0f;
-    constexpr float wordmarkTracking = 0.14f;
-    constexpr float tabTracking = 0.1f;
+    // The logo and tabs are kept narrow, so the preset group fits in the
+    // middle of the header between them and the readouts: tall letters,
+    // tracked only a little, to fill the header's height without the width.
+    constexpr float wordmarkSize = 20.0f;
+    constexpr float markSize = 28.0f, markLeft = 20.0f, wordmarkLeft = 58.0f;
+    constexpr int wordmarkToTabs = 12, tabPadding = 20;
+    constexpr float wordmarkTracking = 0.08f;
+    constexpr float tabTracking = 0.06f;
     // CPU, RAM, DISK and POLY: each as wide as its longest value ("100%",
     // "1023 MB", "123 MB/s", "64" in 14 px IBM Plex Mono), with a clear gap
     // between them and before the buttons.
     constexpr std::array<int, 4> readoutWidths { 44, 64, 80, 40 };
     constexpr int readoutGap = 16;
     constexpr int readoutsToButtons = 24;
-    constexpr int presetBoxWidth = 210, arrowWidth = 24, browseWidth = 66;
+    constexpr int presetBoxWidth = 180, arrowWidth = 24, browseWidth = 66, undoWidth = 26;
     constexpr double dropoutHighlightMs = 4000.0;   // how long the disk readout stays red after a dropout
     constexpr int iconSize = 30;
-    constexpr int numIcons = 3;
+    constexpr int numIcons = 1;
+
+    // The menu's items, by the names the snapshot tool also opens them by.
+    const juce::StringArray menuItems { "MIDI mapping", "Settings", "About and credits" };
     constexpr double midiLightMs = 120.0;   // how long the MIDI light stays on after a note
 
     juce::String formatBytes (std::size_t bytes)
@@ -47,7 +55,7 @@ public:
 
     int getIdealWidth() const
     {
-        return juce::roundToInt (theme::getTrackedTextWidth (getName().toUpperCase(), font(), tabTracking)) + 22;
+        return juce::roundToInt (theme::getTrackedTextWidth (getName().toUpperCase(), font(), tabTracking)) + tabPadding;
     }
 
     void paintButton (juce::Graphics& g, bool isMouseOver, bool) override
@@ -63,7 +71,7 @@ public:
         if (active)
         {
             g.setColour (theme::colours::accent);
-            g.fillRect (getLocalBounds().removeFromBottom (2).reduced (10, 0));
+            g.fillRect (getLocalBounds().removeFromBottom (2).reduced (tabPadding / 2 + 2, 0));
         }
     }
 
@@ -74,70 +82,49 @@ private:
 };
 
 //==============================================================================
-/** A small round button with a drawn icon: "i" for About, a gear for Settings. */
-class HeaderBar::IconButton final : public juce::Button
+/** Undo or redo: a curved arrow turning back to the left (undo) or on to
+    the right (redo), in a box like the preset arrows'. */
+class HeaderBar::UndoButton final : public juce::Button
 {
 public:
-    enum class Icon { info, gear };
-
-    IconButton (const juce::String& name, Icon i) : juce::Button (name), icon (i)
-    {
-        setTooltip (name);
-    }
+    explicit UndoButton (bool isRedo) : juce::Button (isRedo ? "Redo" : "Undo"), redo (isRedo) {}
 
     void paintButton (juce::Graphics& g, bool isMouseOver, bool isDown) override
     {
-        using namespace theme;
-        const auto bounds = getLocalBounds().toFloat().reduced (1.0f);
+        getLookAndFeel().drawButtonBackground (g, *this, {}, isMouseOver && isEnabled(), isDown);
 
-        g.setColour (isDown ? colours::raisedHigh : (isMouseOver ? colours::raised : colours::panel));
-        g.fillEllipse (bounds);
-        g.setColour (isMouseOver ? colours::accent : colours::borderStrong);
-        g.drawEllipse (bounds, 1.0f);
+        // Drawn as undo, around the center; redo is its mirror image. The
+        // arc runs from lower right over the top to the left, where the
+        // arrowhead points down.
+        const auto c = getLocalBounds().toFloat().getCentre();
+        constexpr float r = 5.0f;
+        juce::Path arrow;
+        arrow.addCentredArc (0.0f, 0.0f, r, r, 0.0f, 2.4f, -juce::MathConstants<float>::halfPi, true);
+        arrow.startNewSubPath (-r - 3.0f, -1.5f);
+        arrow.lineTo (-r, 1.8f);
+        arrow.lineTo (-r + 3.0f, -1.5f);
+        arrow.applyTransform (juce::AffineTransform::scale (redo ? -1.0f : 1.0f, 1.0f).translated (c.x, c.y + 0.5f));
 
-        const auto c = bounds.getCentre();
-        g.setColour (isMouseOver ? colours::text : colours::textMuted);
-
-        if (icon == Icon::info)
-        {
-            g.fillEllipse (juce::Rectangle<float> (3.0f, 3.0f).withCentre ({ c.x, c.y - 5.5f }));
-            g.fillRoundedRectangle (juce::Rectangle<float> (2.6f, 9.0f).withCentre ({ c.x, c.y + 2.5f }), 1.0f);
-        }
-        else
-        {
-            // A gear: eight teeth (each added at the top, then the whole path
-            // rotated an eighth of a turn) around a solid ring.
-            juce::Path gear;
-
-            for (int t = 0; t < 8; ++t)
-            {
-                gear.addRectangle (-1.6f, -8.0f, 3.2f, 4.0f);
-                gear.applyTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::twoPi / 8.0f));
-            }
-
-            gear.addEllipse (-5.5f, -5.5f, 11.0f, 11.0f);
-            gear.applyTransform (juce::AffineTransform::translation (c));
-            g.fillPath (gear);
-            g.setColour (isDown ? colours::raisedHigh : (isMouseOver ? colours::raised : colours::panel));
-            g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre (c));
-        }
+        const auto colour = isMouseOver ? theme::colours::text : theme::colours::textMuted;
+        g.setColour (isEnabled() ? colour : colour.withMultipliedAlpha (0.4f));
+        g.strokePath (arrow, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
 private:
-    const Icon icon;
+    const bool redo;
 };
 
 //==============================================================================
-/** Opens the MIDI panel. Its ring lights up as notes come in, so it doubles
-    as a MIDI activity light: the first thing to check when an e-kit seems
-    to do nothing. */
-class HeaderBar::MidiButton final : public juce::Button,
+/** The menu: MIDI mapping, Settings, About. Its ring lights up as notes
+    come in, so it doubles as a MIDI activity light: the first thing to
+    check when an e-kit seems to do nothing. */
+class HeaderBar::MenuButton final : public juce::Button,
                                     private juce::Timer
 {
 public:
-    explicit MidiButton (const EngineFeedback& f) : juce::Button ("MIDI mapping"), feedback (f)
+    explicit MenuButton (const EngineFeedback& f) : juce::Button ("Menu"), feedback (f)
     {
-        setTooltip ("MIDI mapping and e-kit setup. Lights up when notes come in.");
+        setTooltip ("MIDI mapping, settings, about and credits. Lights up when MIDI notes come in.");
         seen = feedback.lastNote.load();
         startTimerHz (25);
     }
@@ -153,17 +140,12 @@ public:
         g.setColour (lit || isMouseOver ? colours::accent : colours::borderStrong);
         g.drawEllipse (bounds, lit ? 2.0f : 1.0f);
 
-        // A five-pin DIN socket: a ring with a key notch, pins in a half circle.
+        // Three lines: a menu.
         const auto c = bounds.getCentre();
         g.setColour (lit ? colours::accent : (isMouseOver ? colours::text : colours::textMuted));
-        g.drawEllipse (juce::Rectangle<float> (15.0f, 15.0f).withCentre (c), 1.4f);
-        g.fillRect (juce::Rectangle<float> (3.0f, 2.6f).withCentre ({ c.x, c.y - 6.6f }));
 
-        for (const auto degrees : { 90.0f, 135.0f, 180.0f, 225.0f, 270.0f })
-        {
-            const auto a = juce::degreesToRadians (degrees);
-            g.fillEllipse (juce::Rectangle<float> (2.2f, 2.2f).withCentre ({ c.x + 4.0f * std::sin (a), c.y - 4.0f * std::cos (a) }));
-        }
+        for (const auto dy : { -4.5f, 0.0f, 4.5f })
+            g.fillRoundedRectangle (juce::Rectangle<float> (12.0f, 1.8f).withCentre ({ c.x, c.y + dy }), 0.9f);
     }
 
 private:
@@ -189,6 +171,88 @@ private:
     std::uint32_t seen = 0;
     double litUntil = 0.0;
     bool wasLit = false;
+};
+
+//==============================================================================
+/** The menu's contents, in a call-out like the preset panel's, with its
+    rows: the same height, padding, text and highlight on hover. */
+class HeaderBar::MainMenu final : public juce::Component
+{
+public:
+    explicit MainMenu (std::function<void (int)> chosen) : onChosen (std::move (chosen))
+    {
+        setSize (180, theme::space::sm * 2 + rowHeight * menuItems.size());
+
+        // So the call-out can hang centered under the menu button, which is
+        // near the window's edge.
+        getProperties().set (LithiumLookAndFeel::narrowCallOutBorder, true);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        using namespace theme;
+
+        for (int i = 0; i < menuItems.size(); ++i)
+        {
+            const auto area = rowBounds (i).toFloat();
+
+            if (i == hovered)
+            {
+                g.setColour (colours::raised);
+                g.fillRoundedRectangle (area.reduced (2.0f, 1.0f), cornerRadius - 2.0f);
+            }
+
+            g.setColour (colours::text.withAlpha (0.88f));
+            g.setFont (body (13.5f));
+            g.drawText (menuItems[i], area.reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
+        }
+    }
+
+    void mouseMove (const juce::MouseEvent& e) override    { setHovered (rowAt (e.getPosition())); }
+    void mouseExit (const juce::MouseEvent&) override       { setHovered (-1); }
+
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        const auto row = rowAt (e.getPosition());
+
+        if (row < 0)
+            return;
+
+        // The call-out goes first; what was chosen opens over the whole view.
+        if (auto* box = findParentComponentOfClass<juce::CallOutBox>())
+            box->dismiss();
+
+        onChosen (row);
+    }
+
+private:
+    static constexpr int rowHeight = 26;
+
+    juce::Rectangle<int> rowBounds (int i) const
+    {
+        return { theme::space::md, theme::space::sm + i * rowHeight, getWidth() - 2 * theme::space::md, rowHeight };
+    }
+
+    int rowAt (juce::Point<int> p) const
+    {
+        for (int i = 0; i < menuItems.size(); ++i)
+            if (rowBounds (i).contains (p))
+                return i;
+
+        return -1;
+    }
+
+    void setHovered (int row)
+    {
+        if (row != hovered)
+        {
+            hovered = row;
+            repaint();
+        }
+    }
+
+    std::function<void (int)> onChosen;
+    int hovered = -1;
 };
 
 //==============================================================================
@@ -262,9 +326,9 @@ private:
 HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
     : processor (p),
       presetBox (std::make_unique<PresetBox>()),
-      aboutButton (std::make_unique<IconButton> ("About and credits", IconButton::Icon::info)),
-      settingsButton (std::make_unique<IconButton> ("Settings", IconButton::Icon::gear)),
-      midiButton (std::make_unique<MidiButton> (p.getFeedback()))
+      undoButton (std::make_unique<UndoButton> (false)),
+      redoButton (std::make_unique<UndoButton> (true)),
+      menuButton (std::make_unique<MenuButton> (p.getFeedback()))
 {
     const std::pair<const char*, Tab> tabNames[] { { "Kit", Tab::kit }, { "Edit", Tab::edit }, { "Mixer", Tab::mixer },
                                                    { "Grooves", Tab::grooves }, { "FX", Tab::fx } };
@@ -291,26 +355,30 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
     addAndMakeVisible (previousPreset);
     addAndMakeVisible (nextPreset);
 
+    undoButton->onClick = [this] { processor.getUndoHistory().undo(); };
+    redoButton->onClick = [this] { processor.getUndoHistory().redo(); };
+    addAndMakeVisible (*undoButton);
+    addAndMakeVisible (*redoButton);
+
     browseButton.setTooltip ("Browse every installed kit and kit preset, and download more");
     browseButton.onClick = [this] { if (onShowBrowser) onShowBrowser(); };
     addAndMakeVisible (browseButton);
 
-    aboutButton->onClick = [this] { if (onShowAbout) onShowAbout(); };
-    settingsButton->onClick = [this] { if (onShowSettings) onShowSettings(); };
-    midiButton->onClick = [this] { if (onShowMidi) onShowMidi(); };
-    addAndMakeVisible (*midiButton);
-    addAndMakeVisible (*settingsButton);
-    addAndMakeVisible (*aboutButton);
+    menuButton->onClick = [this] { showMainMenu(); };
+    addAndMakeVisible (*menuButton);
 
     processor.addChangeListener (this);
+    processor.getUndoHistory().addChangeListener (this);
     installer->addChangeListener (this);
     refreshKitBox();
+    updateUndoButtons();
     startTimerHz (4);
 }
 
 HeaderBar::~HeaderBar()
 {
     installer->removeChangeListener (this);
+    processor.getUndoHistory().removeChangeListener (this);
     processor.removeChangeListener (this);
 }
 
@@ -572,12 +640,61 @@ void HeaderBar::report (const juce::String& title, const juce::String& message)
     onPrompt (request);
 }
 
+void HeaderBar::showMainMenu()
+{
+    // In a call-out pointing at the button, like the preset box's; the
+    // call-out owns the menu and deletes it when it closes.
+    auto menu = std::make_unique<MainMenu> ([safe = juce::Component::SafePointer<HeaderBar> (this)] (int item)
+    {
+        if (safe != nullptr)
+            safe->openMenuItem (menuItems[item]);
+    });
+
+    // The area it points at has the preset box's top and bottom, so the two
+    // hang from the header at the same height.
+    const auto target = menuButton->getBounds().withY (presetBox->getY()).withHeight (presetBox->getHeight());
+
+    if (auto* parent = findOverlayParent (*menuButton))
+        juce::CallOutBox::launchAsynchronously (std::move (menu), parent->getLocalArea (this, target), parent);
+}
+
+bool HeaderBar::openMenuItem (const juce::String& name)
+{
+    const std::function<void()>* actions[] { &onShowMidi, &onShowSettings, &onShowAbout };
+    const auto index = menuItems.indexOf (name);
+
+    if (index < 0 || ! *actions[index])
+        return false;
+
+    (*actions[index])();
+    return true;
+}
+
+void HeaderBar::updateUndoButtons()
+{
+    const auto& history = processor.getUndoHistory();
+    undoButton->setEnabled (history.canUndo());
+    redoButton->setEnabled (history.canRedo());
+    undoButton->setTooltip (history.getUndoName().isNotEmpty() ? "Undo " + history.getUndoName() : "Undo");
+    redoButton->setTooltip (history.getRedoName().isNotEmpty() ? "Redo " + history.getRedoName() : "Redo");
+}
+
 void HeaderBar::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
+    updateUndoButtons();
+
+    // A step added, undone or redone: nothing else here changes.
+    if (source == &processor.getUndoHistory())
+        return;
+
     // A new instance with nothing installed loads a kit as soon as there is one.
     if (source == &installer.get() && processor.getKitInfo() == nullptr && ! processor.isKitLoading())
         if (const auto folder = kitlibrary::findDefaultKit (processor.getKitsFolder()); folder != juce::File())
             processor.loadKit (folder, true);
+
+    // A preset the host chose from its program list that couldn't load.
+    if (const auto error = processor.takeHostPresetError())
+        report ("Couldn't load \"" + error->preset + "\"", error->message);
 
     refreshKitBox();
 }
@@ -635,7 +752,7 @@ void HeaderBar::timerCallback()
 float HeaderBar::getWordmarkRight() const
 {
     const auto font = theme::label (wordmarkSize, theme::Weight::bold);
-    return 58.0f + theme::getTrackedTextWidth ("LITHIUM", font, wordmarkTracking) + 6.0f
+    return wordmarkLeft + theme::getTrackedTextWidth ("LITHIUM", font, wordmarkTracking) + 6.0f
            + theme::getTrackedTextWidth ("DRUMS", theme::label (wordmarkSize, theme::Weight::semibold), wordmarkTracking);
 }
 
@@ -716,11 +833,12 @@ void HeaderBar::paint (juce::Graphics& g)
     g.setColour (colours::border);
     g.fillRect (getLocalBounds().removeFromBottom (1));
 
-    logo::drawMark (g, { 20.0f, 15.0f, 26.0f, 26.0f }, colours::accent, colours::panel);
+    logo::drawMark (g, juce::Rectangle<float> (markLeft, 0.0f, markSize, markSize).withCentre ({ markLeft + markSize * 0.5f, (float) getHeight() * 0.5f }),
+                    colours::accent, colours::panel);
 
     const auto boldFont = label (wordmarkSize, Weight::bold);
     const auto lithiumWidth = getTrackedTextWidth ("LITHIUM", boldFont, wordmarkTracking);
-    const auto row = juce::Rectangle<float> (58.0f, 0.0f, 400.0f, (float) getHeight());
+    const auto row = juce::Rectangle<float> (wordmarkLeft, 0.0f, 400.0f, (float) getHeight());
 
     g.setColour (colours::text);
     drawTrackedText (g, "LITHIUM", boldFont, wordmarkTracking, row, juce::Justification::centredLeft);
@@ -760,9 +878,18 @@ void HeaderBar::paint (juce::Graphics& g)
     }
 }
 
+void HeaderBar::setPresetGroupCenter (int x)
+{
+    if (presetGroupCenter != x)
+    {
+        presetGroupCenter = x;
+        resized();
+    }
+}
+
 void HeaderBar::resized()
 {
-    auto x = juce::roundToInt (getWordmarkRight()) + 18;
+    auto x = juce::roundToInt (getWordmarkRight()) + wordmarkToTabs;
 
     for (auto& t : tabs)
     {
@@ -771,14 +898,22 @@ void HeaderBar::resized()
         x += w;
     }
 
-    // ‹ [preset box] ›  Browse, between the tabs and the readouts, all the
-    // same height.
+    // Undo Redo  ‹ [preset box] ›  Browse, all the same height, centered
+    // where MainView says (over the kit). (The editor always lays the header out 1280 wide and
+    // scales it, so it fits; the limits only keep it clear of the tabs and
+    // the readouts if the sizes above ever change.)
     using namespace theme;
     const auto boxHeight = 36;
-    auto middle = juce::Rectangle<int> (x + space::lg, (getHeight() - boxHeight) / 2,
-                                        getReadoutArea().getX() - space::lg - (x + space::lg), boxHeight);
-    const auto groupWidth = arrowWidth * 2 + presetBoxWidth + space::xs * 2 + space::sm + browseWidth;
-    middle = middle.withSizeKeepingCentre (std::min (groupWidth, middle.getWidth()), boxHeight);
+    const auto room = juce::Range<int> (x + space::lg, getReadoutArea().getX() - space::lg);
+    const auto groupWidth = std::min (undoWidth * 2 + space::xs + space::sm
+                                          + arrowWidth * 2 + presetBoxWidth + space::xs * 2 + space::sm + browseWidth,
+                                      std::max (0, room.getLength()));
+    const auto left = juce::jlimit (room.getStart(), room.getEnd() - groupWidth, presetGroupCenter.value_or (getWidth() / 2) - groupWidth / 2);
+    auto middle = juce::Rectangle<int> (left, (getHeight() - boxHeight) / 2, groupWidth, boxHeight);
+    undoButton->setBounds (middle.removeFromLeft (undoWidth));
+    middle.removeFromLeft (space::xs);
+    redoButton->setBounds (middle.removeFromLeft (undoWidth));
+    middle.removeFromLeft (space::sm);
     previousPreset.setBounds (middle.removeFromLeft (arrowWidth));
     middle.removeFromLeft (space::xs);
     browseButton.setBounds (middle.removeFromRight (browseWidth));
@@ -787,13 +922,9 @@ void HeaderBar::resized()
     middle.removeFromRight (space::xs);
     presetBox->setBounds (middle);
 
-    // MIDI | Settings | Info, left to right.
+    // The menu, at the right.
     auto icons = getLocalBounds().withTrimmedRight (20).removeFromRight (numIcons * iconSize + (numIcons - 1) * 8);
-    midiButton->setBounds (icons.removeFromLeft (iconSize).withSizeKeepingCentre (iconSize, iconSize));
-    icons.removeFromLeft (8);
-    settingsButton->setBounds (icons.removeFromLeft (iconSize).withSizeKeepingCentre (iconSize, iconSize));
-    icons.removeFromLeft (8);
-    aboutButton->setBounds (icons.removeFromLeft (iconSize).withSizeKeepingCentre (iconSize, iconSize));
+    menuButton->setBounds (icons.removeFromLeft (iconSize).withSizeKeepingCentre (iconSize, iconSize));
 }
 
 } // namespace lithium

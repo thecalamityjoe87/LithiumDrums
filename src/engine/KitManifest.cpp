@@ -586,9 +586,9 @@ namespace
     // become the starting values of the controls (Volume, Pan, Tune, Decay),
     // so the Edit and Mixer pages show what the preset did. Only a change the
     // control can show goes there; one beyond the control's range (see
-    // Parameters.cpp: -60..+12 dB, +-12 semitones, decay up to Natural, pan
+    // Parameters.cpp: -60..+12 dB, +-24 semitones, decay up to Natural, pan
     // fully left or right) stays built into the piece or mic.
-    constexpr float startMinDb = -60.0f, startMaxDb = 12.0f, startMaxTune = 12.0f;
+    constexpr float startMinDb = -60.0f, startMaxDb = 12.0f, startMaxTune = 24.0f;
 
     bool fitsVolume (float db)   { return db > startMinDb && db <= startMaxDb; }
 

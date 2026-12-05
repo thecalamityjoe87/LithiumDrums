@@ -12,8 +12,9 @@ namespace lithium
 namespace
 {
     // 2: a kit preset's own changes are in the parameters (see params::addKitStarts).
+    // 3: the piece parameters are in the Kit tab's order (see params::moveFromLegacyOrder).
     const juce::Identifier stateVersion { "stateVersion" };
-    constexpr int currentStateVersion = 2;
+    constexpr int currentStateVersion = 3;
 
     const juce::Identifier stateKitFolder { "kitFolder" };
     const juce::Identifier stateKitId { "kitId" };
@@ -23,6 +24,7 @@ namespace
     const juce::Identifier statePresetFile { "presetFile" };
     const juce::Identifier stateRoomIrFile { "roomIrFile" };   // on the parameters' own state, so presets carry it
     const juce::Identifier stateFxAB { "fxAB" }, stateFxSlot { "slot" };
+    const juce::Identifier fxPlainValues { "plainValues" };   // an A/B slot's values are in the parameters' units (1.0 on)
     const juce::Identifier grooveTempo { "tempo" }, grooveCustomBpm { "customBpm" }, grooveSpeed { "speed" }, grooveLoop { "loop" };
 
     constexpr double kitSwapFadeSeconds = 0.01;
@@ -56,6 +58,12 @@ LithiumDrumsProcessor::LithiumDrumsProcessor()
     slotNames.set (nullptr);
 
     installStandaloneAudioFix();
+
+    // The host's program list (see getNumPrograms). Only the file names are
+    // read here, so it's quick.
+    for (auto& entry : presets::scan())
+        if (entry.factory)
+            factoryPrograms.push_back (std::move (entry));
 
     // Runs on the loader thread; AsyncUpdater hops over to the message thread.
     loader.onLoadFinished = [this] { triggerAsyncUpdate(); };
@@ -149,6 +157,10 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     juce::AudioProcessLoadMeasurer::ScopedTimer loadTimer (loadMeasurer, numSamples);
 
     buffer.clear();
+
+    // While the host exports or freezes (faster than real time), voices wait
+    // for the disk rather than leave gaps. Hosts set this between blocks.
+    streamStats->waitForDisk.store (isNonRealtime(), std::memory_order_relaxed);
 
     // A new kit replaces the current one only once its voices have faded out,
     // so a kit change never clicks. Notes are ignored for those few ms.
@@ -475,8 +487,13 @@ void LithiumDrumsProcessor::loadKit (const juce::File& folder, bool resetMixer)
 
     if (resetMixer)
     {
+        // Undoable once there's a kit to go back to (not the first one).
+        if (getKitInfo() != nullptr || isKitLoading())
+            history.recordSound ("Change kit");
+
         // A kit from the menu is a fresh start: its own pieces, no preset.
         presetFile = juce::File();
+        presetChanged();
         pendingPreset.reset();
         legacyBaseline.reset();
 
@@ -571,6 +588,10 @@ void LithiumDrumsProcessor::handleAsyncUpdate()
 
 void LithiumDrumsProcessor::applyLoadResult (const KitLoader::Result& result)
 {
+    // What a kit's arrival changes (a reset mixer, a preset's settings)
+    // belongs to the step that asked for the kit.
+    const auto notRecorded = history.pause();
+
     std::shared_ptr<const KitInfo> info, previous;
     bool reset = false;
 
@@ -643,9 +664,9 @@ void LithiumDrumsProcessor::applyLoadResult (const KitLoader::Result& result)
             params::movePieces (parameters, *info, from);
     }
 
-    // A project from before state version 2, now that its kit is here; and
-    // the version 1 preset file it was using, to tell whether it has been
-    // changed since.
+    // A project from before the current state version, now that its kit is
+    // here; and the older preset file it was using, to tell whether it has
+    // been changed since.
     migrateLegacyState (*info);
 
     if (legacyBaseline.has_value() && ! isKitLoading())
@@ -908,6 +929,7 @@ void LithiumDrumsProcessor::setVelocity (const VelocitySettings& velocity)
 void LithiumDrumsProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = parameters.copyState();
+    params::addRoomIds (state);
     state.setProperty (stateVersion, currentStateVersion, nullptr);
     state.setProperty (stateKitFolder, getKitFolder().getFullPathName(), nullptr);
 
@@ -969,7 +991,7 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
     const auto savedMapModified = (bool) state[stateMidiMapModified];
 
     const auto savedPreset = state[statePresetFile].toString();
-    const auto legacy = (int) state.getProperty (stateVersion, 1) < 2;
+    const auto savedVersion = (int) state.getProperty (stateVersion, 1);
 
     for (const auto& id : { stateVersion, stateKitFolder, stateKitId, stateSelectedPiece, stateMidiMap, stateMidiMapModified, statePresetFile })
         state.removeProperty (id, nullptr);
@@ -1022,6 +1044,7 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
         grooveState.copyPropertiesFrom (grooves, nullptr);
     }
 
+    params::applyRoomIds (state);
     parameters.replaceState (state);
 
     // Projects saved before MIDI maps existed keep the instance's map.
@@ -1037,22 +1060,23 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
     {
         {
             std::scoped_lock lock (stateMutex);
-            legacyStateKit = legacy ? folder : juce::File();
+            legacyStateKit = savedVersion < currentStateVersion ? folder : juce::File();
+            legacyStateVersion = savedVersion;
         }
 
         requestKit ({ folder, KitSettings::keep, swapsChanged });
     }
 
     // The preset the project was using, to tell whether it has been changed
-    // since. (Hosts may restore state off the message thread; the preset
-    // fields are the message thread's, so this hops over.)
-    juce::MessageManager::callAsync ([this, safe = juce::WeakReference<LithiumDrumsProcessor> (this), savedPreset]
+    // since. The preset fields are the message thread's: from another thread
+    // this hops over. On the message thread it happens at once, as a host
+    // reads the current program straight after restoring the state (and
+    // VST3 hosts restore on the message thread).
+    auto restorePreset = [this, savedPreset]
     {
-        if (safe == nullptr)
-            return;
-
         pendingPreset.reset();
         legacyBaseline.reset();
+        history.clear();   // a restored project starts a new history
         presetFile = juce::File::isAbsolutePath (savedPreset) ? juce::File (savedPreset) : juce::File();
         presetValues.clear();
 
@@ -1066,7 +1090,8 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
 
         if (presets::Contents contents; presetFile.existsAsFile() && presets::read (presetFile, contents).wasOk())
         {
-            // A version 1 file's values only mean something with its kit's starts.
+            // An older file's values only mean something with its kit (its
+            // piece order, and its starts).
             if (contents.version >= presets::formatVersion || kitHere)
             {
                 if (kitHere)
@@ -1081,7 +1106,16 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
         }
 
         sendChangeMessage();
-    });
+    };
+
+    if (juce::MessageManager::existsAndIsCurrentThread())
+        restorePreset();
+    else
+        juce::MessageManager::callAsync ([safe = juce::WeakReference<LithiumDrumsProcessor> (this), restorePreset]
+        {
+            if (safe != nullptr)
+                restorePreset();
+        });
 
     triggerAsyncUpdate();   // applies the saved selection once the kit is there
 }
@@ -1089,6 +1123,8 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
 //==============================================================================
 void LithiumDrumsProcessor::setPieceSwap (const PieceSwap& swap)
 {
+    history.recordSound ("Swap piece");
+
     {
         std::scoped_lock lock (stateMutex);
         auto swaps = pieceSwaps;
@@ -1116,7 +1152,9 @@ juce::Result LithiumDrumsProcessor::loadPreset (const juce::File& file)
         return juce::Result::fail ("This preset plays " + (contents.kitName.isNotEmpty() ? contents.kitName : contents.kitId)
                                    + ", which isn't installed. Download it from the kit browser (Browse), then load the preset again.");
 
+    history.recordSound ("Load " + presets::nameOf (file));
     presetFile = file;
+    presetChanged();
     legacyBaseline.reset();
 
     {
@@ -1193,25 +1231,151 @@ juce::Result LithiumDrumsProcessor::savePreset (const juce::File& file)
         return r;
 
     presetFile = file;
+    presetChanged();
     pendingPreset.reset();
     legacyBaseline.reset();
     applyPresetBaseline (contents);
-    sendChangeMessage();
     return juce::Result::ok();
+}
+
+void LithiumDrumsProcessor::presetChanged()
+{
+    sendChangeMessage();
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
+}
+
+UndoHistory::Callbacks LithiumDrumsProcessor::historyCallbacks()
+{
+    UndoHistory::Callbacks c;
+    c.capture = [this] { return captureSound(); };
+    c.restore = [this] (const SoundState& s) { restoreSound (s); };
+    c.busy = [this] { return isKitLoading() || isPresetLoading(); };
+    return c;
+}
+
+SoundState LithiumDrumsProcessor::captureSound() const
+{
+    SoundState s;
+    s.presetFile = presetFile;
+    s.presetKitId = presetKitId;
+    s.presetSwaps = presetSwaps;
+    s.presetValues = presetValues;
+    s.roomIrFile = parameters.state[stateRoomIrFile];
+
+    std::scoped_lock lock (stateMutex);
+    s.kitFolder = kitFolder;
+    s.swaps = pieceSwaps;
+    s.fxSlot = fxSlot;
+    s.fxSlots = fxSlots;
+    return s;
+}
+
+void LithiumDrumsProcessor::restoreSound (const SoundState& s)
+{
+    // The parameters are back already (UndoHistory puts them in first); the
+    // kit loads keeping them, as a restored project's does.
+    pendingPreset.reset();
+    legacyBaseline.reset();
+    auto kitChanged = false;
+
+    {
+        std::scoped_lock lock (stateMutex);
+        legacyStateKit = juce::File();
+        kitChanged = s.kitFolder != kitFolder || s.swaps != pieceSwaps;
+        pieceSwaps = s.swaps;
+        fxSlot = s.fxSlot;
+        fxSlots = s.fxSlots;
+    }
+
+    if (kitChanged)
+        requestKit ({ s.kitFolder, KitSettings::keep, true });
+
+    if (s.roomIrFile != parameters.state[stateRoomIrFile])
+    {
+        parameters.state.setProperty (stateRoomIrFile, s.roomIrFile, nullptr);
+        updateRoomIr();
+    }
+
+    // A preset deleted since is no longer the sound's.
+    const auto presetHere = s.presetFile.existsAsFile();
+    presetFile = presetHere ? s.presetFile : juce::File();
+    presetKitId = presetHere ? s.presetKitId : juce::String();
+    presetSwaps = presetHere ? s.presetSwaps : PieceSwaps();
+    presetValues = presetHere ? s.presetValues : decltype (presetValues)();
+    updateLatency();
+    presetChanged();
+}
+
+int LithiumDrumsProcessor::getCurrentProgram()
+{
+    for (size_t i = 0; i < factoryPrograms.size(); ++i)
+        if (factoryPrograms[i].file == presetFile)
+            return (int) i + 1;
+
+    return 0;   // "Custom"
+}
+
+const juce::String LithiumDrumsProcessor::getProgramName (int index)
+{
+    if (index <= 0 || index > (int) factoryPrograms.size())
+        return "Custom";
+
+    const auto& entry = factoryPrograms[(size_t) index - 1];
+    return entry.group.isNotEmpty() ? entry.group + ": " + entry.name : entry.name;
+}
+
+void LithiumDrumsProcessor::setCurrentProgram (int index)
+{
+    JUCE_ASSERT_MESSAGE_THREAD
+
+    if (index == getCurrentProgram())
+        return;
+
+    // "Custom": the sound stays as it is, it just isn't the factory preset
+    // any more. (Without this, a host that chose "Custom" would still read
+    // the factory preset back as the current program.)
+    if (index <= 0 || index > (int) factoryPrograms.size())
+    {
+        if (getCurrentProgram() != 0)
+        {
+            presetFile = juce::File();
+            presetChanged();
+        }
+
+        return;
+    }
+
+    const auto& entry = factoryPrograms[(size_t) index - 1];
+
+    if (const auto r = loadPreset (entry.file); r.failed())
+    {
+        // The sound stays, and the host is told it's still the old program.
+        // An open editor shows why; with none open, a message popping up
+        // later would only puzzle, so there's none.
+        if (getActiveEditor() != nullptr)
+            hostPresetError = HostPresetError { entry.name, r.getErrorMessage() };
+
+        presetChanged();
+    }
 }
 
 void LithiumDrumsProcessor::addKitStarts (presets::Contents& contents, const KitInfo& info)
 {
-    // Version 1 files played a kit preset's own changes inside the kit.
-    if (contents.version < presets::formatVersion)
-    {
+    // Files before version 3 have the pieces in the kit's own order...
+    if (contents.version < 3)
+        params::moveFromLegacyOrder (contents.parameters, info);
+
+    // ... and version 1 files played a kit preset's own changes inside the kit.
+    if (contents.version < 2)
         params::addKitStarts (contents.parameters, parameters, info);
-        contents.version = presets::formatVersion;
-    }
+
+    contents.version = presets::formatVersion;
 }
 
 void LithiumDrumsProcessor::migrateLegacyState (const KitInfo& info)
 {
+    int version = currentStateVersion;
+
     {
         std::scoped_lock lock (stateMutex);
 
@@ -1219,10 +1383,19 @@ void LithiumDrumsProcessor::migrateLegacyState (const KitInfo& info)
             return;
 
         legacyStateKit = juce::File();
+        version = legacyStateVersion;
     }
 
+    // In the order the saves were made in: first the pieces back in the
+    // order of the kit as it's loaded now, then the starts by that order.
     auto state = parameters.copyState();
-    params::addKitStarts (state, parameters, info);
+
+    if (version < 3)
+        params::moveFromLegacyOrder (state, info);
+
+    if (version < 2)
+        params::addKitStarts (state, parameters, info);
+
     parameters.replaceState (state);
 }
 
@@ -1309,6 +1482,7 @@ void LithiumDrumsProcessor::updateLatency()
 
 void LithiumDrumsProcessor::setRoomIrFile (const juce::File& file)
 {
+    history.recordSound ("Room IR file");
     parameters.state.setProperty (stateRoomIrFile, file.getFullPathName(), nullptr);
 
     if (auto* p = parameters.getParameter (params::roomIr))
@@ -1338,25 +1512,37 @@ juce::ValueTree LithiumDrumsProcessor::captureFx() const
         {
             juce::ValueTree child ("PARAM");
             child.setProperty ("id", ranged->getParameterID(), nullptr);
-            child.setProperty ("value", ranged->getValue(), nullptr);   // normalised
+            // In the parameter's own units, as the APVTS saves them, so a
+            // range that changes in a later version doesn't move the value.
+            child.setProperty ("value", ranged->convertFrom0to1 (ranged->getValue()), nullptr);
             tree.appendChild (child, nullptr);
         }
     }
 
+    tree.setProperty (fxPlainValues, true, nullptr);
     tree.setProperty (stateRoomIrFile, parameters.state[stateRoomIrFile], nullptr);
+    params::addRoomIds (tree);
     return tree;
 }
 
-void LithiumDrumsProcessor::applyFx (const juce::ValueTree& tree)
+void LithiumDrumsProcessor::applyFx (const juce::ValueTree& saved)
 {
-    parameters.state.setProperty (stateRoomIrFile, tree[stateRoomIrFile], nullptr);
+    parameters.state.setProperty (stateRoomIrFile, saved[stateRoomIrFile], nullptr);
+
+    // Slots saved before 1.0 hold normalized (0..1) values and no IR ids.
+    auto tree = saved.createCopy();
+    const auto plain = (bool) tree[fxPlainValues];
+
+    if (plain)
+        params::applyRoomIds (tree);
 
     for (const auto& child : tree)
     {
         if (auto* p = parameters.getParameter (child["id"].toString()))
         {
+            const auto value = (float) child["value"];
             p->beginChangeGesture();
-            p->setValueNotifyingHost ((float) child["value"]);
+            p->setValueNotifyingHost (plain ? p->convertTo0to1 (value) : value);
             p->endChangeGesture();
         }
     }
@@ -1371,6 +1557,8 @@ void LithiumDrumsProcessor::selectFxSlot (int slot)
 
     if (slot == fxSlot)
         return;
+
+    history.recordSound (slot == 0 ? "Switch to FX A" : "Switch to FX B");
 
     // The other slot starts as a copy of this one, the first time it's used.
     // (The slots are under the state lock, as hosts may save from other threads.)
@@ -1390,6 +1578,7 @@ void LithiumDrumsProcessor::selectFxSlot (int slot)
 
 void LithiumDrumsProcessor::copyFxSlot()
 {
+    history.recordSound (fxSlot == 0 ? "Copy FX A to B" : "Copy FX B to A");
     auto live = captureFx();
     std::scoped_lock lock (stateMutex);
     fxSlots[(size_t) (1 - fxSlot)] = std::move (live);

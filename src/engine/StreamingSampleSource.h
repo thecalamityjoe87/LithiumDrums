@@ -14,8 +14,9 @@ namespace lithium
 
 class DiskStreamer;
 
-/** Streaming counters, for the UI. The processor creates one and every kit it
-    loads writes into it, so the numbers carry on across kit changes. Shared
+/** Streaming counters, for the UI, plus the one setting the processor shares
+    with every streaming kit (waitForDisk). The processor creates one and every
+    kit it loads writes into it, so the numbers carry on across kit changes. Shared
     with shared_ptr because kits are deleted on the loader thread at times the
     processor doesn't control; the audio and disk threads only ever use the
     raw pointer, never the reference count. */
@@ -26,6 +27,12 @@ struct StreamStats
     std::atomic<std::uint64_t> dropoutFrames { 0 };    // audio thread: frames played as silence because of them
     std::atomic<std::uint64_t> readErrors { 0 };       // disk thread
     std::atomic<int> activeStreams { 0 };              // audio thread
+
+    // Set by the processor while the host renders offline (an export or a
+    // freeze, faster than real time): voices then wait for the disk instead
+    // of playing silence. The audio thread may block then; nobody is
+    // listening, and every frame has to be in the file.
+    std::atomic<bool> waitForDisk { false };
 };
 
 /** Where one sample's audio is in a stream cache pack's audio.bin. */
@@ -78,7 +85,10 @@ struct StreamMap
 
     If the disk falls behind, the voice plays silence for the missing frames
     (counted as a dropout) and carries on in step; the disk thread skips ahead
-    to where the voice is. */
+    to where the voice is. Except offline (StreamStats::waitForDisk): then the
+    audio thread wakes the disk thread and waits for the frames, because an
+    export runs many times faster than real time and would otherwise outrun
+    every preload. */
 class StreamingSampleSource final : public InMemorySampleSource
 {
 public:
@@ -159,6 +169,8 @@ private:
     }
 
     void assignSlot (Slot&, SampleId, std::int64_t readFrame) noexcept;
+    static std::int64_t filledEnd (const Slot&, std::uint32_t generation, std::int64_t storedFrames) noexcept;
+    std::int64_t waitForDisk (const Slot&, std::uint32_t generation, std::int64_t storedFrames, std::int64_t needed) noexcept;
     void fill (Slot&, const Candidate&);
 
     std::shared_ptr<const StreamMap> map;
@@ -172,6 +184,7 @@ private:
     // Audio thread only: free slots, per mic, as stacks.
     std::vector<int> freeSlots;
     std::array<int, maxMics> numFree {};
+    bool diskStalled = false;    // a wait for the disk timed out: stop waiting for this kit
 
     // Disk thread only (after the constructor opens them).
     std::vector<std::unique_ptr<juce::FileInputStream>> files;   // by StreamRegion::pack
@@ -199,6 +212,11 @@ public:
     ~DiskStreamer() override;
 
     void add (StreamingSampleSource&);
+
+    /** Cuts the thread's nap short. Offline only: signalling a thread isn't
+        real-time safe on every platform, so the audio thread doesn't
+        otherwise call it. */
+    void wake()     { notify(); }
 
     /** Returns once the disk thread is no longer using the source. */
     void remove (StreamingSampleSource&);

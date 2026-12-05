@@ -8,8 +8,10 @@
 
 #include <juce_core/juce_core.h>
 
+#include <algorithm>
 #include <array>
 #include <memory>
+#include <numeric>
 #include <vector>
 
 // A loaded, playable kit.
@@ -314,6 +316,7 @@ struct KitPieceInfo
     juce::String recordedIn;
     juce::StringArray swapNotes;
     int slot = -1;                    // its place on the Kit tab's slots (see KitSlots.h)
+    int legacyIndex = -1;             // its place before 1.0 put pieces in slot order (see swaps::apply)
 
     /** Whether an articulation of this piece can follow the hi-hat pedal or a position controller. */
     bool canFollow (int articulation, Follow f) const noexcept
@@ -358,6 +361,23 @@ struct KitInfo
     bool isPreset = false;
     std::vector<KitPieceInfo> pieces;
     std::vector<KitMicInfo> mics;     // the kit's mics, then any emulated ones (see Kit::emulatedMic)
+
+    /** The pieces' indices in the kit's own order: as its kit.json lists
+        them, with pieces added on the Kit tab last. That was the pieces'
+        order before 1.0 put them in the Kit tab's (see swaps::apply). Spare
+        notes and automatic choke notes are still handed out in this order,
+        so they stay on the notes they had, and MIDI parts and e-kit setups
+        made with them still play the same drums. */
+    std::vector<int> piecesInKitOrder() const
+    {
+        std::vector<int> order (pieces.size());
+        std::iota (order.begin(), order.end(), 0);
+
+        // A KitInfo not made by KitLoader (in tests) has no legacy places.
+        auto key = [this] (int i) { return pieces[(size_t) i].legacyIndex >= 0 ? pieces[(size_t) i].legacyIndex : i; };
+        std::stable_sort (order.begin(), order.end(), [&] (int a, int b) { return key (a) < key (b); });
+        return order;
+    }
 
     // As Kit::emulatedMic: the mic slot of the emulated overheads and room,
     // -1 for none.

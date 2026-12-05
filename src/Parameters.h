@@ -19,6 +19,20 @@
 //
 // IDs are part of saved projects: renaming one breaks automation and state
 // in existing projects, so treat them as permanent once released.
+//
+// Released (1.0), so from here on:
+//  - Never rename or remove a parameter, or change its type. New parameters
+//    are fine: hosts find them by a hash of the ID, not by their position.
+//  - Never change an automatable parameter's range, skew or choices. Hosts
+//    store automation as 0..1, so a new range moves every automated value.
+//    (Saved projects and presets keep the values in the parameter's own
+//    units, so they cope; it's automation that doesn't.)
+//  - Choice lists only ever grow at the end. The room IR choices are the
+//    exception, handled for you: they're saved by IR id as well as by
+//    position (addRoomIds), because "Custom file" comes after the built-in
+//    IRs and moves whenever one is added.
+//  - Don't change maxPieces, maxMics or the number of aux outs: hosts route
+//    and save by them.
 
 namespace lithium::params
 {
@@ -190,6 +204,14 @@ void resetForKit (juce::AudioProcessorValueTreeState&, const KitInfo&);
     neutral. */
 void addKitStarts (juce::ValueTree& parameterState, const juce::AudioProcessorValueTreeState&, const KitInfo& info);
 
+/** Saves made before 1.0 (projects before state version 3, preset files
+    before format 3) numbered the piece parameters in the kit's own order,
+    with pieces added on the Kit tab last; since 1.0 they go in the Kit tab's
+    order (see swaps::apply). This moves each piece's settings in a
+    parameters' state (as the APVTS keeps it) from its old place to its
+    place now. info is the kit the save plays, as loaded. */
+void moveFromLegacyOrder (juce::ValueTree& parameterState, const KitInfo& info);
+
 /** After a reload that added or removed pieces (filling or emptying a Kit
     tab slot), moves each piece's settings to its new place: from[n] is the
     index piece n had before, or -1 for a new piece, which starts at the
@@ -200,6 +222,17 @@ void movePieces (juce::AudioProcessorValueTreeState&, const KitInfo&, const std:
 /** Puts one part of a channel back to its defaults. Message thread. */
 void resetEq (juce::AudioProcessorValueTreeState&, ChannelId);
 void resetCompressor (juce::AudioProcessorValueTreeState&, ChannelId);
+
+/** The Room reverb's IR and the emulated room are choices saved by their
+    place in a list that can grow (built-in IRs added in a later version move
+    "Custom file" down). So every save also carries the chosen IRs' ids:
+    addRoomIds() writes them into a parameters' state (as the APVTS keeps
+    it, values in the parameters' own units) just before saving, and
+    applyRoomIds() puts the right places back from them after reading, and
+    removes them. Saves without the ids (before 1.0) go by the place, which
+    is right for them: the list didn't change before 1.0. */
+void addRoomIds (juce::ValueTree& parameterState);
+void applyRoomIds (juce::ValueTree& parameterState);
 
 /** Whether a parameter belongs to the FX page (the returns and the master
     chain), for its A/B comparison and presets. */

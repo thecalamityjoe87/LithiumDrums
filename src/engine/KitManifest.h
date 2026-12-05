@@ -102,6 +102,7 @@ struct PieceManifest
     std::optional<SwapManifest> swap;      // set if this piece was swapped in from another kit
     juce::String swapProblem;              // why a swap asked for couldn't be made
     int slot = -1;                         // its place on the Kit tab's slots (see KitSlots.h); set by swaps::apply()
+    int legacyIndex = -1;                  // its place in the kit before 1.0 sorted pieces by slot; set by swaps::apply()
 };
 
 struct MicManifest

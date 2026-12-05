@@ -644,6 +644,16 @@ void LithiumLookAndFeel::drawCallOutBoxBackground (juce::CallOutBox&, juce::Grap
     g.strokePath (path, juce::PathStrokeType (1.0f));
 }
 
+int LithiumLookAndFeel::getCallOutBoxBorderSize (const juce::CallOutBox& box)
+{
+    // The content is the call-out's only child. JUCE never goes below the
+    // arrow's size (16 px), so 0 asks for exactly that.
+    if (const auto* content = box.getChildComponent (0); content != nullptr && content->getProperties()[narrowCallOutBorder])
+        return 0;
+
+    return LookAndFeel_V4::getCallOutBoxBorderSize (box);
+}
+
 void LithiumLookAndFeel::drawTooltip (juce::Graphics& g, const juce::String& text, int width, int height)
 {
     const auto bounds = juce::Rectangle<int> (width, height).toFloat();

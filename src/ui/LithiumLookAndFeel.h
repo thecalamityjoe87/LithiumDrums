@@ -57,6 +57,14 @@ public:
 
     void drawCallOutBoxBackground (juce::CallOutBox&, juce::Graphics&, const juce::Path&, juce::Image&) override;
     float getCallOutBoxCornerSize (const juce::CallOutBox&) override     { return theme::cornerRadius + 2.0f; }
+    int getCallOutBoxBorderSize (const juce::CallOutBox&) override;
+
+    /** Set (to true) on a call-out's content to give it the narrowest border
+        JUCE allows, the arrow's size, rather than its usual 20 px. A call-out
+        only goes below its target when the target's middle is at least two
+        borders from the window's edge; this lets one hang centered under a
+        button near the edge. The shadow fits in either. */
+    static inline const juce::Identifier narrowCallOutBorder { "narrowCallOutBorder" };
 
         void drawTooltip (juce::Graphics&, const juce::String& text, int width, int height) override;
     juce::Rectangle<int> getTooltipBounds (const juce::String& text, juce::Point<int> screenPos,

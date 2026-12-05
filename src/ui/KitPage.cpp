@@ -647,6 +647,14 @@ void KitPage::paint (juce::Graphics& g)
     }
 }
 
+float KitPage::getKickCenterX() const
+{
+    // The kick's slot is in the stage's renders whatever the kit, so it's
+    // always there; the stage's middle otherwise.
+    const auto kick = stage.getSlotBounds (StageSlot::kick).value_or (stage.getLocalBounds().toFloat());
+    return getLocalPoint (&stage, kick.getCentre()).x;
+}
+
 void KitPage::resized()
 {
     using namespace theme;

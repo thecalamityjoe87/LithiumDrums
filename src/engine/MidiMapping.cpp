@@ -193,8 +193,12 @@ namespace
 
         auto next = spares.begin();
 
-        for (const auto& p : info.pieces)
+        // In the kit's own order, not the Kit tab's: spare notes stay where
+        // they were before 1.0 (see KitInfo::piecesInKitOrder).
+        for (const auto index : info.piecesInKitOrder())
         {
+            const auto& p = info.pieces[(size_t) index];
+
             for (int a = p.firstArticulation; a < p.firstArticulation + (int) p.articulations.size(); ++a)
             {
                 if (reached[(size_t) a] || next == spares.end())

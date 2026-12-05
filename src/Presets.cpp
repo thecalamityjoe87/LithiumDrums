@@ -1,6 +1,7 @@
 #include "Presets.h"
 
 #include "KitLibrary.h"
+#include "Parameters.h"
 
 namespace lithium::presets
 {
@@ -92,6 +93,8 @@ juce::Result read (const juce::File& file, Contents& result)
     if (! result.parameters.isValid() || (result.kitId.isEmpty() && result.kitPath.isEmpty()))
         return juce::Result::fail ("\"" + nameOf (file) + "\" is missing its kit or settings.");
 
+    params::applyRoomIds (result.parameters);
+
     return juce::Result::ok();
 }
 
@@ -124,7 +127,9 @@ juce::Result write (const juce::File& file, const Contents& contents)
         tree.setProperty (descriptionId, contents.description, nullptr);
 
     tree.appendChild (swaps::toValueTree (contents.swaps), nullptr);
-    tree.appendChild (contents.parameters.createCopy(), nullptr);
+    auto parameters = contents.parameters.createCopy();
+    params::addRoomIds (parameters);
+    tree.appendChild (parameters, nullptr);
 
     const auto xml = tree.createXml();
 

@@ -92,12 +92,22 @@ EOF
     tar -C "$root_dir/$output_dir" -czf "$root_dir/$output_dir/$package_name.tar.gz" "$package_name"
     echo "Created $root_dir/$output_dir/$package_name.tar.gz"
 else
+    # Sign before copying, so the .pkg and the .zip both get signed code.
+    # Does nothing unless LITHIUM_SIGN_APP is set (see packaging/macos/signing.sh).
+    source "$root_dir/packaging/macos/signing.sh"
+    for bundle in "$artefacts/Standalone/Lithium Drums.app" "$artefacts/VST3/Lithium Drums.vst3" \
+                  "$artefacts/CLAP/Lithium Drums.clap" "$artefacts/AU/Lithium Drums.component"; do
+        [[ -e "$bundle" ]] && sign_code "$bundle"
+    done
+    [[ -e "$files/tools/LithiumImport" ]] && sign_code --identifier "io.github.thecalamityjoe87.lithiumdrums.import" "$files/tools/LithiumImport"
+
     copy_required "$artefacts/Standalone/Lithium Drums.app" "$files/standalone/"
     [[ -e "$artefacts/AU/Lithium Drums.component" ]] && copy_required "$artefacts/AU/Lithium Drums.component" "$files/plugins/"
 
     "$root_dir/packaging/macos/build-pkg.sh" "$artefacts" "$version" "$root_dir/$output_dir" "$files/THIRD-PARTY-NOTICES.txt"
 
     ditto -c -k --sequesterRsrc --keepParent "$staging" "$root_dir/$output_dir/$package_name.zip"
+    notarize "$root_dir/$output_dir/$package_name.zip"
     echo "Created $root_dir/$output_dir/$package_name.zip"
 fi
 

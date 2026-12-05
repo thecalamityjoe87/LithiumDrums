@@ -512,6 +512,7 @@ std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap
         pieceInfo.startDecay = start.decay;
         pieceInfo.firstArticulation = pd.firstArticulation;
         pieceInfo.slot = pm.slot;
+        pieceInfo.legacyIndex = pm.legacyIndex;
 
         pieceInfo.recordedIn = pm.swap.has_value() ? pm.swap->kitId : manifest.isPreset ? manifest.baseId : manifest.id;
 
@@ -941,8 +942,11 @@ std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap
         if (juce::isPositiveAndBelow (pd.defaultChokeNote, 128))
             chokeTaken[(size_t) pd.defaultChokeNote] = true;
 
-    for (size_t p = 0; p < kit->pieces.size(); ++p)
+    // In the kit's own order, so every cymbal keeps the choke note it had
+    // before 1.0 sorted the pieces (see KitInfo::piecesInKitOrder).
+    for (const auto index : info.piecesInKitOrder())
     {
+        const auto p = (size_t) index;
         auto& pd = kit->pieces[p];
 
         if (pd.defaultChokeNote >= 0 || ! lithium::info (pd.role).isCymbal)   // (the parameter named info shadows the function)
