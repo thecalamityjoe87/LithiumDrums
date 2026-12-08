@@ -1008,24 +1008,32 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
         pieceSwaps = std::move (savedSwaps);
     }
 
-    // FX A/B. (Hosts may restore on another thread; the slots are the
-    // message thread's, so they're set there.)
+    // FX A/B. The slots are the message thread's: on it (as VST3 hosts
+    // restore) they're set at once; from another thread this hops over.
+    // Setting them at once also keeps a host that restores state many times
+    // in a row from piling up a message per restore.
     if (auto ab = state.getChildWithName (stateFxAB); ab.isValid())
     {
         state.removeChild (ab, nullptr);
         const auto slot = juce::jlimit (0, 1, (int) ab[stateFxSlot]);
         const auto other = ab.getChild (0).createCopy();
 
-        juce::MessageManager::callAsync ([this, safe = juce::WeakReference<LithiumDrumsProcessor> (this), slot, other]
+        auto restoreFxSlots = [this, slot, other]
         {
-            if (safe == nullptr)
-                return;
-
             std::scoped_lock lock (stateMutex);
             fxSlot = slot;
             fxSlots[(size_t) slot] = {};
             fxSlots[(size_t) (1 - slot)] = other;
-        });
+        };
+
+        if (juce::MessageManager::existsAndIsCurrentThread())
+            restoreFxSlots();
+        else
+            juce::MessageManager::callAsync ([safe = juce::WeakReference<LithiumDrumsProcessor> (this), restoreFxSlots]
+            {
+                if (safe != nullptr)
+                    restoreFxSlots();
+            });
     }
 
     // The Grooves page's state isn't a parameter; it's kept apart from them.

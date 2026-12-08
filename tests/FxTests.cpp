@@ -709,6 +709,27 @@ public:
             processor.selectFxSlot (0);
         }
 
+        beginTest ("A project restores both A/B settings and which one is live, at once on the message thread");
+        {
+            // Hosts that restore on the message thread read the plugin
+            // straight after, so nothing here may wait for a later message.
+            setParam (processor, params::delayFeedback, 25.0f);
+            processor.selectFxSlot (1);
+            setParam (processor, params::delayFeedback, 65.0f);
+
+            juce::MemoryBlock saved;
+            processor.getStateInformation (saved);
+
+            LithiumDrumsProcessor restored;
+            restored.setStateInformation (saved.getData(), (int) saved.getSize());
+            expectEquals (restored.getFxSlot(), 1, "B is live, as it was saved");
+            expectWithinAbsoluteError (value (restored, params::delayFeedback), 65.0f, 0.01f);
+            restored.selectFxSlot (0);
+            expectWithinAbsoluteError (value (restored, params::delayFeedback), 25.0f, 0.01f, "A comes back too");
+
+            processor.selectFxSlot (0);
+        }
+
         beginTest ("Each effect's factory presets apply and are recognised");
         {
             for (int m = 0; m < fxpresets::numModules; ++m)
