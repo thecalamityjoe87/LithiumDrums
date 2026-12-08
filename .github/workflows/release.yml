@@ -1,6 +1,6 @@
 # Builds the installers for all three systems on GitHub's machines.
 #
-# Runs by hand (Actions tab > Release > Run workflow), which leaves the
+# Runs by hand (Actions tab > Release builds > Run workflow), which leaves the
 # installers as downloadable artifacts of the run, or on pushing a version tag
 # (git tag v1.0.0 && git push --tags), which also puts them in a draft GitHub
 # Release to check and publish.
@@ -33,7 +33,7 @@
 #   MACOS_SIGN_INSTALLER        "Developer ID Installer: Isaac Joseph (TEAMID)"
 #   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD   for notarization
 
-name: Release
+name: Release builds
 
 on:
   workflow_dispatch:
@@ -52,6 +52,7 @@ permissions:
 
 jobs:
   linux:
+    name: Linux installer
     # The oldest supported Ubuntu, so the binaries run on older glibc too.
     runs-on: ubuntu-22.04
     steps:
@@ -90,6 +91,7 @@ jobs:
           path: dist/*.tar.gz
 
   windows:
+    name: Windows installer and zip
     runs-on: windows-latest
     env:
       # Step conditions can't read secrets directly; this says whether it exists.
@@ -199,6 +201,7 @@ jobs:
             dist/*.zip
 
   macos:
+    name: macOS installer and zip
     runs-on: macos-latest
     env:
       # One build for Apple silicon and Intel Macs.
@@ -280,6 +283,7 @@ jobs:
             dist/*.zip
 
   release:
+    name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows, macos]
     runs-on: ubuntu-latest

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the macOS installer, LithiumDrums-<version>-macos.pkg, from a build's
+# Builds the macOS installer, Lithium_Drums-<version>-macos-universal.pkg, from a build's
 # artefacts. Run by scripts/package.sh on macOS; needs Xcode's command-line
 # tools (pkgbuild, productbuild).
 #
@@ -67,7 +67,7 @@ else
 fi
 
 mkdir -p "$output_dir"
-pkg="$output_dir/LithiumDrums-$version-macos.pkg"
+pkg="$output_dir/Lithium_Drums-$version-macos-universal.pkg"
 sign_args=()
 [[ -n "${LITHIUM_SIGN_INSTALLER:-}" ]] && sign_args=(--sign "$LITHIUM_SIGN_INSTALLER" --timestamp)
 

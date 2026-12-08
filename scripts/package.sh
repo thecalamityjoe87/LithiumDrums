@@ -2,10 +2,10 @@
 # Usage: scripts/package.sh [debug|release] [output-directory]
 #
 # Builds, then creates in the output folder:
-#   Linux:  LithiumDrums-<version>-linux-<arch>.tar.gz, holding the graphical
+#   Linux:  Lithium_Drums-<version>-linux-<arch>.tar.gz, holding the graphical
 #           installer ("Install Lithium Drums") with the files it installs
 #           in payload/ beside it.
-#   macOS:  LithiumDrums-<version>-macos.pkg (the Installer app; see
+#   macOS:  Lithium_Drums-<version>-macos-universal.pkg (the Installer app; see
 #           packaging/macos/build-pkg.sh) and a .zip of the same files.
 # On Windows, use scripts/package.ps1.
 set -euo pipefail
@@ -23,7 +23,7 @@ fi
 
 case "$(uname -s)" in
     Linux)  platform="linux-$(uname -m)" ;;
-    Darwin) platform="macos-$(uname -m)" ;;
+    Darwin) platform="macos-universal" ;;   # one build for arm64 and x86_64 (see release.yml)
     *)
         echo "Unsupported host. Use scripts/package.ps1 on Windows." >&2
         exit 1
@@ -46,7 +46,7 @@ copy_required() {
     cp -a "$1" "$2"
 }
 
-package_name="LithiumDrums-$version-$platform"
+package_name="Lithium_Drums-$version-$platform"
 mkdir -p "$root_dir/$output_dir"
 staging="$root_dir/$output_dir/$package_name"
 rm -rf "$staging"

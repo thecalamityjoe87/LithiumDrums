@@ -2,8 +2,8 @@
 #                            [-StageOnly | -FromStaging]
 #
 # Builds, then creates in the output folder:
-#   LithiumDrums-<version>-windows-setup.exe   the graphical installer (needs Inno Setup 6 or 7)
-#   LithiumDrums-<version>-windows-x64.zip     the same files, for installing by hand
+#   Lithium_Drums-<version>-windows-x86_64-setup.exe   the graphical installer (needs Inno Setup 6 or 7)
+#   Lithium_Drums-<version>-windows-x86_64.zip         the same files, for installing by hand
 #
 # The files go into a staging folder in the output folder first. -StageOnly
 # stops there and keeps it; -FromStaging skips the build and packages that
@@ -27,7 +27,8 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     throw "Could not determine the project version from CMakeLists.txt"
 }
 
-$PackageName = "LithiumDrums-$Version-windows-$env:PROCESSOR_ARCHITECTURE".ToLowerInvariant()
+# The installer only installs on 64-bit Windows (ArchitecturesAllowed in the .iss).
+$PackageName = "Lithium_Drums-$Version-windows-x86_64"
 $Output = Join-Path $Root $OutputDirectory
 $Staging = Join-Path $Output $PackageName
 $Archive = "$Staging.zip"

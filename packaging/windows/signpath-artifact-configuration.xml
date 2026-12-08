@@ -7,7 +7,7 @@
   zip of a flat folder:
     1. the programs: Lithium Drums.exe, LithiumImport.exe, and the VST3 and
        CLAP plugins renamed to .dll (see packaging/windows/signpath.ps1)
-    2. the installer, LithiumDrums-<version>-windows-setup.exe, built from the
+    2. the installer, Lithium_Drums-<version>-windows-x86_64-setup.exe, built from the
        signed programs
   This one configuration covers both: every .exe and .dll in the zip.
 -->

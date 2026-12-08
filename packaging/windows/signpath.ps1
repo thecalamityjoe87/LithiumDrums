@@ -24,7 +24,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$Staging = @(Get-ChildItem $Output -Directory -Filter "LithiumDrums-*-windows-*")
+$Staging = @(Get-ChildItem $Output -Directory -Filter "Lithium_Drums-*-windows-*")
 if ($Staging.Count -ne 1) {
     throw "Expected one staged build in $Output, found $($Staging.Count)"
 }

@@ -75,8 +75,8 @@ The kit browser shows every kit and kit preset, searchable by name, style or tag
 Download the installer for your system from the [Releases](../../releases) page:
 
 - **Linux:** unpack the `.tar.gz` and double-click "Install Lithium Drums". It installs into your home folder (no password) and adds Lithium Drums to your app menu. Run it again to update or remove it.
-- **Windows:** run `LithiumDrums-<version>-windows-setup.exe`.
-- **macOS:** open `LithiumDrums-<version>-macos.pkg`.
+- **Windows:** run `Lithium_Drums-<version>-windows-x86_64-setup.exe`.
+- **macOS:** open `Lithium_Drums-<version>-macos-universal.pkg`.
 
 Each installer lets you pick the standalone app and the plugin formats. The installers aren't signed yet, so Windows may show a SmartScreen warning ("More info", then "Run anyway") and macOS may refuse to open it as coming from an unidentified developer (allow it under System Settings › Privacy & Security, Open Anyway). Signing for Windows is coming; see the [Code signing policy](#code-signing-policy).
 
@@ -174,9 +174,9 @@ Each system gets a graphical installer that shows the two ways to use Lithium Dr
 
 | System | Installer | Built by | Installs to |
 |---|---|---|---|
-| Linux | `LithiumDrums-<version>-linux-x86_64.tar.gz`: unpack, double-click "Install Lithium Drums" (its own window, `tools/installer/`) | `scripts/package.sh` | the home folder, no password: `~/.vst3`, `~/.clap`, `~/.local/lib/lithium-drums` plus an app-menu entry |
-| Windows | `LithiumDrums-<version>-windows-setup.exe` (Inno Setup, `packaging/windows/LithiumDrums.iss`) | `scripts/package.ps1` (needs Inno Setup 6 or 7) | `Program Files`, `Common Files\VST3`, `Common Files\CLAP` |
-| macOS | `LithiumDrums-<version>-macos.pkg` (the Installer app, `packaging/macos/`) | `scripts/package.sh` | `/Applications`, `/Library/Audio/Plug-Ins/{VST3,CLAP,Components}` |
+| Linux | `Lithium_Drums-<version>-linux-x86_64.tar.gz`: unpack, double-click "Install Lithium Drums" (its own window, `tools/installer/`) | `scripts/package.sh` | the home folder, no password: `~/.vst3`, `~/.clap`, `~/.local/lib/lithium-drums` plus an app-menu entry |
+| Windows | `Lithium_Drums-<version>-windows-x86_64-setup.exe` (Inno Setup, `packaging/windows/LithiumDrums.iss`) | `scripts/package.ps1` (needs Inno Setup 6 or 7) | `Program Files`, `Common Files\VST3`, `Common Files\CLAP` |
+| macOS | `Lithium_Drums-<version>-macos-universal.pkg` (the Installer app, `packaging/macos/`) | `scripts/package.sh` | `/Applications`, `/Library/Audio/Plug-Ins/{VST3,CLAP,Components}` |
 
 Running the Linux installer again offers Update and Remove; Remove deletes only what it installed (it keeps a list in `~/.local/lib/lithium-drums/install.json`), never kits, presets or settings. It also runs from a terminal: `./"Install Lithium Drums" --install` (or `--remove`).
 
