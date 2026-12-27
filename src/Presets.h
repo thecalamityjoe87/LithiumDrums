@@ -55,6 +55,7 @@ struct Contents
 {
     juce::String kitId, kitPath, kitName;
     juce::String description;              // optional: what the preset is for
+    juce::StringArray tags;                // optional: what it sounds like ("Dry", "Punchy")
     PieceSwaps swaps;
     juce::ValueTree parameters;            // the parameters' state, as the APVTS keeps it
     int version = formatVersion;           // the format the file was saved in
@@ -74,7 +75,24 @@ struct KitRef
     file isn't a preset. */
 KitRef readKit (const juce::File&);
 
-/** Whether the kit a preset plays is installed, found the way loading the
+/** What the preset menu shows and filters by, from the outer element too. */
+struct Details
+{
+    KitRef kit;
+    juce::String description;
+    juce::StringArray tags;
+};
+
+Details readDetails (const juce::File&);
+
+/** Tags as the user types them ("Dry, punchy") or as a file holds them:
+    trimmed, without empty ones or repeats (whatever their case). */
+juce::StringArray parseTags (const juce::String& commaSeparated);
+
+/** Changes only the tags of one of the user's presets. */
+juce::Result writeTags (const juce::File&, const juce::StringArray& tags);
+
+/** Whether the kit a preset plays, found the way loading the
     preset finds it. */
 bool isKitInstalled (const KitRef&, const kitlibrary::Library&);
 

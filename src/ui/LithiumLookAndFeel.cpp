@@ -227,6 +227,16 @@ void LithiumLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& bu
         const auto padding = 6.0f;
         const auto widest = theme::getTrackedTextWidth ("OFF", font, tracking);
 
+        // A button no wider than an icon: just the icon, lit or dim.
+        if (button.getWidth() <= 28)
+        {
+            const auto box = button.getLocalBounds().toFloat().withSizeKeepingCentre (iconSize, iconSize);
+            auto icon = powerIcon();
+            icon.applyTransform (juce::AffineTransform::scale (iconSize / 24.0f).translated (box.getX(), box.getY()));
+            g.strokePath (icon, juce::PathStrokeType (2.0f * iconSize / 24.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            return;
+        }
+
         if (padding * 2.0f + iconSize + gap + widest <= (float) button.getWidth())
         {
             const auto textWidth = theme::getTrackedTextWidth (text, font, tracking);

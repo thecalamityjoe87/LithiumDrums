@@ -3,6 +3,7 @@
 #include "Settings.h"
 #include "Theme.h"
 #include "grooves/GrooveMidi.h"
+#include "grooves/GrooveTakes.h"
 
 #include <map>
 
@@ -24,7 +25,8 @@ namespace
     constexpr double minTempo = 40.0, maxTempo = 240.0;
 
     // Settings kept with the project (see LithiumDrumsProcessor::getGrooveSetting).
-    const juce::Identifier settingPack { "pack" }, settingGroove { "groove" }, settingPart { "part" }, settingStyle { "style" };
+    const juce::Identifier settingPack { "pack" }, settingGroove { "groove" }, settingPart { "part" }, settingStyle { "style" },
+                           settingCountIn { "countIn" }, settingClick { "click" };
 
     const juce::String dot (juce::CharPointer_UTF8 (" \xc2\xb7 "));   // a middle dot, in UTF-8
 
@@ -257,7 +259,12 @@ public:
         for (const auto& [key, c] : counts)
             chips.push_back ({ key, c.first, c.second, {} });
 
-        std::stable_sort (chips.begin() + 1, chips.end(), [] (const Chip& a, const Chip& b) { return a.count > b.count; });
+        std::stable_sort (chips.begin() + 1, chips.end(), [] (const Chip& a, const Chip& b)
+        {
+            // The user's own takes first, then the biggest styles.
+            const auto aIsTakes = a.key == "my-takes", bIsTakes = b.key == "my-takes";
+            return aIsTakes != bIsTakes ? aIsTakes : a.count > b.count;
+        });
         resized();
         repaint();
     }
@@ -491,10 +498,16 @@ public:
         g.drawText (sub, text, juce::Justification::centredLeft, true);
     }
 
-    void listBoxItemClicked (int row, const juce::MouseEvent&) override
+    void listBoxItemClicked (int row, const juce::MouseEvent& e) override
     {
-        if (juce::isPositiveAndBelow (row, (int) page.filtered.size()))
-            page.selectGroove (page.filtered[(size_t) row], true);
+        if (! juce::isPositiveAndBelow (row, (int) page.filtered.size()))
+            return;
+
+        const auto ref = page.filtered[(size_t) row];
+        page.selectGroove (ref, ! e.mods.isPopupMenu());
+
+        if (e.mods.isPopupMenu())
+            page.showTakeMenu (ref);
     }
 
     void selectedRowsChanged (int) override {}
@@ -939,11 +952,13 @@ public:
         drawTrackedText (g, (title.isEmpty() ? juce::String ("FULL VIEW") : title.toUpperCase() + dot + "FULL VIEW"),
                          label (12.5f), 0.1f, header, juce::Justification::centredLeft);
         g.setFont (body (type::small));
-        g.drawText ("Click to play, drag into your host for the MIDI", header, juce::Justification::centredRight, false);
+
+        if (isEnabled())   // it isn't while recording
+            g.drawText ("Click to play, drag into your host for the MIDI", header, juce::Justification::centredRight, false);
 
         if (lanes.empty())
         {
-            g.drawText (title.isEmpty() ? "Pick a phrase or a fill above to see all of its hits." : "No hits in this part.",
+            g.drawText (! isEnabled() ? "Your hits show here as you play." : title.isEmpty() ? "Pick a phrase or a fill above to see all of its hits." : "No hits in this part.",
                         getLocalBounds().withTrimmedTop (headerHeight), juce::Justification::centred, false);
             return;
         }
@@ -1253,6 +1268,9 @@ GroovesPage::GroovesPage (LithiumDrumsProcessor& p)
     search.onTextChange = [this] { applyFilter(); };
     addAndMakeVisible (search);
 
+    randomButton.onClick = [this] { playRandom(); };
+    addAndMakeVisible (randomButton);
+
     addAndMakeVisible (*list);
 
     // Beats and Fills: which tiles are shown. At least one stays on.
@@ -1283,7 +1301,21 @@ GroovesPage::GroovesPage (LithiumDrumsProcessor& p)
     addAndMakeVisible (tempoRange);
 
     importButton.setTooltip ("Make a groove pack from a folder of MIDI files");
-    importButton.onClick = [this] { chooseImportFolder(); };
+    importButton.onClick = [this]
+    {
+        // The download card gives way to the first grooves there are, even
+        // the user's own takes; the library can still be had from here.
+        const auto* missing = missingGroovePack();
+
+        if (missing == nullptr || library.numGrooves() == 0)
+            return chooseImportFolder();
+
+        juce::PopupMenu menu;
+        menu.addItem ("From a folder of MIDI files...", [this] { chooseImportFolder(); });
+        menu.addItem ("Download " + missing->name + " (" + packs::formatSize (missing->downloadSize()) + ")", ! installer->isBusy(), false,
+                      [this, id = missing->id] { installer->install (id, processor.getKitsFolder(), Settings::getGroovesFolder()); });
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (importButton).withParentComponent (getTopLevelComponent()));
+    };
     addAndMakeVisible (importButton);
 
     rescanButton.setTooltip ("Read the grooves folder again");
@@ -1321,6 +1353,30 @@ GroovesPage::GroovesPage (LithiumDrumsProcessor& p)
     loopButton.setTooltip ("Loop the preview, or play it once");
     loopButton.onClick = [this] { processor.getGroovePlayer().loop = loopButton.getToggleState(); };
     addAndMakeVisible (loopButton);
+
+    recordButton.setTooltip ("Record what you play on the kit. In a host that's playing, the take starts at the next bar.");
+    recordButton.onClick = [this] { toggleRecording(); };
+    addAndMakeVisible (recordButton);
+
+    countIn.addItem ("On first hit", 1);   // the id is the bars, plus one
+    countIn.addItem ("Count 1 bar", 2);
+    countIn.addItem ("Count 2 bars", 3);
+    countIn.setSelectedId (juce::jlimit (0, 2, (int) processor.getGrooveSetting (settingCountIn, 1)) + 1, juce::dontSendNotification);
+    countIn.setTooltip ("When recording starts: after a count-in, or at your first hit");
+    countIn.onChange = [this] { processor.setGrooveSetting (settingCountIn, countIn.getSelectedId() - 1); };
+    addAndMakeVisible (countIn);
+
+    clickButton.setClickingTogglesState (true);
+    clickButton.setToggleState ((bool) processor.getGrooveSetting (settingClick, true), juce::dontSendNotification);
+    clickButton.setTooltip ("Play a click while you record. The count-in always clicks.");
+    clickButton.onClick = [this]
+    {
+        processor.setGrooveSetting (settingClick, clickButton.getToggleState());
+        processor.getGrooveRecorder().click = clickButton.getToggleState();
+    };
+    processor.getGrooveRecorder().click = clickButton.getToggleState();
+    addAndMakeVisible (clickButton);
+    takeSeen = processor.getLastTake().serial;
 
     const std::pair<juce::TextButton*, GrooveTempo> tempoButtons[] {
         { &hostTempoButton, GrooveTempo::host }, { &grooveTempoButton, GrooveTempo::original }, { &customTempoButton, GrooveTempo::custom },
@@ -1398,12 +1454,25 @@ void GroovesPage::visibilityChanged()
     }
 }
 
-void GroovesPage::rescan()
+void GroovesPage::rescan (bool onlyTakes)
 {
     // What plays keeps playing, but the new library may number its grooves differently.
     scanned = true;
     playingGroove = { -1, -1 };
-    library = grooves::scan (Settings::getGroovesFolder());
+
+    if (onlyTakes)
+    {
+        auto& all = library.packs;
+        all.erase (std::remove_if (all.begin(), all.end(), [] (const auto& p) { return p.id == grooves::takesPackId; }), all.end());
+
+        if (grooves::Pack takes; grooves::readPack (grooves::takesFolder (Settings::getGroovesFolder()), takes).wasOk())
+            all.push_back (std::move (takes));
+    }
+    else
+    {
+        library = grooves::scan (Settings::getGroovesFolder());
+    }
+
     chips->setStyles (library);
 
     // The tempo filter spans every groove installed.
@@ -1533,6 +1602,7 @@ void GroovesPage::applyFilter()
     list->updateContent();
     list->repaint();
     repaint (leftArea);
+    randomButton.setEnabled (! filtered.empty());
 
     // A groove the filters now hide gives way to the first one they show.
     const auto stillShown = std::any_of (filtered.begin(), filtered.end(), [this] (GrooveRef r)
@@ -1623,7 +1693,7 @@ void GroovesPage::selectPart (Part part, bool play)
     selectedPart = valid ? part : Part { Part::Kind::phrase, 0 };
     processor.setGrooveSetting (settingPart, encode (selectedPart));
 
-    if (play)
+    if (play && ! processor.isRecording())
     {
         if (auto clip = makeClip (selectedPart))
         {
@@ -1691,6 +1761,9 @@ void GroovesPage::showDetail()
 
 void GroovesPage::togglePlay()
 {
+    if (processor.isRecording())
+        return;
+
     if (processor.isGroovePlaying())
         processor.stopGroove();
     else
@@ -1762,7 +1835,7 @@ juce::File GroovesPage::writeMidi (Part part) const
 
     out.setPosition (0);
     out.truncate();
-    processor.grooveToMidi (*clip, pack->noteMap).writeTo (out);
+    processor.grooveToMidi (*clip, pack->noteMap, pack->id == grooves::takesPackId).writeTo (out);
     return file;
 }
 
@@ -1789,6 +1862,198 @@ void GroovesPage::saveMidi()
                                   juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Save MIDI",
                                                                           "Couldn't write " + dest.getFullPathName());
                           });
+}
+
+//==============================================================================
+// Recording.
+
+void GroovesPage::toggleRecording()
+{
+    if (processor.isRecording())
+    {
+        processor.stopRecording();
+        return;
+    }
+
+    // The tempo shown, which is also what a groove would play at.
+    const auto bpm = tempoFor (selectedGroove());
+
+    if (! processor.startRecording (bpm > 0.0f ? bpm : 120.0, countIn.getSelectedId() - 1))
+        status = "Load a kit first, then record.";
+
+    setRecordingShown (processor.isRecording());
+}
+
+void GroovesPage::setRecordingShown (bool recording)
+{
+    if (recordingShown == recording)
+        return;
+
+    recordingShown = recording;
+    recordButton.setRecording (recording);
+    hitsShown = 0;
+    phraseShown = -1;
+
+    if (recording)
+        status.clear();
+
+    // The cards and the list are of other grooves; they wait until it's over.
+    for (auto* c : std::initializer_list<juce::Component*> { list.get(), &tileView, detail.get(), &countIn, &importButton, &rescanButton })
+        c->setEnabled (! recording);
+
+    randomButton.setEnabled (! recording && ! filtered.empty());
+    list->setAlpha (recording ? 0.4f : 1.0f);
+    tileView.setAlpha (recording ? 0.25f : 1.0f);
+    updateTransportButtons();
+    resized();
+
+    if (! recording)
+        showDetail();
+
+    repaint();
+}
+
+void GroovesPage::showRecording()
+{
+    const auto& feedback = processor.getGrooveRecorder().getFeedback();
+    const auto& hits = processor.getRecordedHits();
+    constexpr int barsShown = 4;
+
+    // Four bars at a time, turning the page as the take goes on.
+    const auto perBar = feedback.numerator.load() * 4.0 / feedback.denominator.load();
+    const auto isRunning = feedback.state.load() == GrooveRecorder::State::recording;
+    const auto position = isRunning ? feedback.position.load() : 0.0;
+    const auto phrase = (int) (std::max (0.0, position) / (perBar * barsShown));
+    const auto start = phrase * barsShown * perBar;
+
+    if (hits.size() != hitsShown || phrase != phraseShown)
+    {
+        hitsShown = hits.size();
+        phraseShown = phrase;
+
+        RoleTable roles {};
+        const auto noteMap = MidiMap::lithiumStandard();
+
+        for (int n = 0; n < 128; ++n)
+            roles[(size_t) n] = grooves::roleOf (noteMap, n);
+
+        detail->show (phraseTitle ({ phrase * barsShown, (phrase + 1) * barsShown }), hitsOf (hits, start, barsShown, perBar), barsShown, perBar, roles);
+        repaint (grooveHeaderArea);
+    }
+
+    detail->setPlayhead (isRunning ? position - start : -1.0);
+}
+
+juce::String GroovesPage::recordingStatus() const
+{
+    const auto& feedback = processor.getGrooveRecorder().getFeedback();
+    const auto position = feedback.position.load();
+    const auto beat = 4.0 / feedback.denominator.load();
+
+    switch (feedback.state.load())
+    {
+        case GrooveRecorder::State::idle:      return processor.getRecordedHits().empty() ? "Starting..." : "Saving...";
+        case GrooveRecorder::State::waiting:   return "Waiting for your first hit";
+        case GrooveRecorder::State::countIn:
+        {
+            if (feedback.hostSynced.load())
+                return "Starts at the next bar";
+
+            // Counted the way a drummer does: 1 2 3 4, 1 2 3 4.
+            const auto counted = (int) std::floor (position / beat);
+            const auto n = feedback.numerator.load();
+            return "Count-in" + dot + juce::String (((counted % n) + n) % n + 1);
+        }
+
+        case GrooveRecorder::State::recording: break;
+    }
+
+    const auto numHits = (int) processor.getRecordedHits().size();
+    return "Recording" + dot + "bar " + juce::String ((int) (position / (beat * feedback.numerator.load())) + 1)
+         + dot + juce::String (numHits) + (numHits == 1 ? " hit" : " hits");
+}
+
+void GroovesPage::showTake (const juce::String& takeId)
+{
+    processor.setGrooveSetting (settingPack, grooves::takesPackId);
+    processor.setGrooveSetting (settingGroove, takeId);
+    processor.setGrooveSetting (settingPart, encode ({ Part::Kind::whole, 0 }));
+    rescan (true);
+
+    // Nothing may hide it.
+    beatsButton.setToggleState (true, juce::dontSendNotification);
+    search.clear();
+    chips->showAll();
+
+    for (size_t p = 0; p < library.packs.size(); ++p)
+        for (size_t g = 0; g < library.packs[p].grooves.size(); ++g)
+            if (library.packs[p].id == grooves::takesPackId && library.packs[p].grooves[g].id == takeId)
+                selectGroove ({ (int) p, (int) g }, false);
+
+    selectPart ({ Part::Kind::whole, 0 }, false);
+}
+
+void GroovesPage::showTakeMenu (GrooveRef ref)
+{
+    const auto* groove = grooveAt (ref);
+
+    if (groove == nullptr || library.packs[(size_t) ref.pack].id != grooves::takesPackId)
+        return;
+
+    juce::PopupMenu menu;
+    menu.addItem ("Rename...", [this, id = groove->id, name = groove->name] { renameTake (id, name); });
+    menu.addItem ("Delete...", [this, id = groove->id, name = groove->name] { deleteTake (id, name); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withDeletionCheck (*this).withMousePosition());
+}
+
+void GroovesPage::renameTake (const juce::String& takeId, const juce::String& currentName)
+{
+    dialog = std::make_unique<juce::AlertWindow> ("Rename take", juce::String(), juce::MessageBoxIconType::NoIcon, this);
+    dialog->addTextEditor ("name", currentName);
+    dialog->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer (this), takeId] (int result)
+    {
+        if (safe == nullptr || safe->dialog == nullptr)
+            return;
+
+        const auto name = safe->dialog->getTextEditorContents ("name").trim();
+        safe->dialog->setVisible (false);
+
+        if (result == 1 && name.isNotEmpty())
+            safe->takeChanged (grooves::renameTake (Settings::getGroovesFolder(), takeId, name));
+    }));
+}
+
+void GroovesPage::deleteTake (const juce::String& takeId, const juce::String& name)
+{
+    dialog = std::make_unique<juce::AlertWindow> ("Delete take", "Delete \"" + name + "\"? Its MIDI file goes to the trash.",
+                                                  juce::MessageBoxIconType::NoIcon, this);
+    dialog->addButton ("Delete", 1);
+    dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer (this), takeId] (int result)
+    {
+        if (safe == nullptr || safe->dialog == nullptr)
+            return;
+
+        safe->dialog->setVisible (false);
+
+        if (result == 1)
+        {
+            safe->processor.stopGroove();
+            safe->takeChanged (grooves::deleteTake (Settings::getGroovesFolder(), takeId));
+        }
+    }));
+}
+
+void GroovesPage::takeChanged (const juce::Result& result)
+{
+    rescan (true);
+
+    if (result.failed())
+        status = result.getErrorMessage();
 }
 
 //==============================================================================
@@ -1886,6 +2151,25 @@ std::vector<GroovesPage::Part> GroovesPage::partsShown() const
     return parts;
 }
 
+void GroovesPage::playRandom()
+{
+    if (filtered.empty())
+        return;
+
+    auto& random = juce::Random::getSystemRandom();
+    const auto count = (int) filtered.size();
+    auto pick = random.nextInt (count);
+
+    // Another groove than the selected one, if there is another.
+    if (count > 1 && filtered[(size_t) pick] == selected)
+        pick = (pick + 1 + random.nextInt (count - 1)) % count;
+
+    selectGroove (filtered[(size_t) pick], false);
+
+    if (const auto parts = partsShown(); ! parts.empty())
+        selectPart (parts[(size_t) random.nextInt ((int) parts.size())], true);
+}
+
 void GroovesPage::stepPart (int delta)
 {
     // From the selected tile; one the filters hide steps to the first.
@@ -1962,7 +2246,7 @@ void GroovesPage::updateTransportButtons()
     const auto playing = processor.isGroovePlaying();
     playButton.setPlaying (playing);
 
-    const auto hasSelection = selectedGroove() != nullptr;
+    const auto hasSelection = selectedGroove() != nullptr && ! recordingShown;
     playButton.setEnabled (hasSelection);
     saveButton.setEnabled (hasSelection);
     dragHandle->setEnabled (hasSelection);
@@ -1973,6 +2257,24 @@ void GroovesPage::timerCallback()
     auto& player = processor.getGroovePlayer();
     const auto& feedback = player.getFeedback();
     const auto playing = processor.isGroovePlaying();
+
+    processor.updateRecording();
+
+    if (processor.isRecording() != recordingShown)
+        setRecordingShown (processor.isRecording());
+
+    if (recordingShown)
+        showRecording();
+
+    if (const auto& take = processor.getLastTake(); take.serial != takeSeen)
+    {
+        takeSeen = take.serial;
+
+        if (take.error.isEmpty())
+            showTake (take.id);
+        else
+            status = take.error;
+    }
 
     if (! emptyArea.isEmpty() && installer->isBusy())
     {
@@ -1994,14 +2296,20 @@ void GroovesPage::timerCallback()
     // The detail pane's playhead, while the part it shows is the one playing.
     const auto showsPlaying = playing && feedback.clipId.load() == playingClipId && playingPart == selectedPart
                               && playingGroove.pack == selected.pack && playingGroove.groove == selected.groove;
-    detail->setPlayhead (showsPlaying ? feedback.position.load() : -1.0);
+
+    if (! recordingShown)
+        detail->setPlayhead (showsPlaying ? feedback.position.load() : -1.0);
 
     tempoField->setShown (tempoFor (selectedGroove()), player.tempoMode.load() == GrooveTempo::custom);
 
     // The status line.
     juce::String text;
 
-    if (playing && feedback.clipId.load() == playingClipId)
+    if (recordingShown)
+    {
+        text = recordingStatus();
+    }
+    else if (playing && feedback.clipId.load() == playingClipId)
     {
         text = "Playing " + describe (playingPart);
 
@@ -2068,13 +2376,25 @@ void GroovesPage::paint (juce::Graphics& g)
                     juce::Rectangle<int> (leftArea.getX(), tempoRange.getY() - 18, leftArea.getWidth(), 16), juce::Justification::centredRight, false);
     }
 
-    // The groove's heading.
-    if (const auto* groove = selectedGroove(); groove != nullptr && ! grooveHeaderArea.isEmpty())
+    // The groove's heading, or the take's while recording.
+    if (recordingShown)
+    {
+        const auto& feedback = processor.getGrooveRecorder().getFeedback();
+        auto area = grooveHeaderArea.toFloat();
+        g.setColour (colours::text);
+        g.setFont (body (21.0f, Weight::semibold));
+        g.drawText ("New take", area.removeFromTop (28.0f), juce::Justification::centredLeft, false);
+        g.setColour (colours::textMuted);
+        g.setFont (body (13.5f));
+        g.drawText (juce::String (juce::roundToInt (feedback.bpm.load())) + " BPM" + dot + juce::String (feedback.numerator.load())
+                      + "/" + juce::String (feedback.denominator.load()), area, juce::Justification::centredLeft, false);
+    }
+    else if (const auto* groove = selectedGroove(); groove != nullptr && ! grooveHeaderArea.isEmpty())
     {
         auto area = grooveHeaderArea.toFloat();
         g.setColour (colours::text);
         g.setFont (body (21.0f, Weight::semibold));
-        g.drawText (groove->name, area.removeFromTop (28.0f), juce::Justification::centredLeft, true);
+        g.drawText (groove->name, area.removeFromTop (28.0f).withTrimmedRight ((float) statusArea.getWidth() + space::md), juce::Justification::centredLeft, true);
 
         auto sub = groove->styleName;
 
@@ -2157,9 +2477,20 @@ void GroovesPage::paint (juce::Graphics& g)
     drawTrackedText (g, "SPEED", label (12.0f), 0.1f, { (float) halfButton.getX() - 54.0f, (float) transportArea.getY(), 48.0f, (float) transportArea.getHeight() },
                      juce::Justification::centredRight);
 
-    g.setColour (processor.isGroovePlaying() ? colours::text : colours::textMuted);
-    g.setFont (body (13.0f));
-    g.drawFittedText (statusText, statusArea, juce::Justification::centredLeft, 2, 0.9f);
+    // The status line, at the right of the heading.
+    auto statusBounds = statusArea.toFloat();
+    const auto statusFont = body (13.5f, recordingShown ? Weight::semibold : Weight::regular);
+    g.setFont (statusFont);
+
+    if (recordingShown)
+    {
+        const auto width = juce::GlyphArrangement::getStringWidth (statusFont, statusText);
+        g.setColour (colours::warning);
+        g.fillEllipse (juce::Rectangle<float> (9.0f, 9.0f).withCentre ({ statusBounds.getRight() - width - 14.0f, statusBounds.getCentreY() }));
+    }
+
+    g.setColour (recordingShown || processor.isGroovePlaying() ? colours::text : colours::textMuted);
+    g.drawText (statusText, statusBounds, juce::Justification::centredRight, true);
 }
 
 void GroovesPage::resized()
@@ -2176,6 +2507,8 @@ void GroovesPage::resized()
     const auto chipsWidth = chips->layOut (top.getWidth() - minSearchWidth - theme::space::lg);
     chips->setBounds (top.removeFromLeft (chipsWidth));
     top.removeFromLeft (theme::space::lg);
+    randomButton.setBounds (top.removeFromRight (top.getHeight()));
+    top.removeFromRight (theme::space::sm);
     search.setBounds (top);
 
     area.removeFromTop (14);
@@ -2222,12 +2555,13 @@ void GroovesPage::resized()
     downloadButton.setVisible (! emptyArea.isEmpty());
 
     grooveHeaderArea = rightArea.removeFromTop (52);
+    statusArea = grooveHeaderArea.withHeight (28).withTrimmedLeft (grooveHeaderArea.getWidth() - 440);
     rightArea.removeFromTop (4);
     detail->setBounds (rightArea.removeFromBottom (detailHeight));
     rightArea.removeFromBottom (theme::space::md);
     tileView.setBounds (rightArea);
     tileView.setVisible (hasGrooves);
-    detail->setVisible (hasGrooves);
+    detail->setVisible (hasGrooves || recordingShown);
     tiles->rebuild (tileView.getMaximumVisibleWidth());
 
     // The transport bar, left to right.
@@ -2235,6 +2569,12 @@ void GroovesPage::resized()
     playButton.setBounds (t.removeFromLeft (92));
     t.removeFromLeft (8);
     loopButton.setBounds (t.removeFromLeft (64));
+    t.removeFromLeft (8);
+    recordButton.setBounds (t.removeFromLeft (74));
+    t.removeFromLeft (4);
+    countIn.setBounds (t.removeFromLeft (122));
+    t.removeFromLeft (4);
+    clickButton.setBounds (t.removeFromLeft (56));
     t.removeFromLeft (70);
     hostTempoButton.setBounds (t.removeFromLeft (58));
     grooveTempoButton.setBounds (t.removeFromLeft (64));
@@ -2248,10 +2588,7 @@ void GroovesPage::resized()
 
     dragHandle->setBounds (t.removeFromRight (150));
     t.removeFromRight (8);
-    saveButton.setBounds (t.removeFromRight (112));
-    t.removeFromRight (16);
-    t.removeFromLeft (20);
-    statusArea = t;
+    saveButton.setBounds (t.removeFromRight (76));
 }
 
 } // namespace lithium

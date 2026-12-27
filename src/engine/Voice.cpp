@@ -116,6 +116,7 @@ void Voice::start (Kit& kit, int p, std::uint32_t chokeGroupMask, const VoiceTri
     age = 0;
     attackSamples = std::max (0, trigger.attackSamples);
     holdSamples = std::max (0, trigger.holdSamples);
+    kitDecayOnly = trigger.kitDecayOnly;
     fadeGain = 1.0f;
     fadeStep = 0.0f;
     gainsSet = false;    // the first render jumps straight to the target gains
@@ -190,7 +191,7 @@ void Voice::render (Kit& kit, VoiceBuses buses, int startSample, int numSamples,
 
     // 1. The amplitude envelope for the whole slice: velocity/zone gain x
     //    attack x decay (after the hold) x fade.
-    const auto decayCoefficient = ctx.decayCoefficient[p];
+    const auto decayCoefficient = (kitDecayOnly ? ctx.kitDecayCoefficient : ctx.decayCoefficient)[p];
     auto* env = ctx.envelope;
 
     for (int i = 0; i < numSamples; ++i)

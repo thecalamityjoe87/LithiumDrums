@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="big-rusty" kitPath="" kitName="Big Rusty"
-               description="Raw and trashy: everything a little driven, loud overheads, a snare that cracks, a concrete garage around it and a smashed bus underneath.">
+               description="Raw and trashy: everything a little driven, loud overheads, a snare that cracks, a concrete garage around it and a smashed bus underneath." tags="Raw, Driven, Roomy">
   <swaps/>
   <LithiumDrums roomIrId="tiled-room" emulatedRoomId="seminar-room">
     <PARAM id="delay_feedback" value="35.0"/>

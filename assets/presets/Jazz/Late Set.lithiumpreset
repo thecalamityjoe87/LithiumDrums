@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="virtuosity" kitPath="" kitName="Virtuosity Drums"
-               description="Sticks on a bop kit at the end of the night: small tuned-up drums, the ride up front and the vintage room mic warming it all.">
+               description="Sticks on a bop kit at the end of the night: small tuned-up drums, the ride up front and the vintage room mic warming it all." tags="Warm, Natural, Soft">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="salamander" kitPath="" kitName="Salamander Drumkit"
-               description="A beat sampled off an old record: dull, short and a little detuned, saturated tape and a crushed bus.">
+               description="A beat sampled off an old record: dull, short and a little detuned, saturated tape and a crushed bus." tags="Dark, Driven, Dry">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

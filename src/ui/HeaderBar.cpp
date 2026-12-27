@@ -3,6 +3,7 @@
 #include "LithiumLookAndFeel.h"
 #include "Logo.h"
 #include "ModelPicker.h"
+#include "PresetCollections.h"
 #include "PresetPanel.h"
 #include "Theme.h"
 
@@ -479,7 +480,7 @@ void HeaderBar::showPresetMenu()
     // In a call-out pointing at the box; the call-out owns the panel and
     // deletes it when it closes (a click outside, Escape, or a choice).
     if (auto* parent = findOverlayParent (*presetBox))
-        juce::CallOutBox::launchAsynchronously (std::make_unique<PresetPanel> (processor, library, std::move (callbacks)),
+        juce::CallOutBox::launchAsynchronously (std::make_unique<PresetPanel> (processor, library, std::move (callbacks), presetView),
                                                 parent->getLocalArea (presetBox.get(), presetBox->getLocalBounds()), parent);
 }
 
@@ -593,6 +594,12 @@ void HeaderBar::renamePreset()
         if (! file.moveFileTo (target))
             return safe->report ("Couldn't rename the preset", "The file couldn't be renamed: " + file.getFullPathName());
 
+        // Its favorite star and collections follow it.
+        const auto oldKey = presets::keyFor (file), newKey = presets::keyFor (target);
+
+        if (const auto r = presets::editCollections ([&] (auto& c) { c.replaceKey (oldKey, newKey); }); r.failed())
+            safe->report ("Couldn't update the collections", r.getErrorMessage());
+
         safe->processor.setPresetFile (target);
         safe->updatePresetBox();
     };
@@ -620,6 +627,11 @@ void HeaderBar::deletePreset()
 
         if (! file.moveToTrash() && ! file.deleteFile())
             return safe->report ("Couldn't delete the preset", "The file couldn't be removed: " + file.getFullPathName());
+
+        const auto key = presets::keyFor (file);
+
+        if (const auto r = presets::editCollections ([&] (auto& c) { c.replaceKey (key, {}); }); r.failed())
+            safe->report ("Couldn't update the collections", r.getErrorMessage());
 
         safe->processor.setPresetFile ({});
         safe->updatePresetBox();

@@ -7,6 +7,7 @@
 #include "UndoHistory.h"
 #include "engine/DrumEngine.h"
 #include "engine/GroovePlayer.h"
+#include "engine/GrooveRecorder.h"
 #include "engine/IrLoader.h"
 #include "engine/KitHandoff.h"
 #include "engine/KitLoader.h"
@@ -272,12 +273,44 @@ public:
     GroovePlayer& getGroovePlayer() noexcept                         { return groovePlayer; }
 
     /** A clip as a MIDI file, in the notes that play it with the current MIDI map and kit. */
-    juce::MidiFile grooveToMidi (const grooves::Clip&, const juce::String& noteMapId) const;
+    juce::MidiFile grooveToMidi (const grooves::Clip&, const juce::String& noteMapId, bool isTake = false) const;
+
+    //==============================================================================
+    // Recording a groove (message thread). The GrooveRecorder collects the
+    // hits on the audio thread; they're gathered here, and saved as a take
+    // (see GrooveTakes.h) once it's over, whether or not the editor is open.
+
+    /** Starts a take. countInBars 0 starts it at the first hit. While the
+        host plays, and the tempo is set to follow it, the take starts at its
+        next bar line instead. False with no kit loaded. */
+    bool startRecording (double bpm, int countInBars);
+    void stopRecording();
+    bool isRecording() const noexcept                                { return recordingKit != nullptr; }
+    GrooveRecorder& getGrooveRecorder() noexcept                     { return grooveRecorder; }
+
+    /** Collects what's been played, and saves the take if it's over. The
+        timer calls it; the Grooves page does too, to draw hits as they come. */
+    void updateRecording();
+
+    /** The take so far, in Lithium Standard's notes. */
+    const std::vector<grooves::Hit>& getRecordedHits() const noexcept { return recordedHits; }
+
+    struct FinishedTake
+    {
+        int serial = 0;                  // goes up with every take
+        juce::String id, error;          // the saved groove's id, or why there is none
+    };
+
+    const FinishedTake& getLastTake() const noexcept                 { return lastTake; }
 
     /** What the Grooves page shows (pack, groove, phrase), kept here so it
         survives closing the editor and is saved with the project. Behind
         the state lock, as hosts may save from other threads. */
-    juce::var getGrooveSetting (const juce::Identifier& id) const    { std::scoped_lock lock (stateMutex); return grooveState[id]; }
+    juce::var getGrooveSetting (const juce::Identifier& id, const juce::var& fallback = {}) const
+    {
+        std::scoped_lock lock (stateMutex);
+        return grooveState.getProperty (id, fallback);
+    }
     void setGrooveSetting (const juce::Identifier& id, const juce::var& v)  { std::scoped_lock lock (stateMutex); grooveState.setProperty (id, v, nullptr); }
 
 private:
@@ -399,6 +432,7 @@ private:
     std::atomic<bool> kitLoadPending { false };
     std::atomic<std::uint64_t> confirmedResetToken { 0 };   // see Kit::resetToken
     GroovePlayer groovePlayer;
+    GrooveRecorder grooveRecorder;
     std::array<GroovePlayer::Hit, 256> grooveHits {};       // one block's worth, allocated up front
     double currentSampleRate = 44100.0;                     // from prepareToPlay
 
@@ -465,6 +499,16 @@ private:
     juce::String grooveNoteMap;
     int grooveClipId = -1;
     std::unique_ptr<GroovePattern> unsentGroovePattern;   // the queue was full; the timer tries again
+
+    // The take being recorded.
+    std::shared_ptr<const KitInfo> recordingKit;          // null = not recording
+    std::vector<int> recordingNotes;                      // each articulation's note in Lithium Standard
+    std::vector<grooves::Hit> recordedHits;
+    int recordingId = 0;
+    double recordingStoppedAt = 0.0;                      // ms; 0 = still going
+    FinishedTake lastTake;
+    void finishTake();
+
     juce::ValueTree grooveState { "grooves" };            // under stateMutex
 
     // FX A/B (message thread): the slot not live holds its settings.

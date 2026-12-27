@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="The eighties power ballad: a huge, short hall on the snare and toms, toms that drop in pitch, tight dry cymbals.">
+               description="The eighties power ballad: a huge, short hall on the snare and toms, toms that drop in pitch, tight dry cymbals." tags="Big, Roomy, Tight">
   <swaps/>
   <LithiumDrums roomIrId="hall" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

@@ -16,19 +16,19 @@ namespace
     }
 }
 
-float Compressor::transfer (float in, float threshold, float ratio) noexcept
+float Compressor::transfer (float in, float threshold, float ratio, float knee) noexcept
 {
     const auto over = in - threshold;
     const auto slope = 1.0f / std::max (1.0f, ratio) - 1.0f;
 
-    if (2.0f * over <= -kneeDb)
+    if (2.0f * over <= -knee)
         return in;
 
     // Inside the knee the curve bends quadratically from 1:1 into the ratio.
-    if (2.0f * std::abs (over) < kneeDb)
+    if (2.0f * std::abs (over) < knee)
     {
-        const auto x = over + kneeDb * 0.5f;
-        return in + slope * x * x / (2.0f * kneeDb);
+        const auto x = over + knee * 0.5f;
+        return in + slope * x * x / (2.0f * knee);
     }
 
     return in + slope * over;
@@ -40,12 +40,15 @@ void Compressor::prepare (double newSampleRate)
     onAmount.reset (sampleRate, switchSeconds);
     makeup.reset (sampleRate, switchSeconds);
     lastAttackMs = lastReleaseMs = -1.0f;
+    slowCoefficient = coefficientFor (400.0f, sampleRate);
+    lowsCoefficient = 1.0f - (float) std::exp (-2.0 * juce::MathConstants<double>::pi * 150.0 / sampleRate);
     reset();
 }
 
 void Compressor::reset() noexcept
 {
-    envelopeDb = 0.0f;
+    envelopeDb = slowEnvelopeDb = 0.0f;
+    lows.fill (0.0f);
     onAmount.setCurrentAndTargetValue (0.0f);
     makeup.setCurrentAndTargetValue (1.0f);
     maxReductionDb = 0.0f;
@@ -57,15 +60,19 @@ void Compressor::process (float* const* channels, int numChannels, int numSample
 
     if (! onAmount.isSmoothing() && juce::exactlyEqual (onAmount.getCurrentValue(), 0.0f))
     {
-        envelopeDb = 0.0f;     // switched on again later, it starts from no reduction
+        envelopeDb = slowEnvelopeDb = 0.0f;     // switched on again later, it starts from no reduction
         return;
     }
 
-    if (! juce::exactlyEqual (s.attackMs, lastAttackMs))
-        attackCoefficient = coefficientFor (lastAttackMs = s.attackMs, sampleRate);
+    const auto smack = s.style == CompStyle::smack;
+    const auto attackMs = smack ? s.attackMs * 1.5f : s.attackMs, releaseMs = smack ? s.releaseMs * 0.7f : s.releaseMs;
+    const auto knee = kneeFor (s.style), ratio = ratioFor (s.style, s.ratio);
 
-    if (! juce::exactlyEqual (s.releaseMs, lastReleaseMs))
-        releaseCoefficient = coefficientFor (lastReleaseMs = s.releaseMs, sampleRate);
+    if (! juce::exactlyEqual (attackMs, lastAttackMs))
+        attackCoefficient = coefficientFor (lastAttackMs = attackMs, sampleRate);
+
+    if (! juce::exactlyEqual (releaseMs, lastReleaseMs))
+        releaseCoefficient = coefficientFor (lastReleaseMs = releaseMs, sampleRate);
 
     makeup.setTargetValue (std::exp2 (s.makeupDb / dbPerOctave));
     const auto mix = juce::jlimit (0.0f, 1.0f, s.mix);
@@ -76,9 +83,27 @@ void Compressor::process (float* const* channels, int numChannels, int numSample
 
     for (int i = 0; i < numSamples; ++i)
     {
-        const auto peak = std::max (std::abs (left[i]), std::abs (right[i]));
+        auto l = left[i], r = right[i];
+
+        if (s.style == CompStyle::punch)
+        {
+            lows[0] += lowsCoefficient * (l - lows[0]);
+            lows[1] += lowsCoefficient * (r - lows[1]);
+            l -= lows[0];
+            r -= lows[1];
+        }
+
+        const auto peak = std::max (std::abs (l), std::abs (r));
         const auto levelDb = peak > 1.0e-6f ? dbPerOctave * std::log2 (peak) : -120.0f;
-        const auto targetDb = transfer (levelDb, s.thresholdDb, s.ratio) - levelDb;
+        auto targetDb = transfer (levelDb, s.thresholdDb, ratio, knee) - levelDb;
+
+        // Half of a reduction that has lasted is let go of slowly; after a
+        // single hit there's next to nothing to hold on to.
+        if (s.style == CompStyle::gentle)
+        {
+            slowEnvelopeDb = env + slowCoefficient * (slowEnvelopeDb - env);
+            targetDb = std::min (targetDb, 0.5f * slowEnvelopeDb);
+        }
 
         // More reduction follows the attack time, less follows the release.
         const auto coefficient = targetDb < env ? attackCoefficient : releaseCoefficient;

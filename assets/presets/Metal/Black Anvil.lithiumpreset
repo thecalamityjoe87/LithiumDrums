@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="muldjordkit" kitPath="" kitName="MuldjordKit"
-               description="Tight double-kick metal: short kicks with all attack and no boom, a bright snare, cymbals kept out of the way.">
+               description="Tight double-kick metal: short kicks with all attack and no boom, a bright snare, cymbals kept out of the way." tags="Tight, Bright, Aggressive">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

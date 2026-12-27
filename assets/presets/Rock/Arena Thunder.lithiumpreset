@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="Stadium rock: a punchy kick, a fat snare in a plate, long low toms and crushed room mics, glued and taped.">
+               description="Stadium rock: a punchy kick, a fat snare in a plate, long low toms and crushed room mics, glued and taped." tags="Big, Punchy, Roomy">
   <swaps/>
   <LithiumDrums roomIrId="hall" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

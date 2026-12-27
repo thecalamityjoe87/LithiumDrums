@@ -253,6 +253,7 @@ void DrumEngine::noteOn (Kit& kit, int note, int velocity, const EngineParams& p
         trigger (kit, target.articulation, velocity, params);
     }
 
+    playedHit = { played.articulation, velocity };
     event.articulation = (std::int16_t) played.articulation;
     event.blendedWith = (std::int16_t) played.other;
     event.blend = played.blend;
@@ -493,6 +494,7 @@ void DrumEngine::playPedalHit (Kit& kit, bool splash, float speedRatio, int chan
         const auto velocity = juce::jlimit (1, 127, juce::roundToInt (juce::jmap (std::log2 (std::max (1.0f, speedRatio)) / 3.0f,
                                                                                    0.0f, 1.0f, 35.0f, 127.0f)));
         trigger (kit, articulation, velocity, params);
+        playedHit = { articulation, velocity };
 
         MidiMonitorEvent event;
         event.kind = splash ? MidiMonitorEvent::Kind::footSplash : MidiMonitorEvent::Kind::pedalChick;
@@ -692,7 +694,11 @@ int DrumEngine::startVoice (Kit& kit, const Articulation& art, int articulationI
     t.hit = kit.nextRoundRobin (zoneIndex, random);
     t.gain = gain;
     t.pitchRatio = pitchRatio;
-    t.attackSamples = (int) std::lround (shaping.attackMs * 0.001 * sampleRate);
+
+    // Half open or more: a hit that's meant to ring, which the player may
+    // want left as it was recorded while the closed ones are tightened.
+    t.kitDecayOnly = shaping.excludeOpen && kit.pieces[(size_t) art.piece].role == PieceRole::hihat && art.hatLevel >= 0.5f;
+    t.attackSamples = t.kitDecayOnly ? 0 : (int) std::lround (shaping.attackMs * 0.001 * sampleRate);
     t.holdSamples = (int) std::lround (shaping.holdMs * 0.001 * sampleRate);
     t.positionTone = positionTone;
 
@@ -813,7 +819,6 @@ void DrumEngine::updateRenderContext (const Kit& kit, const EngineParams& params
         const auto& kitPiece = kit.pieces[i];
         const auto audible = ! pp.mute && (! anySolo || pp.solo);
         const auto level = audible ? pp.volume * kitPiece.defaultGain : 0.0f;
-        const auto decay = pp.decay * kitPiece.defaultDecay;
 
         context.emulationLevel[i] = emulationListening ? level : 0.0f;
 
@@ -829,15 +834,13 @@ void DrumEngine::updateRenderContext (const Kit& kit, const EngineParams& params
         // Decay 1.0 leaves the sample untouched. Below that, an exponential
         // decay starts after the hold, with a time constant from 30 ms
         // (decay 0) up to 4 s (just below 1).
-        if (decay >= 0.999f)
+        const auto coefficientFor = [this] (float decay)
         {
-            context.decayCoefficient[i] = 1.0f;
-        }
-        else
-        {
-            const auto tau = 0.03 * std::pow (4.0 / 0.03, (double) decay);
-            context.decayCoefficient[i] = (float) std::exp (-1.0 / (tau * sampleRate));
-        }
+            return decay >= 0.999f ? 1.0f : (float) std::exp (-1.0 / (0.03 * std::pow (4.0 / 0.03, (double) decay) * sampleRate));
+        };
+
+        context.decayCoefficient[i] = coefficientFor (pp.decay * kitPiece.defaultDecay);
+        context.kitDecayCoefficient[i] = pp.excludeOpen ? coefficientFor (kitPiece.defaultDecay) : context.decayCoefficient[i];
 
         // The tone filters: pass-through (and skipped) at their ends.
         context.toneHighPass[i] = pp.toneHighPassHz > PieceParams::toneOffHz + 0.5f

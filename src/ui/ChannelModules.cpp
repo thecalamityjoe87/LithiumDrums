@@ -192,6 +192,7 @@ public:
         threshold = state.getParameter (c.param (params::compThreshold));
         ratio = state.getParameter (c.param (params::compRatio));
         enabled = state.getParameter (c.param (params::compOn));
+        style = state.getParameter (c.param (params::compStyle));   // the master's only; otherwise null
         timerCallback();
         repaint();
     }
@@ -222,7 +223,7 @@ public:
 
         for (auto db = -60.0f; db <= 0.01f; db += 0.5f)
         {
-            const auto p = juce::Point<float> (xFor (db), yFor (juce::jmax (-60.0f, Compressor::transfer (db, shownThreshold, shownRatio))));
+            const auto p = juce::Point<float> (xFor (db), yFor (juce::jmax (-60.0f, Compressor::transfer (db, shownThreshold, Compressor::ratioFor (shownStyle, shownRatio), Compressor::kneeFor (shownStyle)))));
             curve.isEmpty() ? curve.startNewSubPath (p) : curve.lineTo (p);
         }
 
@@ -236,19 +237,22 @@ private:
         auto value = [] (juce::RangedAudioParameter* p, float fallback) { return p != nullptr ? p->convertFrom0to1 (p->getValue()) : fallback; };
         const auto t = value (threshold, 0.0f), r = value (ratio, 1.0f);
         const auto on = enabled != nullptr && enabled->getValue() >= 0.5f;
+        const auto st = (CompStyle) juce::roundToInt (value (style, 0.0f));
 
-        if (! juce::exactlyEqual (t, shownThreshold) || ! juce::exactlyEqual (r, shownRatio) || on != shownOn)
+        if (st != shownStyle || ! juce::exactlyEqual (t, shownThreshold) || ! juce::exactlyEqual (r, shownRatio) || on != shownOn)
         {
             shownThreshold = t;
             shownRatio = r;
+            shownStyle = st;
             shownOn = on;
             repaint();
         }
     }
 
     juce::AudioProcessorValueTreeState& state;
-    juce::RangedAudioParameter *threshold = nullptr, *ratio = nullptr, *enabled = nullptr;
+    juce::RangedAudioParameter *threshold = nullptr, *ratio = nullptr, *enabled = nullptr, *style = nullptr;
     float shownThreshold = 0.0f, shownRatio = 1.0f;
+    CompStyle shownStyle = CompStyle::clean;
     bool shownOn = false;
 };
 

@@ -65,6 +65,9 @@
 #include "engine/StreamCache.h"
 #include "engine/MidiMapping.h"
 #include "grooves/GrooveMidi.h"
+#include "ui/LithiumLookAndFeel.h"
+#include "ui/PresetPanel.h"
+#include "ui/Theme.h"
 #include "ui/GroovesPage.h"
 #include "ui/HeaderBar.h"
 #include "ui/MixerPage.h"
@@ -140,6 +143,8 @@ void operator delete[] (void* p, std::size_t) noexcept    { std::free (p); }
 #endif
 
 //==============================================================================
+static bool recordTake = false, finishTake = false;   // --record and --record-done, with --snapshot
+
 // Runs the real message loop (so the kit loader's result reaches the UI),
 // then renders the editor into a PNG and quits.
 class SnapshotWriter final : private juce::Timer
@@ -201,6 +206,37 @@ private:
             editor.reset (processor.createEditor());
             editor->setSize (juce::roundToInt (1280 * scale), juce::roundToInt (800 * scale));
             readyTick = ticks;
+
+            // --record: a take in progress on the Grooves page. It's saved when
+            // the program ends, so only with a grooves folder of its own.
+            if (recordTake
+                && juce::SystemStats::getEnvironmentVariable ("LITHIUM_GROOVES_FOLDER", {}).isNotEmpty())
+            {
+                processor.prepareToPlay (48000.0, 480);
+                processor.startRecording (120.0, 1);
+                juce::AudioBuffer<float> buffer (processor.getTotalNumOutputChannels(), 480);
+
+                for (int b = 0; b < 700; ++b)   // 7 s: the count-in (2 s), then ten beats
+                {
+                    juce::MidiBuffer midi;
+
+                    if (b >= 200 && b % 25 == 0)
+                        midi.addEvent (juce::MidiMessage::noteOn (10, 42, (juce::uint8) (b % 50 == 0 ? 100 : 60)), 0);
+
+                    if (b >= 200 && b % 50 == 0)
+                        midi.addEvent (juce::MidiMessage::noteOn (10, b % 100 == 0 ? 36 : 38, (juce::uint8) 110), 0);
+
+                    processor.processBlock (buffer, midi);
+                }
+            }
+
+            if (recordTake && finishTake)
+            {
+                processor.stopRecording();
+                juce::AudioBuffer<float> buffer (processor.getTotalNumOutputChannels(), 480);
+                juce::MidiBuffer midi;
+                processor.processBlock (buffer, midi);
+            }
 
             // The groove import card, for a folder (as if the Grooves page's Import had picked it).
             if (importFolder != juce::File())
@@ -1306,6 +1342,49 @@ static int midiAudit (const juce::StringArray& args)
     return problems == 0 ? 0 : 1;
 }
 
+/** The preset menu's panel on its own, as a picture: its call-out closes at
+    once when the program isn't in front, so --click can't open it.
+      --preset-panel f.png [--scale 2] [--scope favorites] [--tags Dry,Tight] [--preset <file>] */
+static int writePresetPanel (const juce::StringArray& args)
+{
+    using namespace lithium;
+    const auto option = [&] (const char* name) { return args.contains (name) ? args[args.indexOf (name) + 1] : juce::String(); };
+
+    LithiumDrumsProcessor processor;
+    LithiumLookAndFeel lookAndFeel;
+    juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
+
+    if (const auto preset = option ("--preset"); preset.isNotEmpty())
+        processor.setPresetFile (juce::File::getCurrentWorkingDirectory().getChildFile (preset));
+
+    const auto library = kitlibrary::scan (processor.getKitsFolder());
+    auto view = std::make_shared<PresetPanel::View>();
+    view->tags = presets::parseTags (option ("--tags"));
+
+    if (option ("--scope").isNotEmpty())
+        view->scope = option ("--scope");
+
+    auto written = false;
+    {
+        PresetPanel panel (processor, library, {}, view);
+        const auto image = panel.createComponentSnapshot (panel.getLocalBounds(), true, args.contains ("--scale") ? option ("--scale").getFloatValue() : 1.0f);
+
+        // The call-out draws the panel's background.
+        juce::Image picture (juce::Image::RGB, image.getWidth(), image.getHeight(), false);
+        juce::Graphics g (picture);
+        g.fillAll (theme::colours::panel);
+        g.drawImageAt (image, 0, 0);
+
+        const auto file = juce::File::getCurrentWorkingDirectory().getChildFile (option ("--preset-panel"));
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        written = ! out.failedToOpen() && juce::PNGImageFormat().writeImageToStream (picture, out);
+    }
+
+    juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+    return written ? 0 : 1;
+}
+
 static int writeSnapshot (const juce::StringArray& args)
 {
     const auto file = juce::File::getCurrentWorkingDirectory().getChildFile (args[args.indexOf ("--snapshot") + 1]);
@@ -1820,6 +1899,7 @@ static int fxCost()
         { "Crush", [] (EngineParams& p) { p.master.crush.enabled = true; } },
         { "Tape (4x oversampled)", [] (EngineParams& p) { p.master.tape.enabled = true; } },
         { "Transient", [] (EngineParams& p) { p.master.transient.enabled = true; p.master.transient.attack = 0.4f; } },
+        { "Heat & Air", [] (EngineParams& p) { p.master.heatAir.enabled = true; } },
         { "Limiter", [] (EngineParams& p) { p.master.limiter.enabled = true; } },
         { "Limiter with lookahead", [] (EngineParams& p) { p.master.limiter.enabled = true; p.master.limiter.lookahead = true; } },
         { "everything", [&] (EngineParams& p)
@@ -1827,7 +1907,7 @@ static int fxCost()
               sendAll (p, 0.5f, 0.5f, 0.5f);
               p.delay.delay.feedback = 0.6f;
               auto& m = p.master;
-              m.eq.enabled = m.glue.enabled = m.crush.enabled = m.tape.enabled = m.transient.enabled = m.limiter.enabled = true;
+              m.eq.enabled = m.glue.enabled = m.crush.enabled = m.tape.enabled = m.transient.enabled = m.heatAir.enabled = m.limiter.enabled = true;
               m.limiter.lookahead = true;
           } },
     };
@@ -2188,6 +2268,12 @@ int main (int argc, char* argv[])
 
     for (int i = 1; i < argc; ++i)
         args.add (argv[i]);
+
+    if (args.contains ("--preset-panel"))
+        return writePresetPanel (args);
+
+    finishTake = args.contains ("--record-done");
+    recordTake = finishTake || args.contains ("--record");
 
     if (args.contains ("--snapshot"))
         return writeSnapshot (args);

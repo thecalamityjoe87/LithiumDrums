@@ -1,6 +1,7 @@
 #include "GrooveImporter.h"
 
 #include "GrooveLibrary.h"
+#include "GrooveTakes.h"
 
 #include <cmath>
 #include <map>
@@ -550,6 +551,9 @@ juce::Result importMidiFolder (const MidiFolderOptions& options, ImportedPack& r
     const auto name = options.name.trim().isNotEmpty() ? options.name.trim() : source.getFileName();
     const auto folder = packFolderFor (options.groovesFolder, name);
     const auto manifest = folder.getChildFile ("grooves.json");
+
+    if (folder == takesFolder (options.groovesFolder))
+        return juce::Result::fail ("\"" + name + "\" is where your own recordings are kept. Pick another name");
 
     // Reading a folder into itself (or a folder holding the grooves folder)
     // would copy the pack into the pack, and replacing it would delete the files being read.

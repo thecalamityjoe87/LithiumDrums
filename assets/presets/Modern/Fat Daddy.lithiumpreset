@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="A snare tuned down to a fat, low thud that sits level with the kick, its crack rounded off and the mids scooped deep, over a round kick and short toms.">
+               description="A snare tuned down to a fat, low thud that sits level with the kick, its crack rounded off and the mids scooped deep, over a round kick and short toms." tags="Big, Dark, Dry">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

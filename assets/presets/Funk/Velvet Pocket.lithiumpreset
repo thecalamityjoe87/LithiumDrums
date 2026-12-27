@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-amber" kitPath="" kitName="Amber"
-               description="Dry and in the pocket: a short, dead kick, a cracking tuned-up snare, crisp hats and a small room, on tape.">
+               description="Dry and in the pocket: a short, dead kick, a cracking tuned-up snare, crisp hats and a small room, on tape." tags="Dry, Tight, Warm">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

@@ -93,6 +93,7 @@ private:
     Knob toneHighPass { "Low cut" }, toneLowPass { "High cut" };
     std::unique_ptr<EnvelopeGraph> envelope;
     Knob attack { "Attack" }, hold { "Hold" }, decay { "Decay" };
+    ParamToggle excludeOpen { "Exclude open hits", "The envelope shapes only closed hits: open hi-hats ring as recorded" };   // hi-hats only
     TwoKnobModule transient, saturation;
 
     // The drum's channel

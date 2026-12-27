@@ -387,6 +387,35 @@ void PlayStopButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDo
     });
 }
 
+RecordButton::RecordButton() : juce::TextButton ("Rec")
+{
+    setColour (juce::TextButton::buttonOnColourId, theme::colours::warning);   // red while it records
+}
+
+void RecordButton::setRecording (bool recording)
+{
+    setButtonText (recording ? "Stop" : "Rec");
+    setToggleState (recording, juce::dontSendNotification);
+}
+
+void RecordButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
+{
+    paintIconButton (g, *this, isMouseOver, isDown, 10.0f, [&g, this] (juce::Rectangle<float> icon)
+    {
+        const juce::Graphics::ScopedSaveState keepTextColor (g);
+
+        if (getToggleState())
+        {
+            g.fillRoundedRectangle (icon.reduced (1.0f), 1.5f);
+        }
+        else
+        {
+            g.setColour (theme::colours::warning.withMultipliedAlpha (isEnabled() ? 1.0f : 0.5f));
+            g.fillEllipse (icon);
+        }
+    });
+}
+
 //==============================================================================
 ParamToggle::ParamToggle (const juce::String& buttonText, const juce::String& tooltip) : juce::TextButton (buttonText)
 {
@@ -629,6 +658,27 @@ float styleChipWidth (const juce::String& name, int count)
 {
     return theme::getTrackedTextWidth (name, theme::body (13.5f, theme::Weight::medium), 0.0f)
          + theme::getTrackedTextWidth (juce::String (count), theme::mono (11.5f), 0.0f) + 44.0f;
+}
+
+//==============================================================================
+void DiceButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
+{
+    using namespace theme;
+
+    const auto area = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (isDown ? colours::borderStrong : isMouseOver ? colours::raisedHigh : colours::raised);
+    g.fillRoundedRectangle (area, cornerRadius);
+    g.setColour (hasKeyboardFocus (true) ? colours::focus : colours::border);
+    g.drawRoundedRectangle (area, cornerRadius, 1.0f);
+
+    const auto die = area.withSizeKeepingCentre (16.0f, 16.0f);
+    g.setColour (! isEnabled() ? colours::textMuted.withAlpha (0.4f) : isMouseOver ? colours::accent : colours::text);
+    g.drawRoundedRectangle (die, 3.5f, 1.4f);
+
+    constexpr float spread = 4.0f, pip = 2.6f;
+
+    for (const auto& [x, y] : { std::pair { -1, -1 }, { 1, -1 }, { 0, 0 }, { -1, 1 }, { 1, 1 } })
+        g.fillEllipse (juce::Rectangle<float> (pip, pip).withCentre (die.getCentre().translated ((float) x * spread, (float) y * spread)));
 }
 
 } // namespace lithium

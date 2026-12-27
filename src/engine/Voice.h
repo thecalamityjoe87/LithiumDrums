@@ -23,6 +23,7 @@ struct VoiceTrigger
     float pitchEnvDecay = 0.0f;       // per-sample multiplier that takes the offset back to 0
     int attackSamples = 0;
     int holdSamples = 0;
+    bool kitDecayOnly = false;   // the Decay control is left out (an open hi-hat hit, when they're excluded)
 
     // A strike position the kit has no recordings of, made by filtering this
     // one hit (see DrumEngine::positionTone): a low shelf and a high shelf.
@@ -40,6 +41,7 @@ struct VoiceRenderContext
     std::array<std::array<std::array<float, 2>, maxMics>, maxPieces> directGains;
     // Per piece: per-sample multiplier for the decay envelope (1 = off).
     std::array<float, maxPieces> decayCoefficient;
+    std::array<float, maxPieces> kitDecayCoefficient;   // the same with only the kit's own decay, for VoiceTrigger::kitDecayOnly
     // Per piece: the tone filters (pass-through when off).
     std::array<dsp::SvfCoefficients, maxPieces> toneHighPass, toneLowPass;
     // Mic emulation (see MicEmulation.h): per piece, how loud it goes into
@@ -156,6 +158,7 @@ private:
     float decayEnvelope = 1.0f;
     int age = 0;                          // samples played (stops counting once past the hold)
     int attackSamples = 0, holdSamples = 0;
+    bool kitDecayOnly = false;
     float fadeGain = 1.0f;
     float fadeStep = 0.0f;
     bool gainsSet = false;                // whether the streams' lastGain are valid yet

@@ -52,6 +52,26 @@ namespace
         return articulation;
     }
 
+    /** The incoming velocity that plays nearest to `wanted`; of several, the one nearest to it. */
+    int velocityBefore (const NoteTable& table, int note, int piece, int wanted)
+    {
+        auto best = wanted;
+        auto bestDistance = std::abs (table.velocityFor (note, piece, wanted) - wanted);
+
+        for (int v = 1; v < 128; ++v)
+        {
+            const auto distance = std::abs (table.velocityFor (note, piece, v) - wanted);
+
+            if (distance < bestDistance || (distance == bestDistance && std::abs (v - wanted) < std::abs (best - wanted)))
+            {
+                best = v;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
     int numArticulations (const KitInfo& kit)
     {
         return kit.pieces.empty() ? 0 : kit.pieces.back().firstArticulation + (int) kit.pieces.back().articulations.size();
@@ -128,7 +148,7 @@ std::vector<int> notesForArticulations (const NoteTable& table, int numArticulat
     return notes;
 }
 
-juce::MidiFile toMidiFile (const Clip& clip, const MidiMap& packMap, const KitInfo* kit, const NoteTable& current)
+juce::MidiFile toMidiFile (const Clip& clip, const MidiMap& packMap, const KitInfo* kit, const NoteTable& current, bool undoVelocityCurves)
 {
     juce::MidiMessageSequence track;
 
@@ -156,7 +176,8 @@ juce::MidiFile toMidiFile (const Clip& clip, const MidiMap& packMap, const KitIn
             const auto same = current.targets[(size_t) h.note].articulation == h.articulation;
 
             if (const auto note = same ? h.note : notes[(size_t) h.articulation]; note >= 0)
-                addNote (h.beat, note, h.velocity);
+                addNote (h.beat, note, undoVelocityCurves ? velocityBefore (current, note, pieceAndArticulation (*kit, h.articulation).first, h.velocity)
+                                                          : h.velocity);
         }
     }
     else

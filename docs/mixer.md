@@ -43,7 +43,7 @@ These work inside the voice, on every mic of the hit, so they change the drum ev
 - **Dynamics** widens or narrows how much velocity changes the level, on top of what the recordings already do. At +100% a velocity-1 hit is up to 30 dB quieter; at -100%, up to 30 dB louder. Velocity 127 is never changed.
 - **Tune** resamples by up to ±24 semitones. **Bend** starts the pitch up to ±12 semitones away and glides it back over **Bend time**: an exponential that has 5% left at that time. While it moves, the playback rate ramps linearly in 32-sample steps. All mics still share one playback position, so they stay sample-aligned.
 - **Tone** is a 12 dB/octave low cut and high cut on every mic of the hit, skipped when both are open.
-- **Attack** fades the hit in over up to 200 ms. **Hold** sets how long the hit plays untouched before **Decay** starts (an exponential with a time constant from 30 ms to 4 s; at Natural, the recording's own fade). The graph draws the same curve the voice uses.
+- **Attack** fades the hit in over up to 200 ms. **Hold** sets how long the hit plays untouched before **Decay** starts (an exponential with a time constant from 30 ms to 4 s; at Natural, the recording's own fade). The graph draws the same curve the voice uses. On a hi-hat, **Exclude open hits** keeps the envelope off the open sounds, so you can shorten the closed ones and still let the open ones ring.
 - How loud the drum is in the close, overhead and room mics is set in the Edit page's Mics card (below), and its **choke note** (the note that grabs it, e.g. from an e-kit's cymbal pad) in the menu beside Strike.
 
 ## The channel chain (the Edit page and the Mixer's inspector)

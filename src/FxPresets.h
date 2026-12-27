@@ -15,8 +15,8 @@
 namespace lithium::fxpresets
 {
 
-enum class Module { room, plate, delay, eq, glue, crush, tape, transient, limiter };
-inline constexpr int numModules = 9;
+enum class Module { room, plate, delay, eq, glue, crush, tape, transient, limiter, heatAir };
+inline constexpr int numModules = 10;
 
 struct Preset
 {

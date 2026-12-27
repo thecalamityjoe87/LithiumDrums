@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="open-source-drumkit" kitPath="" kitName="Open Source Drum Kit"
-               description="A bedroom-indie kit off a four-track: slightly dull and driven, in a small reflective room.">
+               description="A bedroom-indie kit off a four-track: slightly dull and driven, in a small reflective room." tags="Dark, Driven, Raw">
   <swaps/>
   <LithiumDrums roomIrId="tiled-room" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

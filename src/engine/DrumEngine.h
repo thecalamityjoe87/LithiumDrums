@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <optional>
+#include <utility>
 
 namespace lithium
 {
@@ -172,6 +173,12 @@ public:
                   float gainScale = 1.0f, bool chokeOthers = true,
                   const std::array<dsp::SvfCoefficients, 2>& positionTone = {}) noexcept;
 
+    /** What the last noteOn() or controlChange() played, for recording: the
+        articulation (the louder of a blend) and the velocity after the map's
+        curves. Empty if it played nothing. Reading it clears it. */
+    struct PlayedHit { int articulation = -1, velocity = 0; };
+    PlayedHit takePlayedHit() noexcept                  { return std::exchange (playedHit, {}); }
+
     /** The MIDI monitor's events. One consumer (the MIDI panel). */
     bool popMonitorEvent (MidiMonitorEvent& e) noexcept  { return monitor.pop (e); }
 
@@ -259,6 +266,7 @@ private:
     std::int64_t lastClose = 0;
     bool splashArmed = false;
     bool pedalNoteSeen = false;      // the module sends pedal notes itself (ChickMode::automatic)
+    PlayedHit playedHit;
     std::int64_t now = 0;
 
     SpscQueue<MidiMonitorEvent, 512> monitor;

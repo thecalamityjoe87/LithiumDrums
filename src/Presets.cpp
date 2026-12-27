@@ -10,7 +10,19 @@ namespace
 {
     const juce::Identifier rootType { "LithiumPreset" };
     const juce::Identifier versionId { "formatVersion" }, kitIdId { "kitId" }, kitPathId { "kitPath" }, kitNameId { "kitName" };
-    const juce::Identifier descriptionId { "description" };
+    const juce::Identifier descriptionId { "description" }, tagsId { "tags" };
+
+    /** Written next to the file and moved over it, so a failed save never
+        leaves half a preset behind. */
+    juce::Result writeXml (const juce::XmlElement& xml, const juce::File& file)
+    {
+        juce::TemporaryFile temp (file);
+
+        if (! xml.writeTo (temp.getFile()) || ! temp.overwriteTargetFileWithTemporary())
+            return juce::Result::fail ("Couldn't write " + file.getFullPathName());
+
+        return juce::Result::ok();
+    }
 
     std::vector<Entry> scanFolder (const juce::File& folder, bool factory)
     {
@@ -83,6 +95,7 @@ juce::Result read (const juce::File& file, Contents& result)
     result.kitPath = tree[kitPathId].toString();
     result.kitName = tree[kitNameId].toString();
     result.description = tree[descriptionId].toString();
+    result.tags = parseTags (tree[tagsId].toString());
     result.version = (int) tree.getProperty (versionId, 1);
     result.swaps = swaps::fromValueTree (tree.getChildWithName (swaps::treeType));
 
@@ -98,7 +111,7 @@ juce::Result read (const juce::File& file, Contents& result)
     return juce::Result::ok();
 }
 
-KitRef readKit (const juce::File& file)
+Details readDetails (const juce::File& file)
 {
     // true: parse only the outer element's attributes, not the parameters inside.
     const auto xml = juce::XmlDocument (file).getDocumentElement (true);
@@ -106,7 +119,40 @@ KitRef readKit (const juce::File& file)
     if (xml == nullptr || ! xml->hasTagName (rootType.toString()))
         return {};
 
-    return { xml->getStringAttribute (kitIdId), xml->getStringAttribute (kitPathId), xml->getStringAttribute (kitNameId) };
+    return { { xml->getStringAttribute (kitIdId), xml->getStringAttribute (kitPathId), xml->getStringAttribute (kitNameId) },
+             xml->getStringAttribute (descriptionId), parseTags (xml->getStringAttribute (tagsId)) };
+}
+
+KitRef readKit (const juce::File& file)
+{
+    return readDetails (file).kit;
+}
+
+juce::StringArray parseTags (const juce::String& commaSeparated)
+{
+    auto tags = juce::StringArray::fromTokens (commaSeparated, ",", {});
+    tags.trim();
+    tags.removeEmptyStrings();
+    tags.removeDuplicates (true);
+    return tags;
+}
+
+juce::Result writeTags (const juce::File& file, const juce::StringArray& tags)
+{
+    if (isFactory (file))
+        return juce::Result::fail ("Factory presets can't be changed. Save it under another name to tag it.");
+
+    const auto xml = juce::XmlDocument::parse (file);
+
+    if (xml == nullptr || ! xml->hasTagName (rootType.toString()))
+        return juce::Result::fail ("\"" + nameOf (file) + "\" isn't a Lithium Drums preset, or it's damaged.");
+
+    if (tags.isEmpty())
+        xml->removeAttribute (tagsId);
+    else
+        xml->setAttribute (tagsId, tags.joinIntoString (", "));
+
+    return writeXml (*xml, file);
 }
 
 bool isKitInstalled (const KitRef& kit, const kitlibrary::Library& library)
@@ -126,6 +172,9 @@ juce::Result write (const juce::File& file, const Contents& contents)
     if (contents.description.isNotEmpty())
         tree.setProperty (descriptionId, contents.description, nullptr);
 
+    if (! contents.tags.isEmpty())
+        tree.setProperty (tagsId, contents.tags.joinIntoString (", "), nullptr);
+
     tree.appendChild (swaps::toValueTree (contents.swaps), nullptr);
     auto parameters = contents.parameters.createCopy();
     params::addRoomIds (parameters);
@@ -136,14 +185,7 @@ juce::Result write (const juce::File& file, const Contents& contents)
     if (xml == nullptr || ! file.getParentDirectory().createDirectory())
         return juce::Result::fail ("Couldn't create the presets folder " + file.getParentDirectory().getFullPathName());
 
-    // Written next to the file and moved over it, so a failed save never
-    // leaves half a preset behind.
-    juce::TemporaryFile temp (file);
-
-    if (! xml->writeTo (temp.getFile()) || ! temp.overwriteTargetFileWithTemporary())
-        return juce::Result::fail ("Couldn't write " + file.getFullPathName());
-
-    return juce::Result::ok();
+    return writeXml (*xml, file);
 }
 
 } // namespace lithium::presets

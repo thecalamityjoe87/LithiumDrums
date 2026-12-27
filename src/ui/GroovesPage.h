@@ -21,6 +21,10 @@ namespace lithium
     in the transport bar) drops it into the host as a MIDI file, in the notes
     of the current MIDI map.
 
+    Rec, in the transport bar, records what's played on the kit. The hits
+    show in the detail pane as they come, and the finished take is a groove
+    like the others, under "My Takes" (see GrooveTakes.h).
+
     The groove library is read from the grooves folder the first time the
     tab is shown, and again with Rescan. With no grooves installed, the
     catalog's groove pack is shown greyed out, with a Download button.
@@ -83,6 +87,10 @@ public:
         shows them, and plays it if a groove is playing. */
     void stepPart (int delta);
 
+    /** Picks a groove at random from the ones the filters show, and one of
+        its tiles, and plays it. */
+    void playRandom();
+
     //==============================================================================
     // Import.
 
@@ -116,7 +124,7 @@ private:
     void timerCallback() override;
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     const packs::CatalogPack* missingGroovePack() const;
-    void rescan();
+    void rescan (bool onlyTakes = false);     // takes change often, and the rest of the library can be big
     void applyFilter();
     bool passesFilter (const grooves::Pack&, const grooves::Groove&) const;
     void selectGroove (GrooveRef, bool keepPlaying);
@@ -124,6 +132,16 @@ private:
     void updateTransportButtons();
     void showDetail();
     std::array<std::optional<PieceRole>, 128> roleTable() const;
+
+    void toggleRecording();
+    void setRecordingShown (bool);
+    void showRecording();
+    juce::String recordingStatus() const;
+    void showTake (const juce::String& takeId);
+    void showTakeMenu (GrooveRef);
+    void renameTake (const juce::String& takeId, const juce::String& currentName);
+    void deleteTake (const juce::String& takeId, const juce::String& name);
+    void takeChanged (const juce::Result&);
 
     const grooves::Pack* selectedPack() const;
     const grooves::Groove* selectedGroove() const;
@@ -155,6 +173,7 @@ private:
 
     juce::String styleFilter;                 // a style key, or empty for all
     juce::TextEditor search;
+    DiceButton randomButton { "Random beat", "Play a random groove from the ones listed" };
     juce::TextButton beatsButton { "Beats" }, fillsButton { "Fills" };
     juce::Slider tempoRange { juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox };
     juce::TextButton importButton { "Import..." }, rescanButton { "Rescan" };
@@ -170,10 +189,18 @@ private:
     // Transport.
     PlayStopButton playButton;
     juce::TextButton loopButton { "Loop" };
+    RecordButton recordButton;
+    juce::ComboBox countIn;
+    juce::TextButton clickButton { "Click" };
+    bool recordingShown = false;
+    int takeSeen = 0;                         // the last finished take this page knows of
+    size_t hitsShown = 0;
+    int phraseShown = -1;
+    std::unique_ptr<juce::AlertWindow> dialog;
     juce::TextButton hostTempoButton { "Host" }, grooveTempoButton { "Groove" }, customTempoButton { "Custom" };
     juce::TextButton halfButton, normalButton, doubleButton;
     std::unique_ptr<TempoField> tempoField;
-    juce::TextButton saveButton { "Save MIDI..." };
+    juce::TextButton saveButton { "Save..." };
     std::unique_ptr<DragHandle> dragHandle;
     std::unique_ptr<juce::FileChooser> chooser;
 

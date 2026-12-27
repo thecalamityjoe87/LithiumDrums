@@ -1,5 +1,7 @@
 // Piece swapping (mic mapping, loading a swapped piece) and presets.
 
+#include "PresetCollections.h"
+#include "Presets.h"
 #include "AllocationCounter.h"
 #include "PluginProcessor.h"
 #include "engine/KitLoader.h"
@@ -7,6 +9,7 @@
 #include "engine/StreamCache.h"
 #include "ui/KitArt.h"
 #include "ui/ModelPicker.h"
+#include "ui/PresetPanel.h"
 #include "ui/SlotGrid.h"
 
 #include <set>
@@ -597,6 +600,107 @@ public:
                 expectEquals (processor.getKitInfo()->pieces[(size_t) pieceIndex (*processor.getKitInfo(), "snare")].swappedFrom,
                               juce::String ("Kit preset-other"));
                 expect (! processor.isPresetModified());
+            }
+
+            beginTest ("Tags are saved in the preset, and survive saving over it");
+            {
+                const auto file = presets::userFileFor ("Test Sound");
+                expect (presets::writeTags (file, presets::parseTags (" Dry, punchy ,,dry")).wasOk());
+                expectEquals (presets::readDetails (file).tags.joinIntoString ("|"), juce::String ("Dry|punchy"), "trimmed, without repeats");
+
+                expect (processor.savePreset (file).wasOk());
+                expectEquals (presets::readDetails (file).tags.size(), 2);
+
+                const auto copy = presets::userFileFor ("Test Copy");
+                expect (processor.savePreset (copy).wasOk());
+                expectEquals (presets::readDetails (copy).tags.size(), 2, "a preset saved from another starts with its tags");
+
+                presets::Contents contents;
+                expect (presets::writeTags (copy, {}).wasOk());
+                expect (presets::read (copy, contents).wasOk() && contents.tags.isEmpty() && contents.parameters.isValid());
+                copy.deleteFile();
+                processor.setPresetFile (file);
+            }
+
+            beginTest ("Favorites and collections");
+            {
+                const auto key = presets::keyFor (presets::userFileFor ("Test Sound"));
+                expectEquals (key, juce::String ("user/Test Sound"));
+
+                expect (presets::editCollections ([&] (auto& c)
+                {
+                    c.setFavorite (key, true);
+                    expect (c.add ("Zebra") && c.add ("album"));
+                    expect (! c.add ("ALBUM") && ! c.add ("  "), "taken and empty names are refused");
+                    c.setMember ("Album", key, true);
+                    c.setPinned ("Zebra", true);
+                }).wasOk());
+
+                auto c = presets::loadCollections();
+                expect (c.isFavorite (key));
+                expectEquals ((int) c.list.size(), 2);
+                expectEquals (c.list[0].name, juce::String ("Zebra"), "pinned ones come first");
+                expect (c.list[1].keys.contains (key));
+                expect (! c.rename ("album", "zebra") && c.rename ("album", "Album"));
+
+                c.replaceKey (key, "user/Renamed");
+                expect (c.isFavorite ("user/Renamed") && c.list[1].keys.contains ("user/Renamed") && ! c.isFavorite (key));
+                c.replaceKey ("user/Renamed", {});
+                expect (c.favorites.isEmpty() && c.list[1].keys.isEmpty());
+
+                // A damaged file is set aside, not lost.
+                const auto file = Settings::getPresetsFolder().getChildFile ("Collections.json");
+                file.replaceWithText ("{ not json");
+                expect (presets::loadCollections().list.empty());
+                expect (presets::editCollections ([] (auto& all) { all.add ("New"); }).wasOk());
+                expectEquals (file.getSiblingFile ("Collections.json.damaged").loadFileAsString(), juce::String ("{ not json"));
+                expectEquals ((int) presets::loadCollections().list.size(), 1);
+            }
+
+            beginTest ("The preset menu's arrow keys, tags and die load presets");
+            {
+                const auto original = presets::userFileFor ("Test Sound");
+                const auto a = presets::userFileFor ("Audition A"), b = presets::userFileFor ("Audition B");
+                expect (processor.savePreset (a).wasOk() && processor.savePreset (b).wasOk());
+                expect (presets::writeTags (a, { "Dry" }).wasOk() && presets::writeTags (b, { "Dry" }).wasOk() && presets::writeTags (original, {}).wasOk());
+                processor.setPresetFile (a);
+
+                const auto installed = kitlibrary::scan (processor.getKitsFolder());
+                auto view = std::make_shared<PresetPanel::View>();
+                view->tags = { "Dry" };
+                std::vector<juce::File> loaded;
+                PresetPanel::Callbacks callbacks;
+                callbacks.loadPreset = [&] (const juce::File& f) { loaded.push_back (f); expect (processor.loadPreset (f).wasOk()); };
+
+                {
+                    PresetPanel panel (processor, installed, callbacks, view);
+                    juce::Component& keys = panel;
+                    // Nothing dispatches messages here, so the timers are run by hand.
+                    const auto wait = [] (int ms) { juce::Thread::sleep (ms); juce::Timer::callPendingTimersSynchronously(); };
+
+                    expect (keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey)));
+                    expect (loaded.empty(), "it waits, so holding the key doesn't load every preset passed");
+                    wait (400);
+                    expect (loaded == std::vector<juce::File> { b });
+
+                    // Past the end of the presets with the tag, it stays there.
+                    keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey));
+                    wait (400);
+                    expectEquals ((int) loaded.size(), 1);
+
+                    for (auto* child : panel.getChildren())
+                        if (auto* die = dynamic_cast<DiceButton*> (child))
+                            die->onClick();
+
+                    wait (300);
+                    expect (loaded == std::vector<juce::File> { b, a }, "the die picks another preset with the tag");
+                }
+
+                a.deleteFile();
+                b.deleteFile();
+                expect (waitForKit (processor));
+                expect (processor.loadPreset (original).wasOk());
+                expect (waitForKit (processor));
             }
 
             beginTest ("A preset for another kit loads that kit, then its settings");

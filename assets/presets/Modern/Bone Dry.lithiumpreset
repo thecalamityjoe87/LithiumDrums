@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-garnet" kitPath="" kitName="Garnet"
-               description="Close mics only and no reverb: a short, tight kick, a snare cut off right after the crack, short toms and the honk taken out of the mids.">
+               description="Close mics only and no reverb: a short, tight kick, a snare cut off right after the crack, short toms and the honk taken out of the mids." tags="Dry, Tight">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="seminar-room">
     <PARAM id="delay_feedback" value="35.0"/>

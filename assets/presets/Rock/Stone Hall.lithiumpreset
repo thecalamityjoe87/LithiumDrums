@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="tchimera-open-kick" kitPath="" kitName="Tchimera Open Kick"
-               description="Seventies hard rock in a big hall: the open kick tuned down and tightened, maple toms tuned down and left to ring, a cracking snare, all on hot tape.">
+               description="Seventies hard rock in a big hall: the open kick tuned down and tightened, maple toms tuned down and left to ring, a cracking snare, all on hot tape." tags="Big, Roomy, Driven">
   <swaps/>
   <LithiumDrums roomIrId="hall" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

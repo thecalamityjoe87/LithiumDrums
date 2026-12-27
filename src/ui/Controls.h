@@ -120,6 +120,15 @@ public:
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
 };
 
+/** Picks something at random: a die showing five. */
+class DiceButton final : public juce::Button
+{
+public:
+    DiceButton (const juce::String& name, const juce::String& tooltip) : juce::Button (name)    { setTooltip (tooltip); }
+
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+};
+
 /** The groove transport's Play / Stop button: a play triangle or a stop
     square to the left of its text, the two centred together. Lit while
     playing. */
@@ -130,6 +139,17 @@ public:
 
     void setPlaying (bool);
     bool isPlaying() const noexcept   { return getToggleState(); }
+
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+};
+
+/** Record (a red dot), or Stop while recording. */
+class RecordButton final : public juce::TextButton
+{
+public:
+    RecordButton();
+
+    void setRecording (bool);
 
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
 };

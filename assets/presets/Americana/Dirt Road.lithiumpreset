@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="tchimera" kitPath="" kitName="Tchimera Drum Kit"
-               description="Country and Americana, close and dry: a round kick, short toms, a snare with a natural plate on it and the cymbals kept polite.">
+               description="Country and Americana, close and dry: a round kick, short toms, a snare with a natural plate on it and the cymbals kept polite." tags="Dry, Clean, Natural">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

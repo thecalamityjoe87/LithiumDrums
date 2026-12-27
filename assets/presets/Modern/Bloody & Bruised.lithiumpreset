@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="muldjordkit" kitPath="" kitName="MuldjordKit"
-               description="Modern metal, dry and squashed: a kick tuned down with the beater clicking through, a cracking snare, the low mids scooped and parallel crush on the mix.">
+               description="Modern metal, dry and squashed: a kick tuned down with the beater clicking through, a cracking snare, the low mids scooped and parallel crush on the mix." tags="Aggressive, Dry, Punchy">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

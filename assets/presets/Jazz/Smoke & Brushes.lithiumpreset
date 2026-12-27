@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="drskit-brushes" kitPath="" kitName="DRSKit Brushes"
-               description="Brushes in a small club: a high, open kick, wide dynamics, a warm room and nothing squashed.">
+               description="Brushes in a small club: a high, open kick, wide dynamics, a warm room and nothing squashed." tags="Brushes, Soft, Warm, Natural">
   <swaps/>
   <LithiumDrums roomIrId="seminar-room" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

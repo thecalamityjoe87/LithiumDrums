@@ -100,6 +100,7 @@ inline constexpr auto delayFeedback = "delay_feedback";
 inline constexpr auto delayLowCut = "delay_lowcut";
 inline constexpr auto delayHighCut = "delay_highcut";
 inline constexpr auto delayPingPong = "delay_pingpong";
+inline constexpr auto roomDuck = "room_duck", reverbDuck = "reverb_duck", delayDuck = "delay_duck";
 
 /** The three returns, in the order the UI shows them. */
 enum class FxReturn { room, plate, delay };
@@ -112,14 +113,16 @@ inline constexpr auto fxBypass = "fx_bypass";
 inline constexpr auto crushOn = "master_crush_on", crushDrive = "master_crush_drive", crushBlend = "master_crush_blend";
 inline constexpr auto crushAttack = "master_crush_attack", crushRelease = "master_crush_release";
 inline constexpr auto tapeOn = "master_tape_on", tapeDrive = "master_tape_drive", tapeTone = "master_tape_tone";
-inline constexpr auto tapeOutput = "master_tape_output";
+inline constexpr auto tapeOutput = "master_tape_output", tapeStyle = "master_tape_style";
+inline constexpr auto tapeFocusLow = "master_tape_focus_low", tapeFocusHigh = "master_tape_focus_high";
+inline constexpr auto heatAirOn = "master_heatair_on", heatAmount = "master_heat", airAmount = "master_air";
 inline constexpr auto limitOn = "master_limit_on", limitCeiling = "master_limit_ceiling", limitRelease = "master_limit_release";
 inline constexpr auto limitLookahead = "master_limit_lookahead";
 
 // Shaping a piece's hits: append to pieceParamId().
 inline constexpr std::string_view dynamics = "dynamics", pitchEnv = "pitch_env", pitchEnvTime = "pitch_env_time";
 inline constexpr std::string_view toneHighPass = "tone_hp", toneLowPass = "tone_lp";
-inline constexpr std::string_view attack = "attack", hold = "hold";
+inline constexpr std::string_view attack = "attack", hold = "hold", excludeOpen = "exclude_open";
 
 // A mixer channel (a piece's, or an overhead or room mic's): append to
 // ChannelId::param(). A piece's channel fader is "fader" (its "volume" is the
@@ -133,6 +136,7 @@ inline constexpr std::string_view eqMid1Freq = "eq_mid1_freq", eqMid1Gain = "eq_
 inline constexpr std::string_view eqMid2Freq = "eq_mid2_freq", eqMid2Gain = "eq_mid2_gain", eqMid2Q = "eq_mid2_q";
 inline constexpr std::string_view eqHighFreq = "eq_high_freq", eqHighGain = "eq_high_gain";
 inline constexpr std::string_view compOn = "comp_on", compThreshold = "comp_threshold", compRatio = "comp_ratio";
+inline constexpr std::string_view compStyle = "comp_style";   // on the master only (CompStyle)
 inline constexpr std::string_view compAttack = "comp_attack", compRelease = "comp_release";
 inline constexpr std::string_view compMakeup = "comp_makeup", compMix = "comp_mix";
 inline constexpr std::string_view satOn = "sat_on", satDrive = "sat_drive", satMix = "sat_mix";
@@ -284,7 +288,7 @@ private:
     {
         Ref volume, tune, decay, mute, solo, chokeNote;
         std::array<Ref, numMicRoles> sends;
-        Ref dynamics, pitchEnv, pitchEnvTime, toneHighPass, toneLowPass, attack, hold;
+        Ref dynamics, pitchEnv, pitchEnvTime, toneHighPass, toneLowPass, attack, hold, excludeOpen;
         Ref fader, pan;
         ChannelRefs channel;
     };
@@ -297,7 +301,7 @@ private:
 
     struct ReturnRefs
     {
-        Ref returnLevel, mute, output, pan, mix;
+        Ref returnLevel, mute, output, pan, mix, duck;
     };
 
     struct ReverbRefs
@@ -325,13 +329,15 @@ private:
         Ref compOn, threshold, ratio, attack, release, makeup, mix;
         Ref transientOn, transientAttack, transientSustain;
         Ref crushOn, crushDrive, crushBlend, crushAttack, crushRelease;
-        Ref tapeOn, tapeDrive, tapeTone, tapeOutput;
+        Ref tapeOn, tapeDrive, tapeTone, tapeOutput, tapeStyle, tapeFocusLow, tapeFocusHigh;
+        Ref compStyle;
+        Ref heatAirOn, heatAmount, airAmount;
         Ref limitOn, limitCeiling, limitRelease, limitLookahead;
     };
 
     static ChannelRefs findChannel (juce::AudioProcessorValueTreeState&, ChannelId);
     static ReturnRefs findReturn (juce::AudioProcessorValueTreeState&, const char* levelId, const char* muteId,
-                                  const char* outputId, const char* panId, const char* mixId);
+                                  const char* outputId, const char* panId, const char* mixId, const char* duckId);
     static void readChannel (const ChannelRefs&, ChannelParams&) noexcept;
     static void readReturn (const ReturnRefs&, ReturnParams&) noexcept;
 

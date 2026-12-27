@@ -8,7 +8,7 @@ A send's name, on a strip or in the inspector, opens its effect on the FX page;
 so does clicking a return strip.
 
 After the returns, the master bus runs a fixed chain: **EQ, glue compressor,
-crush, tape, transient shaper, limiter**. The master fader feeds the chain, so
+crush, tape, transient shaper, heat and air, limiter**. The master fader feeds the chain, so
 the limiter's ceiling is the last word on the main out. Channels and returns
 routed to an aux out skip the master fader and chain, like a direct out.
 
@@ -46,18 +46,44 @@ what comes back round is soft-clipped, so high feedback saturates rather than
 running away. Ping-pong sums the send to mono and bounces the repeats.
 
 Each return has a **Mix**: at 100% it returns only the effect; lower lets some
-of the send through dry.
+of the send through dry. **Duck** turns the return down while its send is
+playing and lets it back up in the gaps, by up to 24 dB. It compares the send
+with what the effect is putting out, so it works the same at any send level.
 
 ## The master chain
 
 | Stage | What it does |
 |---|---|
 | EQ | Low shelf, two bells, high shelf (and a high-pass), the channels' EQ on the master bus. |
-| Glue | The channels' compressor with bus settings: threshold, ratio, attack, release, makeup, mix. |
+| Glue | The channels' compressor with bus settings: threshold, ratio, attack, release, makeup, mix. A style changes how it reacts (below). |
 | Crush | A copy of the bus through a 20:1 compressor pushed down by Drive, most of its level made up, blended in underneath. |
-| Tape | An off-centre soft clipper at 4x oversampling (`juce::dsp::Oversampling`, polyphase IIR), then a tone tilt and output. |
+| Tape | A soft clipper at 4x oversampling (`juce::dsp::Oversampling`, polyphase IIR), then a tone tilt and output. A style picks the curve, and the focus knobs the range it works on (below). |
 | Transient | The channels' transient shaper: attack and sustain. |
+| Heat & Air | Heat adds the lows (under 180 Hz) again through the tape's curve, so quiet lows rise by up to 4.6 dB and loud ones gain harmonics. Air adds the highs again, up to 6 dB from 10 kHz, and holds back while they're loud. |
 | Limiter | A brickwall at the ceiling, with release, and optional 2 ms lookahead. |
+
+**Glue styles.** Clean does just what the knobs say, and is what older
+projects and presets load with.
+
+| Style | How it differs from Clean |
+|---|---|
+| Gentle | A 14 dB knee, and half of a long-lasting reduction is let go of slowly (400 ms). |
+| Punch | Listens to the mix without its lows (under 150 Hz), so the kick doesn't pump the rest. |
+| Smack | A hard knee and three times the ratio, with 1.5x the attack time and 0.7x the release. |
+
+**Tape styles.** All of them leave quiet signals at their level.
+
+| Style | Curve |
+|---|---|
+| Tape | A little off center, so some even harmonics. What older projects and presets load with. |
+| Console | Softer and centered: odd harmonics only. |
+| Tube | Well off center: one side rounds long before the other. |
+| 4-Track | Tape pushed twice as hard, cut to 70 Hz to 9 kHz. |
+| Digital | Flat-topped clipping. |
+
+**Focus low** and **Focus high** limit the saturation to the range between
+them. What the curve added or took away in that range goes back into the
+untouched mix. Off at both ends saturates everything.
 
 The tape stage's IIR filters shift its phase very slightly, more in the highs.
 That isn't a fixed delay a host could compensate, so it isn't reported.
@@ -74,8 +100,8 @@ is reported from the message thread, never the audio thread.
 ## CPU
 
 `LithiumDrumsTests --fx-cost` times each effect alone and all together at
-48 kHz with 256-sample blocks. On the development machine, with the longest
-built-in IR (the 4 s Hall):
+48 kHz with 256-sample blocks. On the development machine, with the 4 s
+Hall in the Room (a longer IR costs a little more, a shorter one less):
 
 | | Share of one core |
 |---|---|
@@ -97,11 +123,16 @@ longer than its tail lasts, doesn't run at all.
 | Tiled Room | Synthesized | CC0 |
 | Hall | Synthesized | CC0 |
 | Plate | Synthesized | CC0 |
+| Booth, Wood Room, Chamber, Cathedral | Synthesized | CC0 |
+| Dark Plate, Gated, Reverse, Spring | Synthesized | CC0 |
 
 The Seminar Room is two microphones of the dataset's linear array (0 and 33,
 symmetric about source S1) made into a stereo pair, trimmed, level-matched,
 with its direct sound lowered by 9 dB. The About dialog credits it, with
 those changes. The synthesized IRs are image-source early reflections in a
 shoebox room plus a noise tail that decays at its own rate in four bands.
+The plates are the tail alone; Gated holds it and then cuts it, and Reverse
+swells up to the cut. Spring is a pulse going back and forth on two springs
+per side, smeared by all-pass filters on every trip.
 `tools/irgen` makes them, converts measured IRs, and `--info` measures them.
 The list and credits are in `assets/irs/irs.json`.

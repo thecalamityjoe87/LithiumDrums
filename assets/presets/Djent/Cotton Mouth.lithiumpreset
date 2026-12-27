@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="Bone-dry djent: Low Chug's deep kick with the snare and toms cut short, no room mic and the mids scooped hard.">
+               description="Bone-dry djent: Low Chug's deep kick with the snare and toms cut short, no room mic and the mids scooped hard." tags="Aggressive, Dry, Tight">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

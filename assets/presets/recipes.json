@@ -9,6 +9,7 @@
     {
       "name": "Arena Thunder",
       "group": "Rock",
+      "tags": "Big, Punchy, Roomy",
       "kit": "crocellkit-full",
       "description": "Stadium rock: a punchy kick, a fat snare in a plate, long low toms and crushed room mics, glued and taped.",
       "makeup": "master_tape_output",
@@ -36,6 +37,7 @@
     {
       "name": "Garage Riot",
       "group": "Rock",
+      "tags": "Raw, Driven, Roomy",
       "kit": "big-rusty",
       "description": "Raw and trashy: everything a little driven, loud overheads, a snare that cracks, a concrete garage around it and a smashed bus underneath.",
       "makeup": "master_tape_output",
@@ -60,6 +62,7 @@
     {
       "name": "Forge Hammer",
       "group": "Metal",
+      "tags": "Tight, Bright, Aggressive",
       "kit": "naked-drums",
       "description": "Modern metal: a clicky, short kick that cuts through guitars, a tight cracking snare, gated toms and the far rooms pulled out.",
       "makeup": "master_tape_output",
@@ -90,6 +93,7 @@
     {
       "name": "Black Anvil",
       "group": "Metal",
+      "tags": "Tight, Bright, Aggressive",
       "kit": "muldjordkit",
       "description": "Tight double-kick metal: short kicks with all attack and no boom, a bright snare, cymbals kept out of the way.",
       "makeup": "master_tape_output",
@@ -116,6 +120,7 @@
     {
       "name": "Glass Booth",
       "group": "Studio",
+      "tags": "Clean, Natural",
       "kit": "muldjordkit",
       "description": "Clean modern studio: every drum clear and even, a small treated room, a touch of plate on the snare.",
       "makeup": "master_comp_makeup",
@@ -143,6 +148,7 @@
     {
       "name": "Session Gold",
       "group": "Studio",
+      "tags": "Clean, Punchy",
       "kit": "drskit-full",
       "description": "A polished, record-ready kit: a round kick, a snare with snap and body in a plate, controlled rooms and a gentle glue.",
       "makeup": "master_tape_output",
@@ -169,6 +175,7 @@
     {
       "name": "Smoke & Brushes",
       "group": "Jazz",
+      "tags": "Brushes, Soft, Warm, Natural",
       "kit": "drskit-brushes",
       "description": "Brushes in a small club: a high, open kick, wide dynamics, a warm room and nothing squashed.",
       "chainInputLufs": -20,
@@ -193,6 +200,7 @@
     {
       "name": "Late Set",
       "group": "Jazz",
+      "tags": "Warm, Natural, Soft",
       "kit": "virtuosity",
       "description": "Sticks on a bop kit at the end of the night: small tuned-up drums, the ride up front and the vintage room mic warming it all.",
       "chainInputLufs": -20,
@@ -218,6 +226,7 @@
     {
       "name": "Sugar Rush",
       "group": "Pop",
+      "tags": "Bright, Tight, Punchy",
       "kit": "basalt-garnet",
       "description": "Bright, tight pop: a deep kick with a click, a tuned-up snare in a big plate with a dotted-eighth echo, sparkly hats.",
       "makeup": "master_comp_makeup",
@@ -243,6 +252,7 @@
     {
       "name": "Radio Shine",
       "group": "Pop",
+      "tags": "Punchy, Bright, Clean",
       "kit": "sm-drums",
       "description": "Pop-rock ready for the radio: a scooped, punchy kick, a bright snare in a short plate and a polished, glued bus.",
       "makeup": "master_tape_output",
@@ -265,6 +275,7 @@
     {
       "name": "Velvet Pocket",
       "group": "Funk",
+      "tags": "Dry, Tight, Warm",
       "kit": "basalt-amber",
       "description": "Dry and in the pocket: a short, dead kick, a cracking tuned-up snare, crisp hats and a small room, on tape.",
       "makeup": "master_tape_output",
@@ -288,6 +299,7 @@
     {
       "name": "Shag Carpet",
       "group": "Vintage",
+      "tags": "Dry, Dark, Warm",
       "kit": "drskit-full",
       "description": "The seventies, towels on every drum: dead, thuddy toms tuned low, a fat dark snare, no room at all, through a warm tape machine.",
       "makeup": "master_tape_output",
@@ -314,6 +326,7 @@
     {
       "name": "Dusty Crates",
       "group": "Lo-Fi",
+      "tags": "Dark, Driven, Dry",
       "kit": "salamander",
       "description": "A beat sampled off an old record: dull, short and a little detuned, saturated tape and a crushed bus.",
       "makeup": "master_tape_output",
@@ -336,6 +349,7 @@
     {
       "name": "Neon Gate",
       "group": "80s",
+      "tags": "Big, Roomy, Tight",
       "kit": "crocellkit-full",
       "description": "The eighties power ballad: a huge, short hall on the snare and toms, toms that drop in pitch, tight dry cymbals.",
       "makeup": "master_tape_output",
@@ -360,6 +374,7 @@
     {
       "name": "Porch Light",
       "group": "Acoustic",
+      "tags": "Soft, Warm, Natural",
       "kit": "basalt-amber-rods",
       "description": "Rods for a quiet song: soft and warm, in a natural room, with the dynamics left alone.",
       "chainInputLufs": -20,
@@ -378,6 +393,7 @@
     {
       "name": "Campfire Circle",
       "group": "Acoustic",
+      "tags": "Percussion, Warm, Natural",
       "kit": "basalt-cobblestone",
       "description": "Unplugged percussion: a cajon with a round low end, congas and shakers in a small warm room.",
       "chainInputLufs": -20,
@@ -397,6 +413,7 @@
     {
       "name": "Thrift Store",
       "group": "Indie",
+      "tags": "Dark, Driven, Raw",
       "kit": "open-source-drumkit",
       "description": "A bedroom-indie kit off a four-track: slightly dull and driven, in a small reflective room.",
       "makeup": "master_tape_output",
@@ -415,6 +432,7 @@
     {
       "name": "Stone Hall",
       "group": "Rock",
+      "tags": "Big, Roomy, Driven",
       "kit": "tchimera-open-kick",
       "description": "Seventies hard rock in a big hall: the open kick tuned down and tightened, maple toms tuned down and left to ring, a cracking snare, all on hot tape.",
       "makeup": "master_tape_output",
@@ -439,6 +457,7 @@
     {
       "name": "Motor City",
       "group": "Funk",
+      "tags": "Tight, Warm, Driven",
       "kit": "tchimera",
       "description": "Sixties soul: a short, damped kick, a tight snare tuned up with every ghost note heard, crisp hats and a small studio room, saturated on tape.",
       "makeup": "master_tape_output",
@@ -460,6 +479,7 @@
     {
       "name": "Juke Joint",
       "group": "Blues",
+      "tags": "Warm, Dark, Natural",
       "kit": "tchimera",
       "description": "A blues band in a small bar: warm and a little dark, the ride up front, the crashes pulled back and a natural room glued together gently.",
       "makeup": "master_tape_output",
@@ -485,6 +505,7 @@
     {
       "name": "Dirt Road",
       "group": "Americana",
+      "tags": "Dry, Clean, Natural",
       "kit": "tchimera",
       "description": "Country and Americana, close and dry: a round kick, short toms, a snare with a natural plate on it and the cymbals kept polite.",
       "makeup": "master_tape_output",
@@ -510,6 +531,7 @@
     {
       "name": "Low Chug",
       "group": "Djent",
+      "tags": "Aggressive, Big, Punchy",
       "kit": "crocellkit-full",
       "description": "Djent: a deep, round kick under low-tuned guitars with the beater clicking through, a fat snare, low toms that boom, the mids scooped and everything squashed hard.",
       "makeup": "master_tape_output",
@@ -537,6 +559,7 @@
     {
       "name": "Punching Up",
       "group": "Djent",
+      "tags": "Aggressive, Punchy",
       "kit": "crocellkit-full",
       "description": "Djent with a lighter hand: the kick's punch sits higher and clicks through, with less sub, a louder snare and gentler squash.",
       "makeup": "master_tape_output",
@@ -564,6 +587,7 @@
     {
       "name": "Cotton Mouth",
       "group": "Djent",
+      "tags": "Aggressive, Dry, Tight",
       "kit": "crocellkit-full",
       "description": "Bone-dry djent: Low Chug's deep kick with the snare and toms cut short, no room mic and the mids scooped hard.",
       "makeup": "master_tape_output",
@@ -591,6 +615,7 @@
     {
       "name": "Big Chug",
       "group": "Djent",
+      "tags": "Aggressive, Big",
       "kit": "crocellkit-full",
       "description": "Djent at its heaviest: a longer, booming kick, a thick snare, low toms that ring out and extra low-mid weight.",
       "makeup": "master_tape_output",
@@ -618,6 +643,7 @@
     {
       "name": "Middle Child",
       "group": "Modern",
+      "tags": "Punchy, Bright",
       "kit": "tchimera",
       "description": "Modern rock: a punchy kick with its weight around 80 Hz, a ringing snare with a short plate, a small studio room and a bright top.",
       "makeup": "master_tape_output",
@@ -643,6 +669,7 @@
     {
       "name": "Low Drag",
       "group": "Modern",
+      "tags": "Dark, Punchy",
       "kit": "crocellkit-full",
       "description": "Modern rock, darker: a deep kick with real sub under it, a snare that's all body and less crack, the boom kept short and the top rolled off a touch.",
       "makeup": "master_tape_output",
@@ -667,6 +694,7 @@
     {
       "name": "Bone Dry",
       "group": "Modern",
+      "tags": "Dry, Tight",
       "kit": "basalt-garnet",
       "description": "Close mics only and no reverb: a short, tight kick, a snare cut off right after the crack, short toms and the honk taken out of the mids.",
       "makeup": "master_tape_output",
@@ -687,6 +715,7 @@
     {
       "name": "Bloody & Bruised",
       "group": "Modern",
+      "tags": "Aggressive, Dry, Punchy",
       "kit": "muldjordkit",
       "description": "Modern metal, dry and squashed: a kick tuned down with the beater clicking through, a cracking snare, the low mids scooped and parallel crush on the mix.",
       "makeup": "master_tape_output",
@@ -713,6 +742,7 @@
     {
       "name": "Massive Attack",
       "group": "Modern",
+      "tags": "Big, Roomy",
       "kit": "naked-drums",
       "description": "Huge and roomy: the room mics compressed hard, a hall around the kick, a long plate on the snare and the boxiness taken out of the rooms.",
       "makeup": "master_tape_output",
@@ -740,6 +770,7 @@
     {
       "name": "Fat Daddy",
       "group": "Modern",
+      "tags": "Big, Dark, Dry",
       "kit": "crocellkit-full",
       "description": "A snare tuned down to a fat, low thud that sits level with the kick, its crack rounded off and the mids scooped deep, over a round kick and short toms.",
       "makeup": "master_tape_output",

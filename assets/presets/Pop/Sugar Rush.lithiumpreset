@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-garnet" kitPath="" kitName="Garnet"
-               description="Bright, tight pop: a deep kick with a click, a tuned-up snare in a big plate with a dotted-eighth echo, sparkly hats.">
+               description="Bright, tight pop: a deep kick with a click, a tuned-up snare in a big plate with a dotted-eighth echo, sparkly hats." tags="Bright, Tight, Punchy">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="seminar-room">
     <PARAM id="delay_feedback" value="25.0"/>

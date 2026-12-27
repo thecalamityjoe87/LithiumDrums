@@ -366,13 +366,14 @@ namespace
 
         /** A return's channel: its fader, mute, pan, output and mix. */
         void addReturn (const juce::String& name, const char* level, const char* mute, const char* out, const char* pan,
-                        const char* mix) const
+                        const char* mix, const char* duck) const
         {
             addFloat (level, name + " Return", volumeRange (6.0f), 0.0f, volumeAttributes());
             addBool (mute, name + " Mute", false);
             addChoice (out, name + " Output", outputNames(), 0, false);
             addFloat (pan, name + " Pan", { -100.0f, 100.0f, 1.0f }, 0.0f, panAttributes());
             addFloat (mix, name + " Mix", { 0.0f, 100.0f, 0.1f }, 100.0f, percentAttributes());
+            addFloat (duck, name + " Duck", { 0.0f, 100.0f, 0.1f }, 0.0f, percentAttributes());
         }
     };
 }
@@ -561,6 +562,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
                               return v <= 0.15f ? juce::String ("Instant") : juce::String (v, v >= 10.0f ? 0 : 1) + " ms";
                           }));
         add.addFloat (hold, "Hold", logRange (1.0f, 2000.0f), pieceDefaults.holdMs, unitAttributes ("ms", 0));
+        add.addBool (excludeOpen, "Exclude Open Hits", false);
 
         // The drum's own mixer channel.
         add.addFloat ("fader", "Channel Fader", volumeRange (12.0f), 0.0f, volumeAttributes());
@@ -590,7 +592,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         const ConvolutionSettings room;
         auto group = std::make_unique<Group> ("room", "Room", " | ");
         const GroupAdder add { *group };
-        add.addReturn ("Room", roomReturn, roomMute, roomOutput, roomPan, roomMix);
+        add.addReturn ("Room", roomReturn, roomMute, roomOutput, roomPan, roomMix, roomDuck);
 
         // Changing the IR loads a file on another thread, so it isn't automatable.
         add.addChoice (roomIr, "Room IR", roomIrNames(), 0, false);
@@ -612,7 +614,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         const ReverbSettings plate;
         auto group = std::make_unique<Group> ("reverb", "Plate", " | ");
         const GroupAdder add { *group };
-        add.addReturn ("Plate", reverbReturn, reverbMute, reverbOutput, reverbPan, reverbMix);
+        add.addReturn ("Plate", reverbReturn, reverbMute, reverbOutput, reverbPan, reverbMix, reverbDuck);
         add.addFloat (reverbSize, "Plate Size", { 0.0f, 100.0f, 0.1f }, plate.size * 100.0f, percentAttributes());
         add.addFloat (reverbDecay, "Plate Decay", logRange (0.2f, 8.0f), plate.decaySeconds, unitAttributes ("s", 2));
         add.addFloat (reverbPreDelay, "Plate Pre-Delay", { 0.0f, 200.0f, 0.1f }, plate.preDelayMs, unitAttributes ("ms", 0));
@@ -626,7 +628,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         const DelayParams d;
         auto group = std::make_unique<Group> ("delay", "Delay", " | ");
         const GroupAdder add { *group };
-        add.addReturn ("Delay", delayReturn, delayMute, delayOutput, delayPan, delayMix);
+        add.addReturn ("Delay", delayReturn, delayMute, delayOutput, delayPan, delayMix, delayDuck);
 
         juce::StringArray notes;
 
@@ -643,7 +645,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         layout.add (std::move (group));
     }
 
-    // The master chain: EQ, glue, crush, tape, transient shaper, limiter. Every stage starts off.
+    // The master chain: EQ, glue, crush, tape, transient shaper, heat and air, limiter. Every stage starts off.
     {
         const MasterSettings m;
         auto group = std::make_unique<Group> ("master_chain", "Master", " | ");
@@ -653,6 +655,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         const SlotAdder channel { *group, names, ChannelId::master(), "Master" };
         addEqParameters (channel, m.eq);
         addCompressorParameters ({ *group, names, ChannelId::master(), "Master Glue" }, m.glue);
+
+        add.addChoice (ChannelId::master().param (compStyle).toRawUTF8(), "Master Glue Style", { "Clean", "Gentle", "Punch", "Smack" }, 0);
 
         add.addBool (crushOn, "Master Crush On", m.crush.enabled);
         add.addFloat (crushDrive, "Master Crush Drive", { 0.0f, 36.0f, 0.1f }, m.crush.driveDb, signedDbAttributes());
@@ -664,8 +668,28 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
         add.addFloat (tapeDrive, "Master Tape Drive", { 0.0f, 24.0f, 0.1f }, m.tape.driveDb, signedDbAttributes());
         add.addFloat (tapeTone, "Master Tape Tone", { -100.0f, 100.0f, 0.1f }, m.tape.tone * 100.0f, bipolarPercentAttributes());
         add.addFloat (tapeOutput, "Master Tape Output", { -12.0f, 12.0f, 0.1f }, m.tape.outputDb, signedDbAttributes());
+        add.addChoice (tapeStyle, "Master Tape Style", { "Tape", "Console", "Tube", "4-Track", "Digital" }, 0);
+
+        // Shown as Off at the ends, where they leave the whole mix to be saturated.
+        const auto focus = [] (bool low)
+        {
+            return juce::AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([low] (float v, int)
+            {
+                if (low ? v <= TapeSettings::focusLowOff + 0.5f : v >= TapeSettings::focusHighOff - 50.0f)
+                    return juce::String ("Off");
+
+                return v >= 1000.0f ? juce::String (v / 1000.0f, 2) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz";
+            });
+        };
+
+        add.addFloat (tapeFocusLow, "Master Tape Focus Low", logRange (TapeSettings::focusLowOff, 2000.0f), m.tape.focusLowHz, focus (true));
+        add.addFloat (tapeFocusHigh, "Master Tape Focus High", logRange (500.0f, TapeSettings::focusHighOff), m.tape.focusHighHz, focus (false));
 
         addTransientParameters (channel, m.transient);
+
+        add.addBool (heatAirOn, "Master Heat & Air On", m.heatAir.enabled);
+        add.addFloat (heatAmount, "Master Heat", { 0.0f, 100.0f, 0.1f }, m.heatAir.heat * 100.0f, percentAttributes());
+        add.addFloat (airAmount, "Master Air", { 0.0f, 100.0f, 0.1f }, m.heatAir.air * 100.0f, percentAttributes());
 
         add.addBool (limitOn, "Master Limiter On", m.limiter.enabled);
         add.addFloat (limitCeiling, "Master Limiter Ceiling", { -12.0f, 0.0f, 0.1f }, m.limiter.ceilingDb, signedDbAttributes());
@@ -840,7 +864,7 @@ void resetEq (juce::AudioProcessorValueTreeState& state, ChannelId channel)
 
 void resetCompressor (juce::AudioProcessorValueTreeState& state, ChannelId channel)
 {
-    for (auto name : { compOn, compThreshold, compRatio, compAttack, compRelease, compMakeup, compMix })
+    for (auto name : { compOn, compThreshold, compRatio, compAttack, compRelease, compMakeup, compMix, compStyle })
         if (auto* p = state.getParameter (channel.param (name)))
             setToDefault (*p);
 }
@@ -868,9 +892,9 @@ Snapshot::ChannelRefs Snapshot::findChannel (juce::AudioProcessorValueTreeState&
 }
 
 Snapshot::ReturnRefs Snapshot::findReturn (juce::AudioProcessorValueTreeState& state, const char* levelId, const char* muteId,
-                                           const char* outputId, const char* panId, const char* mixId)
+                                           const char* outputId, const char* panId, const char* mixId, const char* duckId)
 {
-    return { find (state, levelId), find (state, muteId), find (state, outputId), find (state, panId), find (state, mixId) };
+    return { find (state, levelId), find (state, muteId), find (state, outputId), find (state, panId), find (state, mixId), find (state, duckId) };
 }
 
 Snapshot::Snapshot (juce::AudioProcessorValueTreeState& state)
@@ -896,6 +920,7 @@ Snapshot::Snapshot (juce::AudioProcessorValueTreeState& state)
         r.toneLowPass = get (toneLowPass);
         r.attack = get (attack);
         r.hold = get (hold);
+        r.excludeOpen = get (excludeOpen);
         r.fader = get ("fader");
         r.pan = get ("pan");
         r.channel = findChannel (state, { true, i });
@@ -912,12 +937,12 @@ Snapshot::Snapshot (juce::AudioProcessorValueTreeState& state)
         r.channel = findChannel (state, { false, i });
     }
 
-    reverb = { findReturn (state, reverbReturn, reverbMute, reverbOutput, reverbPan, reverbMix),
+    reverb = { findReturn (state, reverbReturn, reverbMute, reverbOutput, reverbPan, reverbMix, reverbDuck),
                find (state, reverbSize), find (state, reverbDecay), find (state, reverbPreDelay), find (state, reverbDamping),
                find (state, reverbLowCut), find (state, reverbWidth) };
-    room = { findReturn (state, roomReturn, roomMute, roomOutput, roomPan, roomMix),
+    room = { findReturn (state, roomReturn, roomMute, roomOutput, roomPan, roomMix, roomDuck),
              find (state, roomPreDelay), find (state, roomLowCut), find (state, roomHighCut), find (state, roomWidth) };
-    delay = { findReturn (state, delayReturn, delayMute, delayOutput, delayPan, delayMix),
+    delay = { findReturn (state, delayReturn, delayMute, delayOutput, delayPan, delayMix, delayDuck),
               find (state, delaySync), find (state, delayNote), find (state, delayTime), find (state, delayFeedback),
               find (state, delayLowCut), find (state, delayHighCut), find (state, delayPingPong) };
 
@@ -930,6 +955,8 @@ Snapshot::Snapshot (juce::AudioProcessorValueTreeState& state)
                     get (transientOn), get (transientAttack), get (transientSustain),
                     find (state, crushOn), find (state, crushDrive), find (state, crushBlend), find (state, crushAttack), find (state, crushRelease),
                     find (state, tapeOn), find (state, tapeDrive), find (state, tapeTone), find (state, tapeOutput),
+                    find (state, tapeStyle), find (state, tapeFocusLow), find (state, tapeFocusHigh), get (compStyle),
+                    find (state, heatAirOn), find (state, heatAmount), find (state, airAmount),
                     find (state, limitOn), find (state, limitCeiling), find (state, limitRelease), find (state, limitLookahead) };
     master = find (state, masterVolume);
     crossfade = find (state, velocityCrossfade);
@@ -996,6 +1023,7 @@ void Snapshot::readReturn (const ReturnRefs& r, ReturnParams& out) noexcept
     out.output = juce::jlimit (0, numAuxOuts, juce::roundToInt (load (r.output)));
     out.pan = load (r.pan) / 100.0f;
     out.mix = load (r.mix) / 100.0f;
+    out.duck = load (r.duck) / 100.0f;
 }
 
 void Snapshot::read (EngineParams& out) const noexcept
@@ -1021,6 +1049,7 @@ void Snapshot::read (EngineParams& out) const noexcept
         p.toneLowPassHz = load (r.toneLowPass);
         p.attackMs = load (r.attack) <= 0.15f ? 0.0f : load (r.attack);
         p.holdMs = load (r.hold);
+        p.excludeOpen = loadBool (r.excludeOpen);
         p.faderGain = dbToGain (load (r.fader));
         p.pan = load (r.pan) / 100.0f;
         readChannel (r.channel, p.channel);
@@ -1089,10 +1118,13 @@ void Snapshot::read (EngineParams& out) const noexcept
     glue.releaseMs = load (mc.release);
     glue.makeupDb = load (mc.makeup);
     glue.mix = load (mc.mix) / 100.0f;
+    glue.style = (CompStyle) juce::jlimit (0, 3, juce::roundToInt (load (mc.compStyle)));
 
     m.crush = { loadBool (mc.crushOn), load (mc.crushDrive), load (mc.crushBlend) / 100.0f, load (mc.crushAttack), load (mc.crushRelease) };
-    m.tape = { loadBool (mc.tapeOn), load (mc.tapeDrive), load (mc.tapeTone) / 100.0f, load (mc.tapeOutput) };
+    m.tape = { loadBool (mc.tapeOn), load (mc.tapeDrive), load (mc.tapeTone) / 100.0f, load (mc.tapeOutput),
+               (TapeStyle) juce::jlimit (0, 4, juce::roundToInt (load (mc.tapeStyle))), load (mc.tapeFocusLow), load (mc.tapeFocusHigh) };
     m.transient = { loadBool (mc.transientOn), load (mc.transientAttack) / 100.0f, load (mc.transientSustain) / 100.0f };
+    m.heatAir = { loadBool (mc.heatAirOn), load (mc.heatAmount) / 100.0f, load (mc.airAmount) / 100.0f };
     m.limiter = { loadBool (mc.limitOn), load (mc.limitCeiling), load (mc.limitRelease), loadBool (mc.limitLookahead) };
 
     out.masterGain = dbToGain (load (master));

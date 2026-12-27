@@ -61,6 +61,102 @@
       "licenseName": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "changes": ""
+    },
+    {
+      "id": "booth",
+      "name": "Booth",
+      "file": "booth.flac",
+      "description": "A tiny, dead booth. Adds a sense of place without a tail.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "wood-room",
+      "name": "Wood Room",
+      "file": "wood-room.flac",
+      "description": "A big live room with a wooden floor: warm, lively and quick to fade.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "chamber",
+      "name": "Chamber",
+      "file": "chamber.flac",
+      "description": "A stone echo chamber: dense, bright and smooth.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "cathedral",
+      "name": "Cathedral",
+      "file": "cathedral.flac",
+      "description": "Enormous and slow, with a dark tail that hangs for seconds.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "dark-plate",
+      "name": "Dark Plate",
+      "file": "dark-plate.flac",
+      "description": "A plate with its dampers in: thick and mellow.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "gated",
+      "name": "Gated",
+      "file": "gated.flac",
+      "description": "A dense burst that holds, then stops dead: the big eighties snare.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "reverse",
+      "name": "Reverse",
+      "file": "reverse.flac",
+      "description": "Swells up to a sudden stop, like a tape played backwards.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
+    },
+    {
+      "id": "spring",
+      "name": "Spring",
+      "file": "spring.flac",
+      "description": "A guitar amp's spring tank: a boingy, narrow splash.",
+      "author": "Isaac Joseph (Lithium Drums)",
+      "source": "Synthesized by tools/irgen",
+      "sourceUrl": "",
+      "licenseName": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": ""
     }
   ]
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-cobblestone" kitPath="" kitName="Cobblestone"
-               description="Unplugged percussion: a cajon with a round low end, congas and shakers in a small warm room.">
+               description="Unplugged percussion: a cajon with a round low end, congas and shakers in a small warm room." tags="Percussion, Warm, Natural">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

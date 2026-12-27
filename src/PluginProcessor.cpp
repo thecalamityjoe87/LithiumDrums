@@ -5,6 +5,8 @@
 #include "StandaloneAudioFix.h"
 #include "engine/StreamCache.h"
 #include "grooves/GrooveMidi.h"
+#include "grooves/GrooveTakes.h"
+#include "engine/MidiMapping.h"
 
 namespace lithium
 {
@@ -94,6 +96,13 @@ LithiumDrumsProcessor::LithiumDrumsProcessor()
 LithiumDrumsProcessor::~LithiumDrumsProcessor()
 {
     stopTimer();
+
+    // Closed in the middle of a take: keep what was played.
+    if (isRecording())
+    {
+        recordingStoppedAt = 1.0;
+        updateRecording();
+    }
 }
 
 bool LithiumDrumsProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -119,6 +128,7 @@ void LithiumDrumsProcessor::prepareToPlay (double sampleRate, int maximumExpecte
 {
     currentSampleRate = sampleRate;
     engine.prepare (sampleRate);
+    grooveRecorder.prepare (sampleRate);
 
     {
         // The IR loader hands the Room reverb new IRs from its own thread;
@@ -206,6 +216,46 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             auxOuts[(size_t) i] = { bus.getWritePointer (0), bus.getWritePointer (1) };
     }
 
+    // Where the host is, for the groove preview and the recorder.
+    // getPosition() fills in a struct on the stack; nothing here allocates.
+    GroovePlayer::Transport transport;
+    GrooveRecorder::Transport recorderTransport;
+
+    if (auto* host = getPlayHead())
+    {
+        if (const auto info = host->getPosition())
+        {
+            if (const auto bpm = info->getBpm())
+            {
+                transport.hostBpm = recorderTransport.bpm = engineParams.hostBpm = *bpm;
+                hostBpm.store (*bpm, std::memory_order_relaxed);
+            }
+
+            if (const auto ppq = info->getPpqPosition())
+                transport.hostPpq = recorderTransport.ppq = *ppq;
+
+            if (const auto bar = info->getPpqPositionOfLastBarStart())
+                recorderTransport.barStart = *bar;
+
+            if (const auto meter = info->getTimeSignature())
+            {
+                recorderTransport.numerator = meter->numerator;
+                recorderTransport.denominator = meter->denominator;
+            }
+
+            transport.hostPlaying = recorderTransport.playing = info->getIsPlaying();
+        }
+    }
+
+    grooveRecorder.beginBlock (acceptNotes ? kit->serial : 0, recorderTransport, numSamples);
+
+    // What a note or a pedal move just played goes into the take.
+    const auto recordPlayed = [this] (int time)
+    {
+        if (const auto played = engine.takePlayedHit(); played.articulation >= 0)
+            grooveRecorder.hit (time, played.articulation, played.velocity);
+    };
+
     // Clicks on the UI play at the start of the block.
     AuditionRequest request;
 
@@ -216,6 +266,7 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             logHit (HitLogEntry::Source::key, request.note, request.velocity);
             engine.setTime (engineClock);
             engine.noteOn (*kit, request.note, request.velocity, engineParams);
+            recordPlayed (0);
         }
         else if (acceptNotes && juce::isPositiveAndBelow (request.piece, (int) kit->pieces.size()))
         {
@@ -225,30 +276,11 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             const auto& piece = kit->pieces[(size_t) request.piece];
             const auto articulation = juce::jlimit (0, piece.numArticulations - 1, request.articulation);
             engine.trigger (*kit, piece.firstArticulation + articulation, request.velocity, engineParams);
+            grooveRecorder.hit (0, piece.firstArticulation + articulation, request.velocity);
         }
     }
 
-    // The groove preview's hits in this block. getPosition() fills in a
-    // struct on the stack; nothing here allocates.
-    GroovePlayer::Transport transport;
-
-    if (auto* host = getPlayHead())
-    {
-        if (const auto info = host->getPosition())
-        {
-            if (const auto bpm = info->getBpm())
-            {
-                transport.hostBpm = engineParams.hostBpm = *bpm;
-                hostBpm.store (*bpm, std::memory_order_relaxed);
-            }
-
-            if (const auto ppq = info->getPpqPosition())
-                transport.hostPpq = *ppq;
-
-            transport.hostPlaying = info->getIsPlaying();
-        }
-    }
-
+    // The groove preview's hits in this block.
     const auto numGrooveHits = groovePlayer.process (acceptNotes ? kit->serial : 0, transport, numSamples,
                                                      currentSampleRate, grooveHits);
 
@@ -308,10 +340,13 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             engine.polyAftertouch (*kit, message.getNoteNumber(), message.getAfterTouchValue(), message.getChannel());
         else if (message.isController())
             engine.controlChange (*kit, message.getChannel(), message.getControllerNumber(), message.getControllerValue(), engineParams);
+
+        recordPlayed (eventTime);
     }
 
     playGrooveHitsBefore (numSamples + 1);
     render (kit, position, numSamples, mainOut, auxOuts);
+    grooveRecorder.endBlock (mainOut[0], mainOut[1]);   // the click
     engineClock += numSamples;
 
     if (hitLogOn)
@@ -788,6 +823,7 @@ void LithiumDrumsProcessor::timerCallback()
     if (unsent)
         sendNoteTable();
 
+    updateRecording();
     groovePlayer.collectGarbage();
 
     if (unsentGroovePattern != nullptr)
@@ -836,10 +872,105 @@ void LithiumDrumsProcessor::sendGroovePattern (bool restart)
     groovePlayer.send (unsentGroovePattern);
 }
 
-juce::MidiFile LithiumDrumsProcessor::grooveToMidi (const grooves::Clip& clip, const juce::String& noteMapId) const
+juce::MidiFile LithiumDrumsProcessor::grooveToMidi (const grooves::Clip& clip, const juce::String& noteMapId, bool isTake) const
 {
     const auto info = getKitInfo();
-    return grooves::toMidiFile (clip, MidiMap::factoryMap (noteMapId), info.get(), getNoteTable());
+    return grooves::toMidiFile (clip, MidiMap::factoryMap (noteMapId), info.get(), getNoteTable(), isTake);
+}
+
+//==============================================================================
+bool LithiumDrumsProcessor::startRecording (double bpm, int countInBars)
+{
+    const auto info = getKitInfo();
+
+    if (isRecording() || info == nullptr)
+        return false;
+
+    GrooveRecorder::Settings recording;
+    recording.takeId = ++recordingId;
+    recording.bpm = bpm;
+    recording.countInBars = countInBars;
+    recording.followHost = groovePlayer.tempoMode.load() == GrooveTempo::host;
+    recording.kitSerial = info->serial;
+
+    if (! grooveRecorder.start (recording))
+        return false;
+
+    stopGroove();
+
+    // Every articulation has a note here: the map's own, or a spare.
+    const auto numArticulations = info->pieces.empty() ? 0 : info->pieces.back().firstArticulation + (int) info->pieces.back().articulations.size();
+    recordingNotes = grooves::notesForArticulations (resolveMidiMap (MidiMap::lithiumStandard(), *info), numArticulations);
+    recordedHits.clear();
+    recordingStoppedAt = 0.0;
+    recordingKit = info;
+    return true;
+}
+
+void LithiumDrumsProcessor::stopRecording()
+{
+    if (isRecording() && recordingStoppedAt <= 0.0)
+    {
+        grooveRecorder.stop();
+        recordingStoppedAt = juce::Time::getMillisecondCounterHiRes();
+    }
+}
+
+void LithiumDrumsProcessor::updateRecording()
+{
+    if (! isRecording())
+        return;
+
+    auto finished = false;
+
+    for (GrooveRecorder::Hit h; ! finished && grooveRecorder.pop (h);)
+    {
+        if (h.takeId != recordingId)
+            continue;   // left over from a take that was given up on
+
+        finished = h.finished;
+
+        if (finished || ! juce::isPositiveAndBelow ((int) h.articulation, (int) recordingNotes.size()))
+            continue;
+
+        if (const auto note = recordingNotes[(size_t) h.articulation]; note >= 0)
+        {
+            const auto [p, local] = pieceAndArticulation (*recordingKit, h.articulation);
+            recordedHits.push_back ({ h.beat, note, h.velocity,
+                                      p >= 0 ? recordingKit->pieces[(size_t) p].articulations[(size_t) local].traits.openness : -1.0f });
+        }
+    }
+
+    // The audio may have stopped before it could answer (the device was closed).
+    if (! finished && recordingStoppedAt > 0.0)
+        finished = juce::Time::getMillisecondCounterHiRes() - recordingStoppedAt > 1000.0;
+
+    if (finished)
+        finishTake();
+}
+
+void LithiumDrumsProcessor::finishTake()
+{
+    const auto& recorded = grooveRecorder.getFeedback();
+    recordingKit = nullptr;
+    ++lastTake.serial;
+    lastTake.id = lastTake.error = {};
+
+    if (recordedHits.empty())
+    {
+        lastTake.error = "Nothing was played, so there's no take to keep.";
+        return;
+    }
+
+    grooves::RecordedTake take;
+    take.hits = std::move (recordedHits);
+    take.bpm = recorded.bpm.load();
+    take.numerator = recorded.numerator.load();
+    take.denominator = recorded.denominator.load();
+    recordedHits.clear();
+
+    if (const auto r = grooves::addTake (Settings::getGroovesFolder(), take, lastTake.id); r.failed())
+        lastTake.error = "The take couldn't be saved. " + r.getErrorMessage();
 }
 
 //==============================================================================
@@ -1234,6 +1365,22 @@ juce::Result LithiumDrumsProcessor::savePreset (const juce::File& file)
     contents.kitName = info->credits.name;
     contents.swaps = getPieceSwaps();
     contents.parameters = parameters.copyState();
+
+    // Saving over a preset keeps its tags and description; a new one saved
+    // from another starts with that one's tags (and a factory one's style).
+    if (file.existsAsFile())
+    {
+        const auto details = presets::readDetails (file);
+        contents.tags = details.tags;
+        contents.description = details.description;
+    }
+    else if (presetFile.existsAsFile())
+    {
+        contents.tags = presets::readDetails (presetFile).tags;
+
+        if (const auto style = presetFile.getParentDirectory(); presets::isFactory (presetFile) && style != Settings::getFactoryPresetsFolder())
+            contents.tags.insert (0, style.getFileName());
+    }
 
     if (const auto r = presets::write (file, contents); r.failed())
         return r;

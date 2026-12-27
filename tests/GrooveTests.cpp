@@ -1,10 +1,12 @@
 #include "AllocationCounter.h"
 #include "PluginProcessor.h"
 #include "engine/GroovePlayer.h"
+#include "engine/GrooveRecorder.h"
 #include "engine/KitLoader.h"
 #include "engine/MidiMapping.h"
 #include "grooves/GrooveImporter.h"
 #include "grooves/GrooveMidi.h"
+#include "grooves/GrooveTakes.h"
 
 #include <map>
 
@@ -643,6 +645,382 @@ public:
     }
 };
 
+//==============================================================================
+class GrooveRecorderTests final : public juce::UnitTest
+{
+public:
+    GrooveRecorderTests() : juce::UnitTest ("Recording grooves", "Lithium") {}
+
+    void runTest() override
+    {
+        testClock();
+        testTakes();
+        testProcessor();
+    }
+
+private:
+    static constexpr int blockSize = 480;      // 0.02 beats at 120 BPM and 48 kHz
+    static constexpr double rate = 48000.0;
+
+    /** Runs a recorder and keeps what comes out of it. */
+    struct Rig
+    {
+        Rig()    { recorder.prepare (rate); }
+
+        void run (int blocks, const GrooveRecorder::Transport& host = {}, int hitAt = -1, std::uint64_t kit = 1)
+        {
+            for (int b = 0; b < blocks; ++b)
+            {
+                std::array<float, (size_t) blockSize> left {}, right {};
+                recorder.beginBlock (kit, host, blockSize);
+
+                if (hitAt >= 0 && b == 0)
+                    recorder.hit (hitAt, 3, 100);
+
+                recorder.endBlock (left.data(), right.data());
+                out.insert (out.end(), left.begin(), left.end());
+            }
+
+            for (GrooveRecorder::Hit h; recorder.pop (h);)
+                hits.push_back (h);
+        }
+
+        /** Where clicks start: sound after at least 50 ms without any. */
+        std::vector<int> clicks() const
+        {
+            std::vector<int> starts;
+            auto lastSound = -100000;
+
+            for (int i = 0; i < (int) out.size(); ++i)
+            {
+                if (std::abs (out[(size_t) i]) > 0.001f)
+                {
+                    if (i - lastSound > 2400)
+                        starts.push_back (i);
+
+                    lastSound = i;
+                }
+            }
+
+            return starts;
+        }
+
+        GrooveRecorder recorder;
+        std::vector<GrooveRecorder::Hit> hits;
+        std::vector<float> out;
+    };
+
+    void testClock()
+    {
+        beginTest ("The count-in clicks, and hits land where they're played");
+        {
+            Rig rig;
+            expect (rig.recorder.start ({ 7, 120.0, 1, true, 1 }));
+            rig.run (50, {}, 100);       // tapped with the count-in: not part of the take
+            rig.run (145);               // to 0.1 beats before the downbeat (2 s = 200 blocks)
+            rig.run (5, {}, 0);          // a pushed downbeat
+            rig.run (50, {}, 240);       // half a block in
+            expectEquals ((int) rig.hits.size(), 2);
+
+            if (rig.hits.size() == 2)
+            {
+                expectEquals (rig.hits[0].takeId, 7);
+                expectEquals (rig.hits[0].beat, 0.0);
+                expectWithinAbsoluteError (rig.hits[1].beat, 0.01, 1.0e-6);
+                expectEquals ((int) rig.hits[1].articulation, 3);
+            }
+
+            rig.run (150);
+            const auto clicks = rig.clicks();
+            expectEquals ((int) clicks.size(), 8);
+
+            for (size_t i = 0; i < clicks.size(); ++i)
+                expectWithinAbsoluteError (clicks[i], (int) i * 24000, 3);
+
+            // Without the click, only the count-in is heard.
+            Rig quiet;
+            quiet.recorder.click = false;
+            quiet.recorder.start ({ 1, 120.0, 1, true, 1 });
+            quiet.run (400);
+            expectEquals ((int) quiet.clicks().size(), 4);
+        }
+
+        beginTest ("From the first hit, that hit is beat 0");
+        {
+            Rig rig;
+            rig.recorder.start ({ 1, 120.0, 0, true, 1 });
+            rig.run (30);
+            expect (rig.recorder.getFeedback().state.load() == GrooveRecorder::State::waiting);
+            rig.run (50, {}, 300);
+            rig.run (1, {}, 300);        // 50 blocks later: a beat
+            expectEquals ((int) rig.hits.size(), 2);
+
+            if (rig.hits.size() == 2)
+            {
+                expectEquals (rig.hits[0].beat, 0.0);
+                expectWithinAbsoluteError (rig.hits[1].beat, 1.0, 1.0e-6);
+            }
+        }
+
+        beginTest ("With the host playing, a take starts at its next bar line, in its meter and tempo");
+        {
+            GrooveRecorder::Transport host;
+            host.bpm = 60.0;             // 0.01 beats a block
+            host.ppq = 7.0;              // a beat into the 3/4 bar that began at 6
+            host.barStart = 6.0;
+            host.numerator = 3;
+            host.denominator = 4;
+            host.playing = true;
+
+            Rig rig;
+            rig.recorder.start ({ 1, 120.0, 1, true, 1 });
+            rig.run (200, host);         // two beats
+            expect (rig.recorder.getFeedback().state.load() == GrooveRecorder::State::recording);
+            rig.run (1, host, 0);
+            expectEquals ((int) rig.hits.size(), 1);
+            expectWithinAbsoluteError (rig.hits.front().beat, 0.0, 1.0e-6);
+            expectEquals (rig.recorder.getFeedback().numerator.load(), 3);
+            expectEquals (rig.recorder.getFeedback().bpm.load(), 60.0);
+
+            // The host stopping ends the take.
+            host.playing = false;
+            rig.run (1, host);
+            expect (rig.hits.back().finished);
+        }
+
+        beginTest ("Stopping, or another kit, ends the take after its last hit");
+        {
+            for (const auto byKit : { false, true })
+            {
+                Rig rig;
+                rig.recorder.start ({ 1, 120.0, 0, true, 1 });
+                rig.run (1, {}, 0);
+
+                if (! byKit)
+                    rig.recorder.stop();
+
+                rig.run (1, {}, 0, byKit ? 2 : 1);
+                expectEquals ((int) rig.hits.size(), 2);
+                expect (! rig.hits.front().finished && rig.hits.back().finished);
+                expect (rig.recorder.getFeedback().state.load() == GrooveRecorder::State::idle);
+            }
+        }
+    }
+
+    void testTakes()
+    {
+        const auto root = juce::File::createTempFile ("lithium-takes");
+        const juce::ScopeGuard cleanUp { [root] { root.deleteRecursively(); } };
+
+        beginTest ("Takes are saved as a groove pack, and can be renamed and deleted");
+        {
+            grooves::RecordedTake take;
+            take.bpm = 97.5;
+            take.numerator = 3;
+            take.hits = { { 0.0, 36, 100, -1.0f }, { 1.0 / 3.0, 42, 64, 0.0f }, { 2.5, 46, 90, 0.75f }, { 4.0, 38, 127, -1.0f } };
+
+            juce::String first, second;
+            expect (grooves::addTake (root, take, first).wasOk());
+            expect (grooves::addTake (root, take, second).wasOk());
+
+            auto library = grooves::scan (root);
+            expectEquals ((int) library.packs.size(), 1);
+            expectEquals (library.numGrooves(), 2);
+
+            const auto& pack = library.packs.front();
+            const auto& groove = pack.grooves.front();
+            expectEquals (pack.id, juce::String (grooves::takesPackId));
+            expectEquals (groove.name, juce::String ("Take 1"));
+            expectEquals (groove.styleName, juce::String ("My Takes"));
+            expectEquals (groove.bpm, 97.5);
+            expectEquals (groove.meter(), juce::String ("3/4"));
+            expectEquals (groove.bars, 2);
+
+            std::vector<grooves::Hit> hits;
+            expect (grooves::readHits (groove.file, pack.pedalController, pack.pedalClosedAt, hits).wasOk());
+            expectEquals ((int) hits.size(), (int) take.hits.size());
+
+            for (size_t i = 0; i < std::min (hits.size(), take.hits.size()); ++i)
+            {
+                expectWithinAbsoluteError (hits[i].beat, take.hits[i].beat, 0.001);
+                expectEquals (hits[i].note, take.hits[i].note);
+                expectEquals (hits[i].velocity, take.hits[i].velocity);
+
+                if (take.hits[i].openness >= 0.0f)
+                    expectWithinAbsoluteError (hits[i].openness, take.hits[i].openness, 0.01f);
+            }
+
+            expect (grooves::renameTake (root, first, "Verse idea").wasOk());
+            expect (grooves::renameTake (root, "no-such-take", "x").failed());
+            expect (grooves::deleteTake (root, second).wasOk());
+
+            library = grooves::scan (root);
+            expectEquals (library.numGrooves(), 1);
+            expectEquals (library.packs.front().grooves.front().name, juce::String ("Verse idea"));
+
+            // A list that can't be read is set aside, not written over.
+            const auto manifest = grooves::takesFolder (root).getChildFile ("grooves.json");
+            manifest.replaceWithText ("{ not json");
+            expect (grooves::addTake (root, take, first).wasOk());
+            expect (manifest.getSiblingFile ("grooves.json.damaged").existsAsFile());
+            expect (first != "take-1", "its file isn't written over either");
+
+            // An import can't replace them.
+            const auto source = root.getSiblingFile (root.getFileName() + "-import");
+            const juce::ScopeGuard removeSource { [source] { source.deleteRecursively(); } };
+            source.createDirectory();
+            grooves::MidiFolderOptions options;
+            options.source = source;
+            options.groovesFolder = root;
+            options.name = "Recorded Takes";
+            options.overwrite = true;
+            grooves::ImportedPack imported;
+            expect (grooves::importMidiFolder (options, imported).failed());
+            expect (manifest.existsAsFile());
+        }
+
+        beginTest ("An exported take comes out at the velocities it was played at, through the user's curves");
+        {
+            NoteTable table;
+            table.targets[38].articulation = 0;
+
+            for (size_t v = 0; v < 128; ++v)
+                table.velocityCurves[0][v] = (std::uint8_t) std::max<size_t> (1, v / 2);   // plays everything at half
+
+            KitInfo kit;
+            KitPieceInfo snare;
+            snare.role = PieceRole::snare;
+            snare.articulations.emplace_back();
+            snare.articulations.back().id = "center";
+            kit.pieces.push_back (snare);
+
+            grooves::Clip clip;
+            clip.lengthBeats = 4.0;
+            clip.hits = { { 0.0, 38, 40 } };
+
+            for (const auto undo : { false, true })
+            {
+                const auto file = grooves::toMidiFile (clip, MidiMap::lithiumStandard(), &kit, table, undo);
+
+                for (const auto* e : *file.getTrack (0))
+                    if (e->message.isNoteOn())
+                        expectWithinAbsoluteError ((int) e->message.getVelocity(), undo ? 80 : 40, 1);
+            }
+        }
+    }
+
+    void testProcessor()
+    {
+        beginTest ("The processor records what's played, without allocating, and the take plays the same sounds back");
+
+        const auto root = juce::File::createTempFile ("lithium-recording");
+        const auto before = juce::SystemStats::getEnvironmentVariable ("LITHIUM_GROOVES_FOLDER", {});
+        test::setEnvironment ("LITHIUM_GROOVES_FOLDER", root.getFullPathName());
+        const juce::ScopeGuard cleanUp { [root, before]
+        {
+            test::setEnvironment ("LITHIUM_GROOVES_FOLDER", before);
+            root.deleteRecursively();
+        } };
+
+        LithiumDrumsProcessor processor;
+
+        for (int i = 0; i < 200 && processor.getKitInfo() == nullptr; ++i)
+        {
+            processor.applyPendingKitLoad();
+            juce::Thread::sleep (20);
+        }
+
+        const auto info = processor.getKitInfo();
+        expect (info != nullptr, "the test kit loads");
+
+        if (info == nullptr)
+            return;
+
+        processor.setMidiMap (MidiMap::generalMidi(), false);
+        processor.updateRecording();
+        processor.prepareToPlay (rate, blockSize);
+        juce::AudioBuffer<float> buffer (processor.getTotalNumOutputChannels(), blockSize);
+        int allocations = 0;
+
+        auto run = [&] (int blocks, int note = -1)
+        {
+            for (int b = 0; b < blocks; ++b)
+            {
+                juce::MidiBuffer midi;
+
+                if (b == 0 && note >= 0)
+                    midi.addEvent (juce::MidiMessage::noteOn (10, note, (juce::uint8) 100), 0);
+
+                test::ScopedAllocationCounter counter;
+                processor.processBlock (buffer, midi);
+                allocations += counter.count();
+            }
+        };
+
+        run (10);
+        allocations = 0;
+        expect (processor.startRecording (120.0, 0));
+        expect (! processor.startRecording (120.0, 0), "one take at a time");
+        run (10);
+        run (50, 36);
+        run (50, 38);
+        run (50, 36);
+        processor.stopRecording();
+        run (2);
+        processor.updateRecording();
+
+        expectEquals (allocations, 0);
+        expect (! processor.isRecording());
+        const auto& last = processor.getLastTake();
+        expectEquals (last.error, juce::String());
+
+        const auto library = grooves::scan (root);
+        expectEquals (library.numGrooves(), 1);
+
+        if (library.numGrooves() == 1)
+        {
+            const auto& pack = library.packs.front();
+            std::vector<grooves::Hit> hits;
+            grooves::readHits (pack.grooves.front().file, pack.pedalController, pack.pedalClosedAt, hits);
+            const auto clip = grooves::makeClip (pack.grooves.front(), hits, 0, 1, "Take");
+            const auto played = grooves::resolve (clip, MidiMap::factoryMap (pack.noteMap), *info);
+            const auto table = resolveMidiMap (MidiMap::generalMidi(), *info);
+            expectEquals ((int) played.size(), 3);
+
+            for (size_t i = 0; i < played.size(); ++i)
+            {
+                expectWithinAbsoluteError (played[i].beat, (double) i, 0.002);
+                expectEquals (played[i].articulation, (int) table.targets[i == 1 ? 38 : 36].articulation);
+                expectEquals (played[i].velocity, 100);
+            }
+        }
+
+        // Every sound the kit has comes back as itself.
+        const auto standard = resolveMidiMap (MidiMap::lithiumStandard(), *info);
+        const auto numArticulations = info->pieces.back().firstArticulation + (int) info->pieces.back().articulations.size();
+        const auto notes = grooves::notesForArticulations (standard, numArticulations);
+
+        for (int a = 0; a < numArticulations; ++a)
+        {
+            const auto [p, local] = pieceAndArticulation (*info, a);
+            grooves::Clip clip;
+            clip.hits = { { 0.0, notes[(size_t) a], 100, info->pieces[(size_t) p].articulations[(size_t) local].traits.openness } };
+            const auto back = grooves::resolve (clip, MidiMap::lithiumStandard(), *info);
+            expect (back.size() == 1 && back.front().articulation == a, info->pieces[(size_t) p].name + " " + juce::String (local));
+        }
+
+        // Nothing played: nothing saved, and it says so.
+        processor.startRecording (120.0, 1);
+        run (20);
+        processor.stopRecording();
+        run (2);
+        processor.updateRecording();
+        expect (processor.getLastTake().error.isNotEmpty());
+        expectEquals (grooves::scan (root).numGrooves(), 1);
+    }
+};
+
+static GrooveRecorderTests grooveRecorderTests;
 static GroovePlayerTests groovePlayerTests;
 static GrooveLibraryTests grooveLibraryTests;
 static GrooveProcessorTests grooveProcessorTests;

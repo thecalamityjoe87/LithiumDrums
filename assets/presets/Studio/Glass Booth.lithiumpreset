@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="muldjordkit" kitPath="" kitName="MuldjordKit"
-               description="Clean modern studio: every drum clear and even, a small treated room, a touch of plate on the snare.">
+               description="Clean modern studio: every drum clear and even, a small treated room, a touch of plate on the snare." tags="Clean, Natural">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

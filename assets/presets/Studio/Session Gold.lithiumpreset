@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="drskit-full" kitPath="" kitName="DRSKit Full"
-               description="A polished, record-ready kit: a round kick, a snare with snap and body in a plate, controlled rooms and a gentle glue.">
+               description="A polished, record-ready kit: a round kick, a snare with snap and body in a plate, controlled rooms and a gentle glue." tags="Clean, Punchy">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

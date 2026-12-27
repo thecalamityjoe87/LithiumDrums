@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-amber-rods" kitPath="" kitName="Amber Rods"
-               description="Rods for a quiet song: soft and warm, in a natural room, with the dynamics left alone.">
+               description="Rods for a quiet song: soft and warm, in a natural room, with the dynamics left alone." tags="Soft, Warm, Natural">
   <swaps/>
   <LithiumDrums roomIrId="seminar-room" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

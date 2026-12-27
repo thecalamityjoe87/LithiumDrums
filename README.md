@@ -46,13 +46,13 @@ Every drum gets its own channel, plus the overhead and room mics, three effect r
 
 ![The FX page: Room, Plate and Delay returns on top, the master bus chain below, and the master EQ in detail](docs/images/fx.png)
 
-Three effect returns every channel can send to: Room, a convolution reverb with five spaces (a studio, a measured seminar room, a tiled room, a hall and a plate); Plate, an algorithmic reverb; and a Delay that syncs to your project's tempo. The master bus has an EQ, glue and crush compressors, tape saturation, a transient shaper and a limiter.
+Three effect returns every channel can send to: Room, a convolution reverb with 13 spaces (rooms from a booth to a cathedral, two plates, a gated and a reverse reverb, and a spring); Plate, an algorithmic reverb; and a Delay that syncs to your project's tempo. Each return can duck out of the way while the drums play. The master bus has an EQ, glue and crush compressors, saturation, a transient shaper, Heat & Air for the lows and highs, and a limiter. The glue has four styles and the saturation five, and the saturation can be focused on one range.
 
 ### Play grooves
 
 ![The Grooves page: style chips, a list of grooves, phrase and fill tiles with their hits drawn in, and the full MIDI of the selected bars](docs/images/grooves.png)
 
-The Grooves page has 1,150 recorded performances by real drummers in styles from rock and funk to Latin, jazz and Afro-Cuban, cut into phrases and fills. Click a tile to hear it on the loaded kit, in time with your project, then drag it onto a track to get its MIDI.
+The Grooves page has 1,150 recorded performances by real drummers in styles from rock and funk to Latin, jazz and Afro-Cuban, cut into phrases and fills. Click a tile to hear it on the loaded kit, in time with your project, then drag it onto a track to get its MIDI. Or press Rec and play your own.
 
 ### Play it from an e-kit or a keyboard
 
@@ -113,9 +113,11 @@ The kits' authors ask to be credited when you publish music made with them; the 
 
 The box in the middle of the header is the preset menu: your presets, the factory presets, and under "Start from a kit" every installed kit. The arrows either side step through them, and an asterisk shows when the sound has changed since it was saved. The two buttons to its left undo and redo changes to the sound: controls, kits, presets and swapped pieces, up to 100 steps (also Ctrl+Z and Ctrl+Shift+Z, or Cmd on a Mac, when the plugin has the keyboard; in a DAW the host often keeps those keys). Save your own with Save as...; presets go in a `Presets` folder next to the kits folder, one `.lithiumpreset` file each. In a DAW, the factory presets are also in the host's own preset (program) list, as "Rock: Arena Thunder" and so on, after "Custom", which stands for any other sound.
 
+In the preset menu, the left column picks what's listed: everything, your own presets, your favorites, a style, or a collection you've made ("Live set", "My album"). The tags under the search field narrow the list down by sound, such as Dry, Punchy or Warm. The up and down arrow keys load presets one after another with the menu still open, so you can compare them while a groove plays, and the die loads one at random from the ones listed. A star marks a favorite; right-click a preset to put it in a collection, or a collection to pin, rename or delete it. Tags... describes your own presets.
+
 Every kit plays from the same MIDI map, Lithium Standard: General MIDI plus a fixed note for every other kind of hit. Cymbals are choked by notes 85-92, also the same on every kit. The MIDI panel (MIDI mapping, in the menu at the top right of the header; the menu button flashes as notes arrive) also offers each library's own map, General MIDI and the e-kit maps. Learn remaps any articulation; Save as keeps the map for other projects, and Set as default starts every new instance with it. E-kit settings belong to the MIDI map, not to presets, so loading a preset never changes your hardware setup.
 
-On the Grooves page, pick a style and a groove, then click any phrase or fill tile to hear it. With the tempo on Host it follows your project's tempo and stays in step while the project plays. Drag a tile (or the Drag MIDI handle) onto a track to get its MIDI, written in the notes of whichever MIDI map you use. Import, next to Rescan, adds a folder of your own MIDI grooves (or a pack from elsewhere) to the page, styled by its folders ([docs/grooves.md](docs/grooves.md)).
+On the Grooves page, pick a style and a groove, then click any phrase or fill tile to hear it. The die beside the search field plays a random one from the grooves listed. With the tempo on Host it follows your project's tempo and stays in step while the project plays. Drag a tile (or the Drag MIDI handle) onto a track to get its MIDI, written in the notes of whichever MIDI map you use. Rec records your own playing, with a count-in and a click, and keeps each take under My Takes with the other grooves. Import, next to Rescan, adds a folder of your own MIDI grooves (or a pack from elsewhere) to the page, styled by its folders ([docs/grooves.md](docs/grooves.md)).
 
 For mixing in a DAW, enable the plugin's sixteen stereo aux outs in the host, then pick an output for each channel in the Mixer; several can share one, such as all the toms on Aux 4. The plugin adds no latency unless you switch on the limiter's lookahead on the FX page, which adds 2 ms and tells the host.
 

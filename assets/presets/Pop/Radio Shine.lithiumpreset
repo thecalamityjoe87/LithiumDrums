@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="sm-drums" kitPath="" kitName="SM Drums"
-               description="Pop-rock ready for the radio: a scooped, punchy kick, a bright snare in a short plate and a polished, glued bus.">
+               description="Pop-rock ready for the radio: a scooped, punchy kick, a bright snare in a short plate and a polished, glued bus." tags="Punchy, Bright, Clean">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

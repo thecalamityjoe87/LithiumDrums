@@ -58,7 +58,7 @@ struct MixerFeedback
     of the aux outs. Each channel also sends to the three returns (Room,
     Plate and Delay), before or after its fader; each return's output goes
     to the master bus or an aux out too. The master bus then runs the master
-    chain (EQ, glue, crush, tape, transient shaper, limiter) into the main out.
+    chain (EQ, glue, crush, tape, transient shaper, heat and air, limiter) into the main out.
 
     process() runs on the audio thread and never allocates; the channels'
     processing works in place on the buses. */
@@ -113,7 +113,8 @@ private:
 
     struct Return
     {
-        juce::SmoothedValue<float> gainLeft, gainRight, mix;
+        juce::SmoothedValue<float> gainLeft, gainRight, mix, duck;
+        float dryLevel = 0.0f, wetLevel = 0.0f, dip = 0.0f;   // ducking: the followers, and how far it has dipped (0..1)
         bool resting = true;   // silent and settled: its effect isn't running
     };
 
@@ -139,6 +140,7 @@ private:
     std::array<Strip, maxPieces> pieceStrips;
     std::array<Strip, maxMics> micStrips;
     std::array<Return, numReturns> returns;
+    float duckHit = 0.0f, duckFall = 0.0f, duckDown = 0.0f, duckUp = 0.0f;   // ducking's follower and gain speeds
     juce::SmoothedValue<float> masterGain;
     juce::AudioBuffer<float> micBus, pieceBus, masterBus, wet;
     juce::AudioBuffer<float> emulationFeed;   // one mono channel per piece (see VoiceBuses::emulation)

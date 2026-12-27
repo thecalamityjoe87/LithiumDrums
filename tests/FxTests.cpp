@@ -301,6 +301,54 @@ public:
             expect (energy (rig.run (0.5)) < 1.0e-7f, "the FX bypass silences the returns");
         }
 
+        beginTest ("Ducking dips a return while it's fed, by as much at any send level");
+        {
+            // A third of a second of noise into the Plate, then silence:
+            // how loud the return is during it and after it, in dB.
+            const MixerRig rig;
+            const auto levels = [&kit = *rig.kit] (float duck, float send)
+            {
+                Mixer mixer;
+                constexpr int size = 256;
+                mixer.prepare (rate, size);
+                EngineParams params;
+                params.resetForKit (kit);
+                params.pieces[0].faderGain = 0.0f;
+                params.pieces[0].channel.sendsPreFader = true;
+                params.pieces[0].channel.reverbSend = send;
+                params.reverb.duck = duck;
+
+                juce::Random random (3);
+                juce::AudioBuffer<float> out (2, size);
+                std::array<double, 2> energy {};
+
+                for (int start = 0; start < (int) rate; start += size)
+                {
+                    mixer.clearBuses (size);
+                    out.clear();
+                    const auto time = start / rate;
+
+                    if (time < 0.33)
+                        for (int ch = 0; ch < 2; ++ch)
+                            for (int i = 0; i < size; ++i)
+                                mixer.getPieceBus().setSample (ch, i, random.nextFloat() - 0.5f);
+
+                    mixer.process (kit, size, params, { out.getWritePointer (0), out.getWritePointer (1) }, {});
+
+                    if ((time > 0.1 && time < 0.32) || (time > 0.75 && time < 0.95))
+                        energy[time < 0.5 ? 0 : 1] += juce::square (out.getRMSLevel (0, 0, size));
+                }
+
+                return std::array { 10.0 * std::log10 (energy[0]), 10.0 * std::log10 (energy[1]) };
+            };
+
+            const auto plain = levels (0.0f, 1.0f), ducked = levels (1.0f, 1.0f);
+            const auto quietPlain = levels (0.0f, 0.05f), quietDucked = levels (1.0f, 0.05f);
+            expect (plain[0] - ducked[0] > 6.0, "it dips while the sound feeding it plays: " + juce::String (plain[0] - ducked[0], 1) + " dB");
+            expectWithinAbsoluteError (ducked[1], plain[1], 1.0, "and comes back in the gap");
+            expectWithinAbsoluteError (quietPlain[0] - quietDucked[0], plain[0] - ducked[0], 0.2, "whatever the send level");
+        }
+
         beginTest ("The delay echoes at the synced time, and in free time");
         {
             MixerRig rig;
@@ -412,7 +460,7 @@ public:
                 const auto status = loader.getStatus();
                 expect (status.error.isEmpty(), status.error);
                 expectEquals (status.name, irs::builtIn()[i].name);
-                expect (status.seconds > 0.5f && status.rt60 > 0.1f, irs::builtIn()[i].name);
+                expect (status.seconds > 0.2f && status.rt60 > 0.02f, irs::builtIn()[i].name);   // the reverse one stops dead
                 expect (irs::builtIn()[i].licenseName.isNotEmpty(), "every IR has its licence");
             }
 
@@ -633,6 +681,43 @@ public:
                     expectEquals (audio.getSample (ch, i), original.getSample (ch, i));
         }
 
+        beginTest ("Heat lifts the lows, Air the highs, and neither the middle");
+        {
+            // The change in level of a sine at this frequency and peak, in dB, and the DC it leaves.
+            const auto change = [] (float heat, float air, double hz, float level)
+            {
+                HeatAir stage;
+                stage.prepare (rate);
+                juce::AudioBuffer<float> audio (2, 512);
+                double in = 0.0, out = 0.0, sum = 0.0;
+
+                for (int pass = 0; pass < 100; ++pass)
+                {
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < 512; ++i)
+                            audio.setSample (ch, i, level * (float) std::sin (2.0 * juce::MathConstants<double>::pi * hz * (pass * 512 + i) / rate));
+
+                    const auto measured = pass >= 50;
+                    in += measured ? juce::square (audio.getRMSLevel (0, 0, 512)) : 0.0f;
+                    stage.process (audio.getArrayOfWritePointers(), 512, { true, heat, air });
+                    out += measured ? juce::square (audio.getRMSLevel (0, 0, 512)) : 0.0f;
+
+                    for (int i = 0; measured && i < 512; ++i)
+                        sum += audio.getSample (0, i);
+                }
+
+                return std::pair { 10.0 * std::log10 (out / in), sum / (50 * 512) };
+            };
+
+            expectWithinAbsoluteError (change (1.0f, 0.0f, 60.0, 0.01f).first, 4.6, 0.5);
+            expect (change (1.0f, 0.0f, 60.0, 0.8f).first < 3.0, "loud lows are rounded off rather than lifted as much");
+            expectWithinAbsoluteError (change (1.0f, 0.0f, 60.0, 0.8f).second, 0.0, 0.002);
+            expectWithinAbsoluteError (change (0.0f, 1.0f, 16000.0, 0.005f).first, 5.0, 1.0);
+            expect (change (0.0f, 1.0f, 16000.0, 0.5f).first < 2.5, "loud highs are lifted less");
+            expectWithinAbsoluteError (change (1.0f, 1.0f, 1000.0, 0.05f).first, 0.0, 0.5);
+            expectEquals (change (0.0f, 0.0f, 60.0, 0.5f).first, 0.0);
+        }
+
         beginTest ("The tape stage keeps quiet signals at their level");
         {
             TapeSaturator tape;
@@ -657,6 +742,105 @@ public:
             }
 
             expectWithinAbsoluteError (juce::Decibels::gainToDecibels (out / in), 0.0, 1.0);
+        }
+
+        beginTest ("Every tape style keeps quiet signals at their level, and only the focus band is saturated");
+        {
+            for (const auto style : { TapeStyle::tape, TapeStyle::console, TapeStyle::tube, TapeStyle::fourTrack, TapeStyle::digital })
+            {
+                expectWithinAbsoluteError (TapeSaturator::curve (style, 0.0f), 0.0f, 1.0e-4f);
+                expectWithinAbsoluteError (juce::Decibels::gainToDecibels (TapeSaturator::curve (style, 0.01f) / 0.01f), 0.0f, 1.0f);
+            }
+
+            // The level of one frequency after the stage, against before it.
+            const auto changeDb = [&] (double hz, TapeSettings s)
+            {
+                TapeSaturator tape;
+                tape.prepare (rate, 512);
+                juce::AudioBuffer<float> audio (2, 512);
+                double in = 0.0, out = 0.0;
+
+                for (int pass = 0; pass < 60; ++pass)
+                {
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < 512; ++i)
+                            audio.setSample (ch, i, 0.5f * (float) std::sin (2.0 * juce::MathConstants<double>::pi * hz * (pass * 512 + i) / rate));
+
+                    if (pass >= 30)
+                        in += audio.getRMSLevel (0, 0, 512);
+
+                    tape.process (audio.getArrayOfWritePointers(), 512, s);
+
+                    if (pass >= 30)
+                        out += audio.getRMSLevel (0, 0, 512);
+                }
+
+                return juce::Decibels::gainToDecibels (out / in);
+            };
+
+            // Driven hard, all of them flatten a loud tone. With the focus on
+            // the mids, a low and a high tone pass, and a mid one doesn't.
+            for (const auto style : { TapeStyle::tape, TapeStyle::console, TapeStyle::tube, TapeStyle::fourTrack, TapeStyle::digital })
+                expect (changeDb (1000.0, { true, 18.0f, 0.0f, 0.0f, style }) < -6.0);
+
+            const TapeSettings focused { true, 18.0f, 0.0f, 0.0f, TapeStyle::tape, 800.0f, 1500.0f };
+            expect (changeDb (1000.0, focused) < -3.0, juce::String (changeDb (1000.0, focused)));
+            expectWithinAbsoluteError (changeDb (40.0, focused), 0.0, 0.5);
+            expectWithinAbsoluteError (changeDb (15000.0, focused), 0.0, 0.5);
+        }
+
+        beginTest ("The glue styles: Punch ignores the lows, Gentle lets go slowly, Smack turns down more");
+        {
+            // How far the compressor turns a tone down, and how much of that
+            // is left a while after the tone stops.
+            const auto reduction = [&] (double hz, CompStyle style, double* later)
+            {
+                Compressor comp;
+                comp.prepare (rate);
+                CompSettings s;
+                s.enabled = true;
+                s.thresholdDb = -24.0f;
+                s.ratio = 4.0f;
+                s.attackMs = 10.0f;
+                s.releaseMs = 100.0f;
+                s.makeupDb = 0.0f;
+                s.mix = 1.0f;
+                s.style = style;
+                juce::AudioBuffer<float> audio (2, 480);
+                double before = 0.0, after = 0.0;
+
+                for (int pass = 0; pass < 250; ++pass)
+                {
+                    const auto level = pass < 200 ? 0.5 : 0.001;
+
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < 480; ++i)
+                            audio.setSample (ch, i, (float) (level * std::sin (2.0 * juce::MathConstants<double>::pi * hz * (pass * 480 + i) / rate)));
+
+                    const auto in = audio.getRMSLevel (0, 0, 480);
+                    comp.process (audio.getArrayOfWritePointers(), 2, 480, s);
+                    const auto change = juce::Decibels::gainToDecibels ((double) audio.getRMSLevel (0, 0, 480) / in);
+
+                    if (pass == 199)
+                        before = change;
+
+                    if (pass == 230)
+                        after = change;
+                }
+
+                if (later != nullptr)
+                    *later = after;
+
+                return -before;
+            };
+
+            double cleanLater = 0.0, gentleLater = 0.0;
+            const auto clean = reduction (1000.0, CompStyle::clean, &cleanLater);
+            reduction (1000.0, CompStyle::gentle, &gentleLater);
+            expect (clean > 6.0);
+            expect (reduction (1000.0, CompStyle::smack, nullptr) > clean + 1.0);
+            expect (reduction (50.0, CompStyle::punch, nullptr) < reduction (50.0, CompStyle::clean, nullptr) - 3.0);
+            expect (gentleLater < cleanLater - 1.0, "gentle is still holding on");
         }
 
         LithiumDrumsProcessor processor;
@@ -747,7 +931,7 @@ public:
             using namespace params;
             const auto master = ChannelId::master();
 
-            for (const auto& id : { master.param (eqOn), master.param (compOn), juce::String (crushOn), juce::String (tapeOn),
+            for (const auto& id : { master.param (eqOn), master.param (compOn), juce::String (crushOn), juce::String (tapeOn), juce::String (heatAirOn),
                                     master.param (transientOn), juce::String (limitOn), juce::String (limitLookahead) })
                 setParam (processor, id, 1.0f);
 

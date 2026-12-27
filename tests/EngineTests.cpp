@@ -822,6 +822,25 @@ public:
             expect (shortest < natural / 4, "decay 0 should be far shorter than natural");
         }
 
+        beginTest ("Open hi-hat hits can be left out of the envelope");
+        {
+            EngineRig rig;
+            const auto lengthOf = [&] (int note) { rig.note (note); return rig.renderUntilSilent(); };
+            const auto closed = lengthOf (42), open = lengthOf (46), crash = lengthOf (49);
+
+            rig.piece ("hihat").decay = 0.0f;
+            expect (lengthOf (46) < open / 4, "the envelope shortens open hits too, unless they're excluded");
+
+            rig.piece ("hihat").excludeOpen = true;
+            expectEquals (lengthOf (46), open);
+            expect (lengthOf (42) < closed, "closed hits are still shortened");
+
+            // Only hi-hats have open hits.
+            rig.piece ("crash").decay = 0.0f;
+            rig.piece ("crash").excludeOpen = true;
+            expect (lengthOf (49) < crash / 4);
+        }
+
         beginTest ("Piece mute, solo and mic sends");
         {
             EngineRig rig;

@@ -335,6 +335,7 @@ bool writeWav (const juce::File& file, const juce::AudioBuffer<float>& audio)
 struct Recipe
 {
     juce::String name, group, kit, description, makeup;
+    juce::StringArray tags;                          // what it sounds like, for the preset menu's filters
     juce::var pieces, mics, fx;
     double chainInputLufs = 0.0, outputLufs = 0.0;   // this preset's own targets, if not the file's
 };
@@ -514,7 +515,7 @@ juce::Result apply (LithiumDrumsProcessor& p, const KitInfo& kit, const Recipe& 
 
 //==============================================================================
 // The master chain's stages, switched off for the level matching's first pass.
-const juce::StringArray masterStages { "master_eq_on", "master_comp_on", params::crushOn, params::tapeOn, "master_trans_on", params::limitOn };
+const juce::StringArray masterStages { "master_eq_on", "master_comp_on", params::crushOn, params::tapeOn, "master_trans_on", params::heatAirOn, params::limitOn };
 
 float get (LithiumDrumsProcessor& p, const juce::String& id)
 {
@@ -577,7 +578,7 @@ std::vector<Recipe> readRecipes (const juce::File& file, double& kitLevel, doubl
     if (const auto* items = json["presets"].getArray())
         for (const auto& v : *items)
             result.push_back ({ v["name"].toString(), v["group"].toString(), v["kit"].toString(), v["description"].toString(),
-                                v["makeup"].toString(), v["pieces"], v["mics"], v["fx"],
+                                v["makeup"].toString(), presets::parseTags (v["tags"].toString()), v["pieces"], v["mics"], v["fx"],
                                 v.getProperty ("chainInputLufs", targetPre), v.getProperty ("outputLufs", target) });
 
     return result;
@@ -755,6 +756,7 @@ int main (int argc, char* argv[])
         contents.kitId = kit->id;
         contents.kitName = kit->credits.name;
         contents.description = recipe.description;
+        contents.tags = recipe.tags;
         contents.parameters = processor->getParameters().copyState();
 
         const auto file = outFolder.getChildFile (recipe.group).getChildFile (juce::File::createLegalFileName (recipe.name) + presets::fileExtension);

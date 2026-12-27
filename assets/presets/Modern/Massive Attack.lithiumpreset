@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="naked-drums" kitPath="" kitName="Naked Drums"
-               description="Huge and roomy: the room mics compressed hard, a hall around the kick, a long plate on the snare and the boxiness taken out of the rooms.">
+               description="Huge and roomy: the room mics compressed hard, a hall around the kick, a long plate on the snare and the boxiness taken out of the rooms." tags="Big, Roomy">
   <swaps/>
   <LithiumDrums roomIrId="hall" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

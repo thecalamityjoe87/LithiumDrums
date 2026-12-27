@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="tchimera" kitPath="" kitName="Tchimera Drum Kit"
-               description="A blues band in a small bar: warm and a little dark, the ride up front, the crashes pulled back and a natural room glued together gently.">
+               description="A blues band in a small bar: warm and a little dark, the ride up front, the crashes pulled back and a natural room glued together gently." tags="Warm, Dark, Natural">
   <swaps/>
   <LithiumDrums roomIrId="seminar-room" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

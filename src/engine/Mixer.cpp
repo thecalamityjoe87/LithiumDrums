@@ -63,8 +63,16 @@ void Mixer::prepare (double newSampleRate, int maxBlockSize)
         r.gainRight.reset (sampleRate, smoothingSeconds);
         r.mix.reset (sampleRate, smoothingSeconds);
         r.mix.setCurrentAndTargetValue (1.0f);
+        r.duck.reset (sampleRate, smoothingSeconds);
+        r.dryLevel = r.wetLevel = r.dip = 0.0f;
         r.resting = true;
     }
+
+    const auto speed = [this] (double seconds) { return (float) (1.0 - std::exp (-1.0 / (seconds * sampleRate))); };
+    duckHit = speed (0.0005);
+    duckFall = speed (0.08);
+    duckDown = speed (0.004);
+    duckUp = speed (0.12);
 
     room.prepare (sampleRate, maxBlockSize);
     plate.prepare (sampleRate);
@@ -159,6 +167,7 @@ float Mixer::processReturn (int index, const ReturnParams& params, bool bypassed
     r.gainLeft.setTargetValue (level * l);
     r.gainRight.setTargetValue (level * rgt);
     r.mix.setTargetValue (juce::jlimit (0.0f, 1.0f, params.mix));
+    r.duck.setTargetValue (juce::jlimit (0.0f, 1.0f, params.duck));
 
     // A return that's silent doesn't run its effect at all. Its tail would be
     // stale by the time it comes back, so the effect is cleared once.
@@ -167,6 +176,7 @@ float Mixer::processReturn (int index, const ReturnParams& params, bool bypassed
         if (! r.resting)
         {
             r.resting = true;
+            r.dryLevel = r.wetLevel = r.dip = 0.0f;
 
             switch (index)
             {
@@ -177,6 +187,7 @@ float Mixer::processReturn (int index, const ReturnParams& params, bool bypassed
         }
 
         r.mix.skip (numSamples);
+        r.duck.skip (numSamples);
         return 0.0f;
     }
 
@@ -196,6 +207,33 @@ float Mixer::processReturn (int index, const ReturnParams& params, bool bypassed
             delay.process (in[0], in[1], w[0], w[1], numSamples, settings);
             break;
         }
+    }
+
+    // Ducking: the effect dips while the sound feeding it is louder than the
+    // effect itself, and swells back as that dies away. Comparing the two,
+    // rather than using a threshold, makes it work the same at any send level.
+    if (r.duck.isSmoothing() || r.duck.getCurrentValue() > 0.0f)
+    {
+        constexpr float deepest = 0.063f;    // -24 dB, at 100%
+
+        for (int n = 0; n < numSamples; ++n)
+        {
+            const auto follow = [this] (float& follower, float x) { follower += (x > follower ? duckHit : duckFall) * (x - follower); };
+            follow (r.dryLevel, std::max (std::abs (in[0][n]), std::abs (in[1][n])));
+            follow (r.wetLevel, std::max (std::abs (w[0][n]), std::abs (w[1][n])));
+
+            const auto dry = r.dryLevel * r.dryLevel, wetSquared = r.wetLevel * r.wetLevel;
+            const auto target = dry / (dry + wetSquared + 1.0e-10f);
+            r.dip += (target > r.dip ? duckDown : duckUp) * (target - r.dip);
+
+            const auto gain = 1.0f - r.duck.getNextValue() * r.dip * (1.0f - deepest);
+            w[0][n] *= gain;
+            w[1][n] *= gain;
+        }
+    }
+    else
+    {
+        r.dryLevel = r.wetLevel = r.dip = 0.0f;
     }
 
     const auto out = route (params.output, auxOuts);
@@ -367,7 +405,7 @@ void Mixer::process (const Kit& kit, int numSamples, const EngineParams& params,
     {
         auto bypassed = params.master;
         bypassed.eq.enabled = bypassed.glue.enabled = bypassed.crush.enabled = false;
-        bypassed.tape.enabled = bypassed.transient.enabled = bypassed.limiter.enabled = false;
+        bypassed.tape.enabled = bypassed.transient.enabled = bypassed.heatAir.enabled = bypassed.limiter.enabled = false;
         chain.process (master.data(), numSamples, bypassed);
     }
     else

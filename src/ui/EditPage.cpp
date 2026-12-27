@@ -304,7 +304,9 @@ EditPage::EditPage (LithiumDrumsProcessor& p)
         "The shape of each hit over time, drawn in the graph.",
         "Attack fades the start of the hit in, softening the stick. Hold is how long the hit then plays untouched. "
         "Decay shortens the ring after that, like putting a gel or a towel on the drum; at Natural it rings out "
-        "as it was recorded." });
+        "as it was recorded.",
+        "On a hi-hat, Exclude open hits leaves hits that are half open or more as they were recorded, so you can "
+        "tighten the closed ones without cutting the open ones short." });
     zonesModule.setHelp ("Zones", {
         "Each drum was recorded at several strengths, from soft to hard. The map shows which recording plays "
         "at each velocity (how hard a hit is).",
@@ -322,6 +324,8 @@ EditPage::EditPage (LithiumDrumsProcessor& p)
 
     for (auto* k : { &attack, &hold, &decay })
         envelopeModule.addAndMakeVisible (k);
+
+    envelopeModule.addChildComponent (excludeOpen);
 
     // Zones
     zoneMap.setCompact (true);
@@ -502,6 +506,9 @@ void EditPage::showPiece (int p)
     attachKnob (attack, params::attack);
     attachKnob (hold, params::hold);
     attachKnob (decay, "decay");
+    excludeOpen.attach (state, params::pieceParamId (p, params::excludeOpen));
+    excludeOpen.setVisible (info->role == PieceRole::hihat);
+    resized();   // the envelope's knobs make room for it
     mute.attach (state, params::pieceParamId (p, "mute"));
     solo.attach (state, params::pieceParamId (p, "solo"));
     choke.attach (state, params::pieceParamId (p, "choke_note"));
@@ -905,6 +912,13 @@ void EditPage::resized()
         auto knobs = area.removeFromBottom (66);
         area.removeFromBottom (6);
         envelope->setBounds (area);
+
+        if (excludeOpen.isVisible())
+        {
+            excludeOpen.setBounds (knobs.removeFromRight (142).withSizeKeepingCentre (142, theme::size::button));
+            knobs.removeFromRight (gap);
+        }
+
         const auto w = knobs.getWidth() / 3;
 
         for (auto* k : { &attack, &hold, &decay })

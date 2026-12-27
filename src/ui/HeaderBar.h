@@ -4,6 +4,7 @@
 #include "InfoPanels.h"
 #include "KitLibrary.h"
 #include "PluginProcessor.h"
+#include "PresetPanel.h"
 #include "packs/PackInstaller.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -87,6 +88,7 @@ private:
     std::unique_ptr<MenuButton> menuButton;
     std::optional<int> presetGroupCenter;
     kitlibrary::Library library;
+    std::shared_ptr<PresetPanel::View> presetView = std::make_shared<PresetPanel::View>();   // the preset menu's filters
     juce::SharedResourcePointer<packs::Installer> installer;
 
     int cpuPercent = 0, voices = 0;

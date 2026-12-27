@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="Djent: a deep, round kick under low-tuned guitars with the beater clicking through, a fat snare, low toms that boom, the mids scooped and everything squashed hard.">
+               description="Djent: a deep, round kick under low-tuned guitars with the beater clicking through, a fat snare, low toms that boom, the mids scooped and everything squashed hard." tags="Aggressive, Big, Punchy">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

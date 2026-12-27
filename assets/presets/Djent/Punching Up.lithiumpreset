@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-full" kitPath="" kitName="CrocellKit Full"
-               description="Djent with a lighter hand: the kick's punch sits higher and clicks through, with less sub, a louder snare and gentler squash.">
+               description="Djent with a lighter hand: the kick's punch sits higher and clicks through, with less sub, a louder snare and gentler squash." tags="Aggressive, Punchy">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

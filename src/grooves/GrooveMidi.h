@@ -47,8 +47,13 @@ std::vector<int> notesForArticulations (const NoteTable&, int numArticulations);
     against that kit) plays each hit's articulation with: the recorded note
     if it plays the same there, otherwise notesForArticulations(). Without one, the
     recorded notes are written as they are. Hits pushed ahead of the first
-    bar line start at its downbeat. */
-juce::MidiFile toMidiFile (const Clip&, const MidiMap& packMap, const KitInfo*, const NoteTable& current);
+    bar line start at its downbeat.
+
+    With undoVelocityCurves, velocities are written so that they come out as
+    they are in the clip once the user's velocity curves are applied to them:
+    for the user's own takes, whose velocities have been through the curves
+    once already. */
+juce::MidiFile toMidiFile (const Clip&, const MidiMap& packMap, const KitInfo*, const NoteTable& current, bool undoVelocityCurves = false);
 
 /** A file name for a clip: "Funk 3 bars 5-8 95bpm.mid". */
 juce::String fileNameFor (const Clip&);

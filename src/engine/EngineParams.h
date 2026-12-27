@@ -54,6 +54,7 @@ struct PieceParams
     float attackMs = 0.0f;                     // fade-in at the start of each hit
     float holdMs = 12.0f;                      // before the decay starts
     float decay = 1.0f;                        // 0..1, 1 = the sample's natural length
+    bool excludeOpen = false;                  // hi-hats: attack, hold and decay leave open hits alone
 
     // The drum's own mixer channel, which its close mics feed.
     ChannelParams channel;
@@ -85,6 +86,7 @@ struct ReturnParams
     int output = mainOutput;
     float pan = 0.0f;                          // -1..1, a balance
     float mix = 1.0f;                          // 0..1: 1 = only the effect, below that some of the send comes through dry
+    float duck = 0.0f;                         // 0..1: how far the effect dips while what feeds it is loud
 };
 
 /** The Plate return (the algorithmic reverb). */

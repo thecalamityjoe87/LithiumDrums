@@ -95,6 +95,7 @@ target_sources(LithiumDrums PRIVATE
     src/KitLibrary.cpp
     src/MidiMapLibrary.cpp
     src/Presets.cpp
+    src/PresetCollections.cpp
     src/UndoHistory.cpp
     src/FxPresets.cpp
     src/importer/Importer.cpp
@@ -104,6 +105,7 @@ target_sources(LithiumDrums PRIVATE
     src/importer/SfzImporter.cpp
     src/importer/SampleFolderImporter.cpp
     src/grooves/GrooveLibrary.cpp
+    src/grooves/GrooveTakes.cpp
     src/grooves/GrooveMidi.cpp
     src/grooves/GrooveImporter.cpp
     src/packs/Archive.cpp
@@ -120,6 +122,7 @@ target_sources(LithiumDrums PRIVATE
     src/engine/Voice.cpp
     src/engine/DrumEngine.cpp
     src/engine/GroovePlayer.cpp
+    src/engine/GrooveRecorder.cpp
     src/engine/IrLoader.cpp
     src/engine/MicEmulation.cpp
     src/engine/Mixer.cpp
@@ -214,7 +217,15 @@ juce_add_binary_data(LithiumAssets
         assets/irs/seminar-room.flac
         assets/irs/tiled-room.flac
         assets/irs/hall.flac
-        assets/irs/plate.flac)
+        assets/irs/plate.flac
+        assets/irs/booth.flac
+        assets/irs/wood-room.flac
+        assets/irs/chamber.flac
+        assets/irs/cathedral.flac
+        assets/irs/dark-plate.flac
+        assets/irs/gated.flac
+        assets/irs/reverse.flac
+        assets/irs/spring.flac)
 
 # The importer's built-in mappings for known kits.
 juce_add_binary_data(LithiumImportMaps
@@ -287,6 +298,7 @@ target_sources(LithiumImport PRIVATE
     src/importer/SfzImporter.cpp
     src/importer/SampleFolderImporter.cpp
     src/grooves/GrooveLibrary.cpp
+    src/grooves/GrooveTakes.cpp
     src/grooves/GrooveImporter.cpp
     src/packs/Archive.cpp
     src/packs/PackInstaller.cpp

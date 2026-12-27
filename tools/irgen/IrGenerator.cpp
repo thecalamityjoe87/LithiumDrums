@@ -1,6 +1,6 @@
 // LithiumIrGen: makes the impulse responses the Room reverb ships with.
 //
-//   LithiumIrGen <output folder>                         synthesize the four built-in spaces
+//   LithiumIrGen <output folder>                         synthesize the built-in spaces
 //   LithiumIrGen --convert <in.wav> <left> <right> <out.flac>
 //                                                        turn two channels of a measured IR into a stereo IR
 //   LithiumIrGen --info <ir> ...                         print each IR's length and decay time (T30), per band
@@ -21,7 +21,10 @@
 //
 // The plate has no room: just a dense, bright tail that builds within a
 // couple of milliseconds, like a steel sheet. The tiled room adds a flutter
-// echo between its two hard parallel walls.
+// echo between its two hard parallel walls. The gated and reverse spaces are
+// plates whose tail is given another shape. The spring is a pulse going up
+// and down two springs, each trip smearing it further, as a real spring
+// carries highs slower than lows.
 //
 // --convert takes a measured IR (a multichannel WAV) and two of its channels
 // as left and right. It trims the silence before the first arrival, matches
@@ -64,6 +67,10 @@ struct Space
     double flutterMs = 0.0;                  // the tiled room's flutter echo: its period
     double highPassHz = 30.0;
     juce::uint32 seed = 1;
+
+    enum class Shape { decaying, gated, reversed, spring };
+    Shape shape = Shape::decaying;
+    double holdSeconds = 0.0;                // gated and reversed: when it stops
 };
 
 //==============================================================================
@@ -273,10 +280,78 @@ bool writeFlac (const juce::File& file, const std::array<std::vector<double>, 2>
 }
 
 //==============================================================================
+/** One side of a spring tank: a pulse going back and forth on two springs. */
+std::vector<double> springs (const Space& s, int length, int side)
+{
+    std::vector<double> out ((size_t) length, 0.0);
+
+    for (const auto periodMs : side == 0 ? std::array { 37.0, 44.3 } : std::array { 38.6, 42.1 })
+    {
+        const auto period = (int) (periodMs * 0.001 * sampleRate);
+        std::vector<double> pulse ((size_t) length, 0.0);
+        pulse[0] = 1.0;
+        const auto trips = (int) (length / period);
+
+        for (int trip = 0; trip < trips; ++trip)
+        {
+            // All-pass filters stretched over five samples delay what's near
+            // 4.8 kHz the most: a chirp that grows with every trip.
+            constexpr double a = 0.6;
+            constexpr size_t stretch = 5;
+
+            for (int stage = 0; stage < (trip == 0 ? 60 : 24); ++stage)
+            {
+                std::array<double, stretch> x1 {}, y1 {};
+
+                for (size_t i = 0; i < pulse.size(); ++i)
+                {
+                    const auto k = i % stretch;
+                    const auto y = a * pulse[i] + x1[k] - a * y1[k];
+                    x1[k] = pulse[i];
+                    y1[k] = y;
+                    pulse[i] = y;
+                }
+            }
+
+            auto low1 = Biquad::make (false, 4300.0), low2 = low1;
+            const auto offset = (size_t) (trip * period);
+
+            for (size_t i = 0; i < pulse.size(); ++i)
+            {
+                pulse[i] = low2.process (low1.process (pulse[i])) * (trip == 0 ? 1.0 : 0.86);
+
+                if (i + offset < out.size())
+                    out[i + offset] += pulse[i];
+            }
+        }
+    }
+
+    highPass (out, s.highPassHz);
+    fadeOut (out, (int) (0.2 * sampleRate));
+    return out;
+}
+
+/** Gives a steady tail its shape: held then cut, or swelling then cut. */
+void shapeTail (const Space& s, std::vector<double>& x)
+{
+    constexpr double cutSeconds = 0.012;
+
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const auto t = (double) i / sampleRate;
+        const auto cut = 1.0 - juce::jlimit (0.0, 1.0, (t - s.holdSeconds) / cutSeconds);
+        const auto swell = s.shape == Space::Shape::reversed ? std::pow (10.0, -45.0 / 20.0 * (1.0 - std::min (1.0, t / s.holdSeconds))) : 1.0;
+        x[i] *= swell * cut * cut;
+    }
+}
+
 std::array<std::vector<double>, 2> synthesize (const Space& s)
 {
     const auto length = (int) (s.lengthSeconds * sampleRate);
     std::array<std::vector<double>, 2> out;
+
+    if (s.shape == Space::Shape::spring)
+        return { springs (s, length, 0), springs (s, length, 1) };
 
     for (int side = 0; side < 2; ++side)
     {
@@ -305,6 +380,9 @@ std::array<std::vector<double>, 2> synthesize (const Space& s)
         }
 
         auto late = tail (s, length, firstArrival + (isPlate ? 0.0 : 0.004), s.seed * 2 + (juce::uint32) side);
+
+        if (s.shape != Space::Shape::decaying)
+            shapeTail (s, late);
 
         // The tail's level relative to the direct sound and first reflections.
         const auto earlyLevel = isPlate ? 1.0 : rms (early, 0, (size_t) ((firstArrival + 0.05) * sampleRate));
@@ -422,6 +500,137 @@ int synthesizeAll (const juce::File& folder)
         s.buildUpMs = 2.0;
         s.highPassHz = 110.0;
         s.seed = 53;
+        spaces.push_back (s);
+    }
+
+    // A tiny, dead booth.
+    {
+        Space s;
+        s.file = "booth.flac";
+        s.lengthSeconds = 0.5;
+        s.rt60 = { 0.22, 0.17, 0.14, 0.11 };
+        s.room = { 2.4, 2.9, 2.3 };
+        s.source = { 1.0, 1.0, 0.8 };
+        s.centre = { 1.3, 2.1, 1.5 };
+        s.micSpacing = 0.35;
+        s.wallReflection = 0.5;
+        s.reflectionOrder = 5;
+        s.tailLevelDb = -6.0;
+        s.buildUpMs = 6.0;
+        s.highPassHz = 60.0;
+        s.seed = 61;
+        spaces.push_back (s);
+    }
+
+    // A big live room with a wooden floor and some treatment.
+    {
+        Space s;
+        s.file = "wood-room.flac";
+        s.lengthSeconds = 1.8;
+        s.rt60 = { 1.0, 0.92, 0.78, 0.5 };
+        s.room = { 9.5, 12.0, 4.8 };
+        s.source = { 4.2, 3.5, 0.8 };
+        s.centre = { 4.9, 7.2, 2.2 };
+        s.micSpacing = 1.0;
+        s.wallReflection = 0.78;
+        s.reflectionOrder = 6;
+        s.tailLevelDb = -1.0;
+        s.buildUpMs = 28.0;
+        s.highPassHz = 35.0;
+        s.seed = 71;
+        spaces.push_back (s);
+    }
+
+    // A small stone room, all hard surfaces: dense almost at once.
+    {
+        Space s;
+        s.file = "chamber.flac";
+        s.lengthSeconds = 2.6;
+        s.rt60 = { 1.7, 1.9, 1.7, 1.1 };
+        s.room = { 4.3, 6.7, 3.1 };
+        s.source = { 1.1, 1.3, 1.0 };
+        s.centre = { 3.0, 5.2, 1.7 };
+        s.micSpacing = 0.7;
+        s.wallReflection = 0.9;
+        s.reflectionOrder = 7;
+        s.tailLevelDb = 2.0;
+        s.buildUpMs = 10.0;
+        s.highPassHz = 80.0;
+        s.seed = 83;
+        spaces.push_back (s);
+    }
+
+    // A cathedral: the tail builds slowly and hangs for seconds.
+    {
+        Space s;
+        s.file = "cathedral.flac";
+        s.lengthSeconds = 5.5;
+        s.rt60 = { 5.2, 4.8, 3.2, 1.5 };
+        s.room = { 30.0, 85.0, 27.0 };
+        s.source = { 15.0, 20.0, 1.2 };
+        s.centre = { 15.0, 42.0, 4.0 };
+        s.micSpacing = 2.0;
+        s.wallReflection = 0.9;
+        s.reflectionOrder = 4;
+        s.tailLevelDb = 5.0;
+        s.buildUpMs = 130.0;
+        s.highPassHz = 40.0;
+        s.seed = 97;
+        spaces.push_back (s);
+    }
+
+    // A plate with its dampers in.
+    {
+        Space s;
+        s.file = "dark-plate.flac";
+        s.lengthSeconds = 2.4;
+        s.rt60 = { 1.7, 1.6, 1.1, 0.55 };
+        s.room = { 0.0, 0.0, 0.0 };
+        s.buildUpMs = 4.0;
+        s.highPassHz = 90.0;
+        s.seed = 101;
+        spaces.push_back (s);
+    }
+
+    // A dense burst that holds its level, then stops.
+    {
+        Space s;
+        s.file = "gated.flac";
+        s.lengthSeconds = 0.42;
+        s.rt60 = { 1.4, 1.5, 1.4, 1.0 };
+        s.room = { 0.0, 0.0, 0.0 };
+        s.buildUpMs = 2.0;
+        s.highPassHz = 90.0;
+        s.seed = 113;
+        s.shape = Space::Shape::gated;
+        s.holdSeconds = 0.27;
+        spaces.push_back (s);
+    }
+
+    // The same, swelling up to the stop.
+    {
+        Space s;
+        s.file = "reverse.flac";
+        s.lengthSeconds = 0.65;
+        s.rt60 = { 1000.0, 1000.0, 1000.0, 1000.0 };   // the swell is all the shape it has
+        s.room = { 0.0, 0.0, 0.0 };
+        s.buildUpMs = 2.0;
+        s.highPassHz = 120.0;
+        s.seed = 127;
+        s.shape = Space::Shape::reversed;
+        s.holdSeconds = 0.45;
+        spaces.push_back (s);
+    }
+
+    // A guitar amp's spring tank.
+    {
+        Space s;
+        s.file = "spring.flac";
+        s.lengthSeconds = 2.2;
+        s.rt60 = { 1.7, 1.7, 1.7, 1.7 };
+        s.room = { 0.0, 0.0, 0.0 };
+        s.highPassHz = 120.0;
+        s.shape = Space::Shape::spring;
         spaces.push_back (s);
     }
 

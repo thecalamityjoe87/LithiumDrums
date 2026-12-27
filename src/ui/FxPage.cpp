@@ -3,6 +3,8 @@
 #include "LithiumLookAndFeel.h"
 #include "Theme.h"
 
+#include <numeric>
+
 namespace lithium
 {
 
@@ -35,6 +37,7 @@ namespace
             case FxModule::crush:     return { "Crush", "The mix slammed hard and blended in underneath", groupKick };
             case FxModule::tape:      return { "Tape", "Saturation at 4x oversampling, with a tone tilt", groupKick };
             case FxModule::transient: return { "Transient", "More or less attack and ring on the whole kit", groupHats };
+            case FxModule::heatAir:   return { "Heat & Air", "Weight at the bottom, shine at the top", groupCymbals };
             case FxModule::limiter:   return { "Limiter", "A brickwall at the ceiling", groupToms };
         }
 
@@ -206,6 +209,11 @@ public:
             k->attach (state, id);
             k->setArcColour (info.colour);
             addAndMakeVisible (*k);
+
+            // As wide as its name or its longest value needs ("12.0 kHz").
+            const auto parameter = juce::String (id);
+            const auto value = parameter.endsWith ("cut") || parameter.endsWith ("damping") ? 50.0f : 38.0f;
+            knobWidths.push_back (std::max (value, theme::getTrackedTextWidth (juce::String (name).toUpperCase(), theme::label (theme::type::caption), 0.1f)));
         };
 
         switch (which)
@@ -222,6 +230,7 @@ public:
                 add ("Low cut", roomLowCut);
                 add ("High cut", roomHighCut);
                 add ("Width", roomWidth);
+                add ("Duck", roomDuck);
                 add ("Mix", roomMix);
                 break;
 
@@ -232,6 +241,7 @@ public:
                 add ("Damping", reverbDamping);
                 add ("Low cut", reverbLowCut);
                 add ("Width", reverbWidth);
+                add ("Duck", reverbDuck);
                 add ("Mix", reverbMix);
                 break;
 
@@ -248,10 +258,12 @@ public:
                 add ("Feedback", delayFeedback);
                 add ("Low cut", delayLowCut);
                 add ("High cut", delayHighCut);
+                add ("Duck", delayDuck);
                 add ("Mix", delayMix);
                 break;
         }
 
+        knobs[knobs.size() - 2]->setTooltip ("Duck: the effect dips while the drums hit, and swells back in the gaps");
         addAndMakeVisible (presets);
     }
 
@@ -383,10 +395,16 @@ public:
 
         // The knobs fill the rest, in a row.
         auto row = area.withSizeKeepingCentre (area.getWidth(), std::min (area.getHeight(), 70));
-        const auto w = row.getWidth() / (int) knobs.size();
+        const auto needed = std::accumulate (knobWidths.begin(), knobWidths.end(), 0.0f);
+        const auto spare = ((float) row.getWidth() - needed) / (float) knobs.size();
+        auto x = (float) row.getX();
 
-        for (auto& k : knobs)
-            k->setBounds (row.removeFromLeft (w));
+        for (size_t i = 0; i < knobs.size(); ++i)
+        {
+            const auto next = x + knobWidths[i] + spare;
+            knobs[i]->setBounds (row.withLeft (juce::roundToInt (x)).withRight (juce::roundToInt (next)));
+            x = next;
+        }
     }
 
     void mouseDown (const juce::MouseEvent&) override    { if (onSelect) onSelect(); }
@@ -423,6 +441,7 @@ private:
     PresetButton presets;
     ParamCombo output;
     std::vector<std::unique_ptr<Knob>> knobs;
+    std::vector<float> knobWidths;
     ParamCombo irBox, note;
     juce::TextButton load { "Load..." };
     ParamToggle sync { "Sync", "Echoes in time with the host's tempo" }, pingPong { "Ping-pong", "Repeats bounce between left and right" };
@@ -487,6 +506,12 @@ public:
                 onId = master.param (transientOn);
                 add ("Attack", master.param (transientAttack), true);
                 add ("Sustain", master.param (transientSustain), true);
+                break;
+
+            case FxModule::heatAir:
+                onId = heatAirOn;
+                add ("Heat", heatAmount);
+                add ("Air", airAmount);
                 break;
 
             case FxModule::limiter:
@@ -559,7 +584,7 @@ public:
     {
         using namespace theme;
         auto header = getLocalBounds().reduced (space::sm, 0).removeFromTop (cardHeaderHeight).translated (0, 2);
-        on.setBounds (header.removeFromLeft (46).withSizeKeepingCentre (46, size::buttonCompact));   // room for the power icon and OFF
+        on.setBounds (header.removeFromLeft (24).withSizeKeepingCentre (24, size::buttonCompact));   // just the power icon
         presets.setBounds (header.removeFromRight (size::buttonCompact + 6).withSizeKeepingCentre (size::buttonCompact + 6, size::buttonCompact + 2));
 
         auto area = getLocalBounds().reduced (space::xs).withTrimmedTop (cardHeaderHeight + space::xs);
@@ -623,16 +648,28 @@ public:
 
         addKnobs (crush, crushKnobs, { { "Drive", params::crushDrive }, { "Blend", params::crushBlend },
                                        { "Attack", params::crushAttack }, { "Release", params::crushRelease } }, theme::colours::groupKick);
-        addKnobs (tape, tapeKnobs, { { "Drive", params::tapeDrive }, { "Tone", params::tapeTone }, { "Output", params::tapeOutput } },
+        addKnobs (tape, tapeKnobs, { { "Drive", params::tapeDrive }, { "Tone", params::tapeTone }, { "Output", params::tapeOutput },
+                                     { "Focus low", params::tapeFocusLow }, { "Focus high", params::tapeFocusHigh } },
                   theme::colours::groupKick);
+        addKnobs (heatAir, heatAirKnobs, { { "Heat", params::heatAmount }, { "Air", params::airAmount } }, theme::colours::groupCymbals);
         addKnobs (limiter, limiterKnobs, { { "Ceiling", params::limitCeiling }, { "Release", params::limitRelease } },
                   theme::colours::groupToms);
 
-        for (auto* b : { &crushOn, &tapeOn, &limiterOn })
+        for (auto* b : { &crushOn, &tapeOn, &heatAirOn, &limiterOn })
             LithiumLookAndFeel::setPowerStyle (*b);
 
         crushOn.attach (state, params::crushOn);
         tapeOn.attach (state, params::tapeOn);
+        tapeStyle.attach (state, params::tapeStyle);
+        tapeStyle.setTooltip ("What the saturation is modeled on");
+        tape.addAndMakeVisible (tapeStyle);
+        tapeKnobs[3]->setTooltip ("Focus low: only what's above this is saturated");
+        tapeKnobs[4]->setTooltip ("Focus high: only what's below this is saturated");
+        glueStyle.attach (state, master.param (params::compStyle));
+        glueStyle.setTooltip ("How the compressor reacts");
+        glue.addAndMakeVisible (glueStyle);
+        heatAirOn.attach (state, params::heatAirOn);
+        heatAir.addAndMakeVisible (heatAirOn);
         limiterOn.attach (state, params::limitOn);
         lookahead.attach (state, params::limitLookahead);
         crush.addAndMakeVisible (crushOn);
@@ -646,7 +683,7 @@ public:
         loadIr.onClick = [this] { chooseFile(); };
         room.addAndMakeVisible (loadIr);
 
-        for (auto* c : std::initializer_list<juce::Component*> { &eq, &glue, &glueAbout, &crush, &tape, &transient, &transientAbout, &limiter, &room, &plate, &delay })
+        for (auto* c : std::initializer_list<juce::Component*> { &eq, &glue, &glueAbout, &crush, &tape, &transient, &transientAbout, &limiter, &room, &plate, &delay, &heatAir })
             addChildComponent (c);
 
         startTimerHz (15);
@@ -655,7 +692,7 @@ public:
     void show (FxModule m)
     {
         shown = m;
-        const std::array<juce::Component*, fxpresets::numModules> cards { &room, &plate, &delay, &eq, &glue, &crush, &tape, &transient, &limiter };
+        const std::array<juce::Component*, fxpresets::numModules> cards { &room, &plate, &delay, &eq, &glue, &crush, &tape, &transient, &limiter, &heatAir };
 
         for (size_t i = 0; i < cards.size(); ++i)
             cards[i]->setVisible ((int) i == (int) m);
@@ -694,7 +731,7 @@ public:
         using namespace theme;
         const auto area = getLocalBounds().withTrimmedTop (cardHeaderHeight + space::xs);
 
-        for (auto* c : std::initializer_list<juce::Component*> { &eq, &crush, &tape, &limiter, &room, &plate, &delay })
+        for (auto* c : std::initializer_list<juce::Component*> { &eq, &crush, &tape, &limiter, &room, &plate, &delay, &heatAir })
             c->setBounds (area);
 
         // The glue compressor and the transient shaper are cards of their own, with what they do in a card beside them.
@@ -702,6 +739,7 @@ public:
             auto glueArea = area;
             glue.setBounds (glueArea.removeFromLeft (660));
             glueArea.removeFromLeft (space::lg);
+            glueStyle.setBounds (170, 5, 120, size::button - 6);   // in its header, after the title
             glueAbout.setBounds (glueArea);
 
             auto transientArea = area;
@@ -743,10 +781,21 @@ public:
             onButton (tape, tapeOn);
             graphArea[(size_t) FxModule::tape] = c.removeFromLeft (std::min (c.getHeight() + 80, c.getWidth() / 3));
             c.removeFromLeft (space::xl);
-            controlsBox[(size_t) FxModule::tape] = c.removeFromLeft (3 * 90 + 2 * space::md);
-            layoutKnobs (tapeKnobs, controlsBox[(size_t) FxModule::tape].reduced (space::md));
+            controlsBox[(size_t) FxModule::tape] = c.removeFromLeft (5 * 84 + 2 * space::md);
+            auto inner = controlsBox[(size_t) FxModule::tape].reduced (space::md);
+            tapeStyle.setBounds (inner.removeFromTop (size::button).withWidth (160));
+            layoutKnobs (tapeKnobs, inner);
             c.removeFromLeft (space::xl);
             textArea[(size_t) FxModule::tape] = c;
+        }
+
+        {
+            auto c = content (heatAir);
+            onButton (heatAir, heatAirOn);
+            controlsBox[(size_t) FxModule::heatAir] = c.removeFromLeft (2 * 90 + 2 * space::md);
+            layoutKnobs (heatAirKnobs, controlsBox[(size_t) FxModule::heatAir].reduced (space::md));
+            c.removeFromLeft (space::xl);
+            textArea[(size_t) FxModule::heatAir] = c;
         }
 
         {
@@ -817,11 +866,12 @@ private:
             case FxModule::plate:  key << valueOf (s, params::reverbDecay) << valueOf (s, params::reverbPreDelay) << valueOf (s, params::reverbSize); break;
             case FxModule::delay:  key << valueOf (s, params::delaySync) << valueOf (s, params::delayNote) << valueOf (s, params::delayTime)
                                      << valueOf (s, params::delayFeedback) << valueOf (s, params::delayPingPong) << processor.getHostBpm(); break;
-            case FxModule::tape:   key << valueOf (s, params::tapeDrive) << valueOf (s, params::tapeOn); break;
+            case FxModule::tape:   key << valueOf (s, params::tapeDrive) << valueOf (s, params::tapeOn) << valueOf (s, params::tapeStyle); break;
             case FxModule::limiter: key << valueOf (s, params::limitLookahead) << processor.getLatencySamples(); break;
             case FxModule::eq:
             case FxModule::glue:
             case FxModule::crush:
+            case FxModule::heatAir:
             case FxModule::transient: break;
         }
 
@@ -1067,13 +1117,13 @@ private:
         g.fillRect (juce::Rectangle<float> (area.getX(), yFor (0.0f), area.getWidth(), 1.0f));
         g.drawLine ({ xFor (-1.5f), yFor (-1.5f), xFor (1.5f), yFor (1.5f) }, 1.0f);
 
-        // The curve as the tape stage applies it: off centre, then back to the input's level.
+        // The curve as the tape stage applies it: the style's, then back to the input's level.
         juce::Path curve;
-        const auto zero = Saturator::shape (0.18f);
+        const auto style = (TapeStyle) juce::roundToInt (valueOf (state, params::tapeStyle));
 
         for (auto x = -1.5f; x <= 1.5f; x += 0.02f)
         {
-            const auto y = (Saturator::shape (x * drive + 0.18f) - zero) / drive;
+            const auto y = TapeSaturator::curve (style, x * drive) / drive;
             const auto p = juce::Point<float> (xFor (x), yFor (juce::jlimit (-1.5f, 1.5f, y)));
             curve.isEmpty() ? curve.startNewSubPath (p) : curve.lineTo (p);
         }
@@ -1082,10 +1132,11 @@ private:
         g.strokePath (curve, juce::PathStrokeType (2.0f));
 
         drawText (g, textArea[(size_t) FxModule::tape],
-                  "Drive pushes the mix into a soft curve that sits a little off centre, so it rounds one side of the wave more "
-                  "than the other, as tape does. Quiet parts pass at their own level; only the peaks are shaped.\n\n"
-                  "It runs at four times the sample rate (with polyphase IIR filters), so its harmonics don't fold back down "
-                  "as aliasing. Tone tilts the result darker or brighter around 1 kHz.");
+                  "Drive pushes the mix into the curve on the left. Quiet parts keep their level; the peaks are shaped.\n\n"
+                  "Tape rounds one side of the wave a little more than the other. Console is softer and even. Tube leans "
+                  "hard to one side. 4-Track is a small tape machine pushed hard, dull and thin. Digital chops the tops off.\n\n"
+                  "Focus saturates only the range between its two knobs, such as the mids of the snare, and leaves the rest "
+                  "clean. Tone tilts the result darker or brighter.");
     }
 
     void drawLimiter (juce::Graphics& g)
@@ -1101,6 +1152,18 @@ private:
                       + (latency > 0 ? "Latency reported now: " + juce::String (latency) + " samples ("
                                            + juce::String (1000.0 * latency / rate, 1) + " ms)."
                                      : juce::String ("Latency reported now: none.")));
+    }
+
+    void drawHeatAir (juce::Graphics& g)
+    {
+        drawControlsBox (g, controlsBox[(size_t) FxModule::heatAir]);
+        drawText (g, textArea[(size_t) FxModule::heatAir],
+                  "Two finishing touches for the whole kit.\n\n"
+                  "Heat gives the bottom end weight and warmth. It adds the lows again through a tape-like curve: quiet lows come "
+                  "up, and loud ones get a little grit instead of more level, which helps a kick be heard on small speakers.\n\n"
+                  "Air opens up the top. It lifts the highest frequencies, and holds back while they're already loud, so the "
+                  "cymbals shine without turning harsh.\n\n"
+                  "Both add level, so compare at the same loudness. At zero they leave the mix untouched.");
     }
 
     void drawCrush (juce::Graphics& g)
@@ -1138,7 +1201,9 @@ private:
                    "Release is how quickly it lets go, so the kit swells back between hits. Makeup brings the level back up after "
                    "compression, and Mix blends the compressed sound with the original (parallel compression). The GR meter shows "
                    "how much it's turning the kit down.\n\n"
-                   "Gentle settings work best: 2:1, and a dB or three of gain reduction, hold the kit together without flattening it.");
+                   "The style, beside the title, changes how it reacts. Clean does just what the knobs say. Gentle eases in and "
+                   "lets go slowly. Punch listens less to the lows, so the kick doesn't pump the cymbals. Smack hits hard and "
+                   "lets go fast.");
     } };
     GraphCard transientAbout { "What it does", [this] (juce::Graphics& g)
     {
@@ -1152,13 +1217,16 @@ private:
     } };
     GraphCard crush { "Parallel crush", [this] (juce::Graphics& g) { drawCrush (g); drawLimiterAndCrushLabels (g, crushMeter); } };
     GraphCard tape { "Tape", [this] (juce::Graphics& g) { drawTape (g); } };
+    GraphCard heatAir { "Heat & Air", [this] (juce::Graphics& g) { drawHeatAir (g); } };
     GraphCard limiter { "Limiter", [this] (juce::Graphics& g) { drawLimiter (g); drawLimiterAndCrushLabels (g, limiterMeter); } };
     GraphCard room { "Impulse response", [this] (juce::Graphics& g) { drawRoom (g); } };
     GraphCard plate { "Decay", [this] (juce::Graphics& g) { drawPlate (g); } };
     GraphCard delay { "Echoes", [this] (juce::Graphics& g) { drawDelay (g); } };
 
-    std::vector<std::unique_ptr<Knob>> crushKnobs, tapeKnobs, limiterKnobs;
+    std::vector<std::unique_ptr<Knob>> crushKnobs, tapeKnobs, heatAirKnobs, limiterKnobs;
     ParamToggle crushOn { "On", "Crush on/off" }, tapeOn { "On", "Tape on/off" }, limiterOn { "On", "Limiter on/off" };
+    ParamToggle heatAirOn { "On", "Heat & Air on/off" };
+    ParamCombo glueStyle, tapeStyle;
     ParamToggle lookahead { "Lookahead", "Look 2 ms ahead, for limiting without distortion (adds latency)" };
     ReductionMeter crushMeter, limiterMeter;
     juce::TextButton loadIr { "Load IR file..." };
@@ -1196,7 +1264,8 @@ FxPage::FxPage (LithiumDrumsProcessor& p) : processor (p), detail (std::make_uni
         addAndMakeVisible (*card);
     }
 
-    constexpr std::array<FxModule, 6> chain { FxModule::eq, FxModule::glue, FxModule::crush, FxModule::tape, FxModule::transient, FxModule::limiter };
+    constexpr std::array<FxModule, 7> chain { FxModule::eq, FxModule::glue, FxModule::crush, FxModule::tape, FxModule::transient,
+                                               FxModule::heatAir, FxModule::limiter };
 
     for (size_t i = 0; i < chain.size(); ++i)
     {
@@ -1372,17 +1441,17 @@ void FxPage::resized()
 
     area.removeFromTop (space::xl + space::sm);
 
-    // The chain: IN, six modules with arrows between, OUT.
+    // The chain: IN, seven modules with arrows between, OUT.
     chainArea = area.removeFromTop (chainHeight);
     auto chain = chainArea;
-    constexpr int meterSpace = 28, arrowGap = 18;
+    constexpr int meterSpace = 28, arrowGap = 12, numTiles = 7;
     auto in = chain.removeFromLeft (meterSpace);
     auto out = chain.removeFromRight (meterSpace);
     inMeter.setBounds (in.withSizeKeepingCentre (2 * size::meterWidth + 2, chain.getHeight() - 30).translated (0, -6));
     outMeter.setBounds (out.withSizeKeepingCentre (2 * size::meterWidth + 2, chain.getHeight() - 30).translated (0, -6));
     chain.removeFromLeft (arrowGap);
     chain.removeFromRight (arrowGap);
-    const auto tileWidth = (chain.getWidth() - 5 * arrowGap) / 6;
+    const auto tileWidth = (chain.getWidth() - (numTiles - 1) * arrowGap) / numTiles;
 
     for (auto& t : tiles)
     {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="tchimera" kitPath="" kitName="Tchimera Drum Kit"
-               description="Modern rock: a punchy kick with its weight around 80 Hz, a ringing snare with a short plate, a small studio room and a bright top.">
+               description="Modern rock: a punchy kick with its weight around 80 Hz, a ringing snare with a short plate, a small studio room and a bright top." tags="Punchy, Bright">
   <swaps/>
   <LithiumDrums roomIrId="studio" emulatedRoomId="studio">
     <PARAM id="delay_feedback" value="35.0"/>

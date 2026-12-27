@@ -26,6 +26,34 @@ environment variable points the plugin at another one). Rescan on the Grooves
 tab reads the folder again. `--phrase-bars <n>` changes how many bars each
 phrase card holds (4 by default).
 
+## Recording your own
+
+Rec, in the bar at the bottom of the Grooves tab, records what you play on the
+kit, from an e-kit, a keyboard or a MIDI track. Stop ends the take, and it's
+added to the list under **My Takes**, where it plays, loops and drags out like
+any other groove. Right-click a take to rename or delete it.
+
+- **When it starts.** After a count-in of one or two bars, or at the first hit
+  you play, which becomes beat 1. If the host is playing and the tempo is set
+  to Host, the take starts at the host's next bar line instead, and ends if
+  the host stops.
+- **Tempo and meter.** The tempo shown in the bar. With the tempo set to Host,
+  the host's tempo and meter; otherwise 4/4.
+- **Click** plays a click through the take. The count-in always clicks. The
+  click goes to the main output only, and isn't recorded.
+- **What's kept** is what the kit played: which sound, and how loud after your
+  MIDI map's velocity curves. So a take sounds the same later, with another
+  map or e-kit selected. Where the hi-hat pedal blended two recordings, the
+  louder one is kept. Dragged out, its velocities are written so that your
+  curves bring them back to what you played.
+- Hits up to a quarter of a beat before the first bar line count as beat 1.
+  Timing is kept as you played it, with no quantizing.
+- Loading another kit ends the take, and closing the plugin keeps it.
+
+Takes are a groove pack in the grooves folder's "Recorded Takes" folder: a
+MIDI file each, in the Lithium Standard map's notes, and `grooves.json`.
+Importing can't write to that folder.
+
 ## Your own MIDI grooves
 
 Import (on the Grooves tab, next to Rescan) turns any folder of standard MIDI
