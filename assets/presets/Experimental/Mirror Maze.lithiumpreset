@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="crocellkit-small" kitPath="" kitName="CrocellKit Small"
-               description="Tight, bright drums with triplet echoes bouncing left and right, and a reversed reverb swelling around the snare and toms."
+               description="Tight, bright drums with a reversed reverb swelling around the snare and toms."
                tags="Roomy, Driven, Bright">
   <swaps/>
   <LithiumDrums roomIrId="reverse" emulatedRoomId="studio">
@@ -55,13 +55,13 @@
     <PARAM id="master_tape_focus_high" value="20000.0"/>
     <PARAM id="master_tape_focus_low" value="20.0"/>
     <PARAM id="master_tape_on" value="1.0"/>
-    <PARAM id="master_tape_output" value="3.300000190734863"/>
+    <PARAM id="master_tape_output" value="3.40000057220459"/>
     <PARAM id="master_tape_style" value="4.0"/>
     <PARAM id="master_tape_tone" value="5.0"/>
     <PARAM id="master_trans_attack" value="0.0"/>
     <PARAM id="master_trans_on" value="0.0"/>
     <PARAM id="master_trans_sustain" value="0.0"/>
-    <PARAM id="master_volume" value="2.900001525878906"/>
+    <PARAM id="master_volume" value="3.0"/>
     <PARAM id="mic10_comp_attack" value="10.00000190734863"/>
     <PARAM id="mic10_comp_makeup" value="0.0"/>
     <PARAM id="mic10_comp_mix" value="100.0"/>
@@ -915,7 +915,7 @@
     <PARAM id="piece10_comp_release" value="120.0"/>
     <PARAM id="piece10_comp_threshold" value="-18.0"/>
     <PARAM id="piece10_decay" value="100.0"/>
-    <PARAM id="piece10_delay_send" value="-18.0"/>
+    <PARAM id="piece10_delay_send" value="-60.0"/>
     <PARAM id="piece10_dynamics" value="0.0"/>
     <PARAM id="piece10_eq_high_freq" value="8000.0"/>
     <PARAM id="piece10_eq_high_gain" value="0.0"/>
@@ -965,7 +965,7 @@
     <PARAM id="piece11_comp_release" value="120.0"/>
     <PARAM id="piece11_comp_threshold" value="-18.0"/>
     <PARAM id="piece11_decay" value="100.0"/>
-    <PARAM id="piece11_delay_send" value="-18.0"/>
+    <PARAM id="piece11_delay_send" value="-60.0"/>
     <PARAM id="piece11_dynamics" value="0.0"/>
     <PARAM id="piece11_eq_high_freq" value="8000.0"/>
     <PARAM id="piece11_eq_high_gain" value="0.0"/>
@@ -1015,7 +1015,7 @@
     <PARAM id="piece12_comp_release" value="120.0"/>
     <PARAM id="piece12_comp_threshold" value="-18.0"/>
     <PARAM id="piece12_decay" value="100.0"/>
-    <PARAM id="piece12_delay_send" value="-18.0"/>
+    <PARAM id="piece12_delay_send" value="-60.0"/>
     <PARAM id="piece12_dynamics" value="0.0"/>
     <PARAM id="piece12_eq_high_freq" value="8000.0"/>
     <PARAM id="piece12_eq_high_gain" value="0.0"/>
@@ -1115,7 +1115,7 @@
     <PARAM id="piece14_comp_release" value="120.0"/>
     <PARAM id="piece14_comp_threshold" value="-18.0"/>
     <PARAM id="piece14_decay" value="100.0"/>
-    <PARAM id="piece14_delay_send" value="-18.0"/>
+    <PARAM id="piece14_delay_send" value="-60.0"/>
     <PARAM id="piece14_dynamics" value="0.0"/>
     <PARAM id="piece14_eq_high_freq" value="8000.0"/>
     <PARAM id="piece14_eq_high_gain" value="0.0"/>
@@ -1715,7 +1715,7 @@
     <PARAM id="piece2_comp_release" value="100.0"/>
     <PARAM id="piece2_comp_threshold" value="-20.0"/>
     <PARAM id="piece2_decay" value="65.0"/>
-    <PARAM id="piece2_delay_send" value="-8.0"/>
+    <PARAM id="piece2_delay_send" value="-60.0"/>
     <PARAM id="piece2_dynamics" value="0.0"/>
     <PARAM id="piece2_eq_high_freq" value="10000.0"/>
     <PARAM id="piece2_eq_high_gain" value="4.0"/>
@@ -1765,7 +1765,7 @@
     <PARAM id="piece3_comp_release" value="120.0"/>
     <PARAM id="piece3_comp_threshold" value="-18.0"/>
     <PARAM id="piece3_decay" value="100.0"/>
-    <PARAM id="piece3_delay_send" value="-14.0"/>
+    <PARAM id="piece3_delay_send" value="-60.0"/>
     <PARAM id="piece3_dynamics" value="0.0"/>
     <PARAM id="piece3_eq_high_freq" value="8000.0"/>
     <PARAM id="piece3_eq_high_gain" value="0.0"/>
@@ -1815,7 +1815,7 @@
     <PARAM id="piece4_comp_release" value="90.0"/>
     <PARAM id="piece4_comp_threshold" value="-18.0"/>
     <PARAM id="piece4_decay" value="45.0"/>
-    <PARAM id="piece4_delay_send" value="-8.0"/>
+    <PARAM id="piece4_delay_send" value="-60.0"/>
     <PARAM id="piece4_dynamics" value="0.0"/>
     <PARAM id="piece4_eq_high_freq" value="8000.0"/>
     <PARAM id="piece4_eq_high_gain" value="0.0"/>
@@ -1865,7 +1865,7 @@
     <PARAM id="piece5_comp_release" value="90.0"/>
     <PARAM id="piece5_comp_threshold" value="-18.0"/>
     <PARAM id="piece5_decay" value="45.0"/>
-    <PARAM id="piece5_delay_send" value="-8.0"/>
+    <PARAM id="piece5_delay_send" value="-60.0"/>
     <PARAM id="piece5_dynamics" value="0.0"/>
     <PARAM id="piece5_eq_high_freq" value="8000.0"/>
     <PARAM id="piece5_eq_high_gain" value="0.0"/>
@@ -1915,7 +1915,7 @@
     <PARAM id="piece6_comp_release" value="90.0"/>
     <PARAM id="piece6_comp_threshold" value="-18.0"/>
     <PARAM id="piece6_decay" value="45.0"/>
-    <PARAM id="piece6_delay_send" value="-8.0"/>
+    <PARAM id="piece6_delay_send" value="-60.0"/>
     <PARAM id="piece6_dynamics" value="0.0"/>
     <PARAM id="piece6_eq_high_freq" value="8000.0"/>
     <PARAM id="piece6_eq_high_gain" value="0.0"/>
@@ -1965,7 +1965,7 @@
     <PARAM id="piece7_comp_release" value="90.0"/>
     <PARAM id="piece7_comp_threshold" value="-18.0"/>
     <PARAM id="piece7_decay" value="45.0"/>
-    <PARAM id="piece7_delay_send" value="-8.0"/>
+    <PARAM id="piece7_delay_send" value="-60.0"/>
     <PARAM id="piece7_dynamics" value="0.0"/>
     <PARAM id="piece7_eq_high_freq" value="8000.0"/>
     <PARAM id="piece7_eq_high_gain" value="0.0"/>
@@ -2015,7 +2015,7 @@
     <PARAM id="piece8_comp_release" value="120.0"/>
     <PARAM id="piece8_comp_threshold" value="-18.0"/>
     <PARAM id="piece8_decay" value="100.0"/>
-    <PARAM id="piece8_delay_send" value="-18.0"/>
+    <PARAM id="piece8_delay_send" value="-60.0"/>
     <PARAM id="piece8_dynamics" value="0.0"/>
     <PARAM id="piece8_eq_high_freq" value="8000.0"/>
     <PARAM id="piece8_eq_high_gain" value="0.0"/>
@@ -2065,7 +2065,7 @@
     <PARAM id="piece9_comp_release" value="120.0"/>
     <PARAM id="piece9_comp_threshold" value="-18.0"/>
     <PARAM id="piece9_decay" value="100.0"/>
-    <PARAM id="piece9_delay_send" value="-18.0"/>
+    <PARAM id="piece9_delay_send" value="-60.0"/>
     <PARAM id="piece9_dynamics" value="0.0"/>
     <PARAM id="piece9_eq_high_freq" value="8000.0"/>
     <PARAM id="piece9_eq_high_gain" value="0.0"/>
