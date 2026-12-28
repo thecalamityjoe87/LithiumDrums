@@ -392,7 +392,7 @@ swap between the installed kits and reports where every mic goes.
 
 ### Slots: filling and emptying
 
-The Kit tab's Slots view has the same 24 slots for every kit
+The Kit tab's Pieces view has the same 24 slots for every kit
 (`src/engine/KitSlots.cpp`), in a 6 × 4 grid: Kick, Snare, Snare 2, Hi-Hat,
 Tom 1-3, Floor Tom 1-2, Crash 1-3, Splash, Ride, China, and Extra 1-9. When a
 kit loads, each of its pieces goes, in kit order, to the first free slot of

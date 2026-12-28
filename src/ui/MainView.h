@@ -22,6 +22,12 @@ public:
     explicit MainView (LithiumDrumsProcessor&);
 
     void showTab (Tab);
+
+    /** Escape: from the Library back to the page before it, or from Pieces to
+        the stage. False if there's nothing to go back from, or a panel is
+        open on top (which Escape closes by itself). */
+    bool goBack();
+
     void paint (juce::Graphics&) override;
     void resized() override;
 

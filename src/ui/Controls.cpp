@@ -234,6 +234,48 @@ void ChevronButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDow
     g.strokePath (chevron, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
+namespace
+{
+    constexpr float backChevronWidth = 4.0f, backGap = 8.0f, backTracking = 0.06f;
+
+    juce::Font backFont()    { return theme::label (14.0f, theme::Weight::semibold); }
+}
+
+BackButton::BackButton() : juce::TextButton ("Back") {}
+
+void BackButton::setDestination (const juce::String& page)
+{
+    setButtonText ("Back to " + page);
+    setTooltip ("Go back to " + page + " (Esc)");
+}
+
+int BackButton::getIdealWidth()
+{
+    return juce::roundToInt (theme::getTrackedTextWidth (getButtonText().toUpperCase(), backFont(), backTracking)
+                             + backChevronWidth + backGap) + 2 * theme::space::md;
+}
+
+void BackButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
+{
+    getLookAndFeel().drawButtonBackground (g, *this, {}, isMouseOver, isDown);
+
+    // The chevron and the text as one group, centered.
+    const auto label = getButtonText().toUpperCase();
+    const auto textWidth = theme::getTrackedTextWidth (label, backFont(), backTracking);
+    auto group = getLocalBounds().toFloat().withSizeKeepingCentre (backChevronWidth + backGap + textWidth, (float) getHeight());
+    const auto icon = group.removeFromLeft (backChevronWidth);
+    group.removeFromLeft (backGap);
+
+    juce::Path chevron;
+    chevron.startNewSubPath (icon.getRight(), icon.getCentreY() - backChevronWidth);
+    chevron.lineTo (icon.getX(), icon.getCentreY());
+    chevron.lineTo (icon.getRight(), icon.getCentreY() + backChevronWidth);
+
+    g.setColour (theme::colours::text);
+    g.strokePath (chevron, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    theme::drawTrackedText (g, label, backFont(), backTracking, group.withRight (group.getRight() + 2.0f), juce::Justification::centredLeft);
+}
+
 //==============================================================================
 namespace
 {

@@ -8,13 +8,15 @@ namespace lithium
 
 class GroovesPage;
 
-/** The Kit tab, in one of two views (switched at the top right):
+/** The Kit tab, in one of two views:
       - Stage: the rendered kit, filling the tab. Clicking a piece selects
         and plays it; a card at the bottom left has the selected piece's model,
         volume, mute and solo, and a way to the Edit tab. A card at the
         bottom right plays and stops the groove picked on the Grooves tab.
-      - Slots: a card per piece (see SlotGrid), for building a kit of your
-        own by swapping pieces in from other kits. */
+        The Pieces button at the top right opens the other view.
+      - Pieces: a card per piece (see SlotGrid), for building a kit of your
+        own by swapping pieces in from other kits. A back button at the top
+        left returns to the stage. So do Escape and a click on the Kit tab. */
 class KitPage final : public juce::Component, private juce::ChangeListener
 {
 public:
@@ -27,6 +29,9 @@ public:
 
     /** The page whose groove selection the stage's groove card plays. */
     void setGroovesPage (GroovesPage&);
+
+    /** Goes from the Pieces view back to the stage. False if it was there already. */
+    bool leaveSlots();
 
     /** The middle of the kick drum on the stage, across this page: the
         kit's visual middle, which the header's preset group lines up with. */
@@ -51,7 +56,8 @@ private:
     std::unique_ptr<PieceCard> card;
     std::unique_ptr<GrooveCard> grooveCard;
     std::unique_ptr<HihatIndicator> hihat;
-    juce::TextButton stageButton { "Stage" }, slotsButton { "Slots" };
+    juce::TextButton piecesButton { "Pieces" };  // from Stage to Pieces
+    BackButton backButton;                       // from Pieces to Stage
     juce::Viewport slotView;
     SlotGrid slots;
 };

@@ -339,8 +339,14 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
         auto button = std::make_unique<TabButton> (name, tab);
         button->onClick = [this, b = button.get()]
         {
-            if (b->getToggleState())
+            // Also called as another tab switches this one off.
+            if (! b->getToggleState())
+                return;
+
+            if (shownTab != b->tab)
                 tabChosen (b->tab);
+            else if (onTabClickedAgain)
+                onTabClickedAgain (b->tab);
         };
         addAndMakeVisible (*button);
         tabs.push_back (std::move (button));
@@ -356,9 +362,13 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
     libraryButton.setTooltip ("Every kit and preset, and more kits to download");
     libraryButton.onClick = [this]
     {
+        // Also called as a tab switches this one off.
+        if (! libraryButton.getToggleState())
+            return;
+
         if (shownTab == Tab::library)
-            setTab (tabBeforeLibrary);
-        else if (libraryButton.getToggleState())
+            leaveLibrary();
+        else
             tabChosen (Tab::library);
     };
     addAndMakeVisible (libraryButton);
@@ -397,7 +407,7 @@ HeaderBar::~HeaderBar()
 void HeaderBar::tabChosen (Tab t)
 {
     if (t == Tab::library && shownTab != Tab::library)
-        tabBeforeLibrary = shownTab;
+        tabBeforeLibrary = shownTab.value_or (Tab::kit);
 
     shownTab = t;
 
@@ -413,6 +423,21 @@ void HeaderBar::setTab (Tab t)
     for (auto& b : tabs)
         if (b->tab == t)
             b->setToggleState (true, juce::sendNotificationSync);
+}
+
+void HeaderBar::leaveLibrary()
+{
+    if (shownTab == Tab::library)
+        setTab (tabBeforeLibrary);
+}
+
+juce::String HeaderBar::getPageBeforeLibrary() const
+{
+    for (const auto& b : tabs)
+        if (b->tab == tabBeforeLibrary)
+            return b->getName();
+
+    return {};
 }
 
 //==============================================================================

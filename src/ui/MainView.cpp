@@ -19,6 +19,12 @@ MainView::MainView (LithiumDrumsProcessor& p)
       pieceBrowser (p)
 {
     header.onTabChanged = [this] (Tab t) { showTab (t); };
+    header.onTabClickedAgain = [this] (Tab t)
+    {
+        // Coming from another tab, Kit keeps the view it was left in; clicked again, it's the stage.
+        if (t == Tab::kit)
+            kitPage.leaveSlots();
+    };
     header.onShowAbout = [this] { showPanel (&aboutPanel); };
     header.onShowSettings = [this] { showPanel (&settingsPanel); };
     header.onShowMidi = [this] { showPanel (&midiPanel); };
@@ -43,6 +49,7 @@ MainView::MainView (LithiumDrumsProcessor& p)
     aboutPanel.onClose = [this] { showPanel (nullptr); };
     settingsPanel.onClose = [this] { showPanel (nullptr); };
     libraryPage.onPrompt = [this] (PromptPanel::Request r) { showPrompt (std::move (r)); };
+    libraryPage.onBack = [this] { header.leaveLibrary(); };
     midiPanel.onClose = [this] { showPanel (nullptr); };
 
     // Importing MIDI grooves: the page picks the folder, the card does the rest.
@@ -120,8 +127,26 @@ void MainView::showPanel (OverlayPanel* panel)
         panel->grabKeyboardFocus();
 }
 
+bool MainView::goBack()
+{
+    for (const auto* panel : std::initializer_list<const juce::Component*> { &aboutPanel, &settingsPanel, &midiPanel, &importPanel, &pieceBrowser, &prompt })
+        if (panel->isVisible())
+            return false;
+
+    if (libraryPage.isVisible())
+    {
+        header.leaveLibrary();
+        return true;
+    }
+
+    return kitPage.isVisible() && kitPage.leaveSlots();
+}
+
 void MainView::showTab (Tab t)
 {
+    if (t == Tab::library)
+        libraryPage.setBackDestination (header.getPageBeforeLibrary());
+
     libraryPage.setVisible (t == Tab::library);
     kitPage.setVisible (t == Tab::kit);
     editPage.setVisible (t == Tab::edit);

@@ -556,20 +556,13 @@ KitPage::KitPage (LithiumDrumsProcessor& p)
     slotView.getVerticalScrollBar().setColour (juce::ScrollBar::thumbColourId, theme::colours::borderStrong);
     addChildComponent (slotView);
 
-    // Stage | Slots, as one segmented switch.
-    for (auto* b : { &stageButton, &slotsButton })
-    {
-        b->setClickingTogglesState (true);
-        b->setRadioGroupId (3);
-        addAndMakeVisible (b);
-    }
+    piecesButton.setTooltip ("Every piece of the kit: swap pieces in from your other kits to build your own");
+    piecesButton.onClick = [this] { showSlots (true); };
+    addAndMakeVisible (piecesButton);
 
-    stageButton.setConnectedEdges (juce::Button::ConnectedOnRight);
-    slotsButton.setConnectedEdges (juce::Button::ConnectedOnLeft);
-    stageButton.setTooltip ("The kit on stage: click a piece to select and play it");
-    slotsButton.setTooltip ("A slot per piece: swap pieces in from your other kits to build your own");
-    stageButton.onClick = [this] { if (stageButton.getToggleState()) showSlots (false); };
-    slotsButton.onClick = [this] { if (slotsButton.getToggleState()) showSlots (true); };
+    backButton.setDestination ("Stage");
+    backButton.onClick = [this] { leaveSlots(); };
+    addChildComponent (backButton);
 
     processor.addChangeListener (this);
     updateKitInfo();
@@ -586,16 +579,26 @@ void KitPage::setGroovesPage (GroovesPage& page)
     grooveCard->setGroovesPage (page);
 }
 
+bool KitPage::leaveSlots()
+{
+    if (! processor.kitSlotsView)
+        return false;
+
+    showSlots (false);
+    return true;
+}
+
 void KitPage::showSlots (bool s)
 {
     // Kept in the processor, so the view survives closing the window.
     processor.kitSlotsView = s;
-    (s ? slotsButton : stageButton).setToggleState (true, juce::dontSendNotification);
     stage.setVisible (! s);
     card->setVisible (! s);
     grooveCard->setVisible (! s);
     hihat->setVisible (false);   // resized() shows it where it belongs
     slotView.setVisible (s);
+    backButton.setVisible (s);
+    piecesButton.setVisible (! s);
     resized();
     repaint();
 }
@@ -633,11 +636,11 @@ void KitPage::paint (juce::Graphics& g)
     g.setColour (colours::textMuted);
     const auto title = "PIECES" + (shownKit != nullptr ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + shownKit->credits.name.toUpperCase()
                                                        : juce::String());
-    drawTrackedText (g, title, label (12.5f), 0.1f, { (float) space::page, 0.0f, 600.0f, (float) slotView.getY() },
+    drawTrackedText (g, title, label (12.5f), 0.1f, { (float) (backButton.getRight() + space::lg), 0.0f, 600.0f, (float) slotView.getY() },
                      juce::Justification::centredLeft);
     g.setFont (body (type::small));
     g.drawText ("Click a model to swap in a piece from another kit, or Add to fill an empty slot.",
-                juce::Rectangle<int> (space::page, 0, slotView.getWidth() - 2 * 76 - space::lg, slotView.getY()),
+                juce::Rectangle<int> (space::page, 0, slotView.getWidth(), slotView.getY()),
                 juce::Justification::centredRight, true);
 
     if (shownKit == nullptr)
@@ -660,6 +663,9 @@ void KitPage::resized()
 {
     using namespace theme;
 
+    // The size of the header's Library button.
+    constexpr int piecesButtonWidth = 72, piecesButtonHeight = 36;
+
     stage.setBounds (getLocalBounds());
     // Bottom left: only floor and stand feet there, which can't be clicked anyway.
     card->setBounds (space::page, getHeight() - space::page - PieceCard::height, PieceCard::width, PieceCard::height);
@@ -677,14 +683,13 @@ void KitPage::resized()
     {
         const auto x = juce::jlimit (space::page, getWidth() - HihatIndicator::width - space::page,
                                      juce::roundToInt (hatBounds->getCentreX()) + space::md + space::sm);
-        const auto y = std::max (space::md + size::button + space::md, juce::roundToInt (hatBounds->getY()) - HihatIndicator::height / 2 + space::xs);
+        const auto y = std::max (space::page + piecesButtonHeight + space::md, juce::roundToInt (hatBounds->getY()) - HihatIndicator::height / 2 + space::xs);
         hihat->setBounds (x, y, HihatIndicator::width, HihatIndicator::height);
     }
 
-    // The view switch, top right.
-    auto switchArea = juce::Rectangle<int> (getWidth() - space::page - 2 * 76, space::md, 2 * 76, size::button);
-    stageButton.setBounds (switchArea.removeFromLeft (76));
-    slotsButton.setBounds (switchArea);
+    backButton.setBounds (space::page, space::md, backButton.getIdealWidth(), size::button);
+
+    piecesButton.setBounds (getWidth() - space::page - piecesButtonWidth, space::page, piecesButtonWidth, piecesButtonHeight);
 
     const auto slotsTop = space::md + size::button + space::md;
     slotView.setBounds (getLocalBounds().withTrimmedTop (slotsTop).reduced (space::page, 0).withTrimmedBottom (space::md));

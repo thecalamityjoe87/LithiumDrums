@@ -5,7 +5,7 @@
 namespace lithium
 {
 
-/** The Kit tab's Slots view: the same 6 x 4 grid of slots for every kit
+/** The Kit tab's Pieces view: the same 6 x 4 grid of slots for every kit
     (see engine/KitSlots.h). A slot with a piece shows a picture of it, the
     model it plays (click to swap it), its level, mute and solo; clicking
     the card plays its piece (and selects it), as on the stage, and the

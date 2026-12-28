@@ -46,6 +46,10 @@ bool LithiumDrumsEditor::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
+    // Reaches here from any control that has no use for it itself.
+    if (key == juce::KeyPress::escapeKey)
+        return view.goBack();
+
     return false;
 }
 

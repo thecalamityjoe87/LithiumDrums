@@ -107,6 +107,23 @@ private:
     const Direction direction;
 };
 
+/** The way out of a view that fills the page: a chevron and "Back to
+    <where>". It goes at the top left of the page, so it's always found in
+    the same place. */
+class BackButton final : public juce::TextButton
+{
+public:
+    BackButton();
+
+    /** Names the page it goes back to. */
+    void setDestination (const juce::String& page);
+
+    /** As wide as its text needs. */
+    int getIdealWidth();
+
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+};
+
 /** Strikes a drum once (an audition): an impact mark, the dot where the
     stick lands with short rays around it, to the left of the text "Strike".
     With no text it's just the mark, for a narrow button. Not a play

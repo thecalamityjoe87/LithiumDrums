@@ -30,9 +30,16 @@ public:
     ~HeaderBar() override;
 
     std::function<void (Tab)> onTabChanged;
+    std::function<void (Tab)> onTabClickedAgain;    // a click on the tab that's already open
     std::function<void()> onShowAbout, onShowSettings, onShowMidi;
     std::function<void (PromptPanel::Request)> onPrompt;   // asks something (a preset's name), or reports a problem
     void setTab (Tab);
+
+    /** From the Library, back to the page it was opened from. */
+    void leaveLibrary();
+
+    /** That page's name. */
+    juce::String getPageBeforeLibrary() const;
 
     /** Opens one of the menu's items: "MIDI mapping", "Settings" or "About
         and credits". False if there's no such item. */
@@ -91,7 +98,8 @@ private:
     ChevronButton nextPreset { "Next preset", ChevronButton::Direction::right };
     RandomButton randomPreset { "Random preset", "Load a random preset from the kits you have", false };
     juce::TextButton libraryButton { "Library" };
-    Tab shownTab = Tab::kit, tabBeforeLibrary = Tab::kit;
+    std::optional<Tab> shownTab;                    // none until the first setTab()
+    Tab tabBeforeLibrary = Tab::kit;
     std::unique_ptr<UndoButton> undoButton, redoButton;
     std::unique_ptr<MenuButton> menuButton;
     std::optional<int> presetGroupCenter;

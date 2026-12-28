@@ -25,7 +25,10 @@ namespace lithium
     A library that isn't installed looks the same, with its presets grayed, so
     it's clear what a download brings. Choosing a preset loads it and stays on
     the page, to try one after another; so do the up and down arrow keys.
-    Right-clicking a preset or a collection renames, sorts or deletes it. */
+    Right-clicking a preset or a collection renames, sorts or deletes it.
+
+    No tab is lit while it's open, so a back button at the top left names the
+    page it was opened from and returns there. So does Escape. */
 class LibraryPage final : public juce::Component,
                           private juce::KeyListener,
                           private juce::ChangeListener,
@@ -37,6 +40,12 @@ public:
 
     /** Asks something, or reports a problem, over the whole UI (see PromptPanel). */
     std::function<void (PromptPanel::Request)> onPrompt;
+
+    /** The back button, or Escape in an empty search. */
+    std::function<void()> onBack;
+
+    /** Names the page the back button goes to. */
+    void setBackDestination (const juce::String& page)    { backButton.setDestination (page); resized(); }
 
     /** Re-reads the kits and presets. Showing the page does this too. */
     void refresh();
@@ -111,6 +120,7 @@ private:
 
     std::optional<PendingStrike> pendingStrike;  // a drum clicked on a kit that has to load first
 
+    BackButton backButton;
     RowList scopeList, list;
     juce::TextEditor search;
     TagChips tagChips;

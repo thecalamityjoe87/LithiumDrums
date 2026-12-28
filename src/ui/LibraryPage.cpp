@@ -377,9 +377,24 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
     search.setFont (body (type::body));
     search.setIndents (10, 6);
     search.onTextChange = [this] { rebuildList(); };
-    search.onEscapeKey = [this] { search.clear(); rebuildList(); };
+    search.onEscapeKey = [this]
+    {
+        // The first Escape clears the search, the next leaves the page.
+        if (search.isEmpty())
+        {
+            if (onBack)
+                onBack();
+
+            return;
+        }
+
+        search.clear();
+        rebuildList();
+    };
     addAndMakeVisible (search);
 
+    backButton.onClick = [this] { if (onBack) onBack(); };
+    addAndMakeVisible (backButton);
 
     tagChips.onToggle = [this] (const juce::String& tag)
     {
@@ -1304,6 +1319,8 @@ void LibraryPage::resized()
 
     auto area = getLocalBounds().reduced (space::page);
     scopeCard = area.removeFromLeft (scopeWidth);
+    backButton.setBounds (scopeCard.removeFromTop (size::button).withWidth (backButton.getIdealWidth()));
+    scopeCard.removeFromTop (space::sm);
     area.removeFromLeft (space::md);
     listCard = area.removeFromRight (listWidth);
     area.removeFromRight (space::md);

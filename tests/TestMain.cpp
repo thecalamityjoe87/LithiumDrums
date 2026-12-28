@@ -370,7 +370,7 @@ private:
             editor->setVisible (true);
 
             // The Kit tab's slot cards, so their volume sliders are checked too.
-            if (auto* slots = findButton (*editor, "Slots"))
+            if (auto* slots = findButton (*editor, "Pieces"))
                 slots->triggerClick();
 
             settleTick = ticks;
