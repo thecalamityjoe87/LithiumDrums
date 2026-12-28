@@ -36,7 +36,7 @@ The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear i
 
 Switch the Kit page to Slots and every kit becomes the same grid of 24 slots. Swap any piece for the same kind of piece from any kit you have installed (a different snare, a bigger floor tom, another ride), fill the empty slots with extra toms, cymbals or percussion, and save the result as a preset. "Ambience follows piece" brings the swapped piece's own overhead and room sound along with it.
 
-In each slot's list, the play button beside a piece lets you hear it before you change anything. The button in the slot's corner opens the piece browser: a window with a picture of every piece your kits have for that slot, where you can play each of its hits (a snare's center, rimshot and side stick, a hi-hat's open and closed) and use the one you like.
+In each slot's list, the play button beside a piece lets you hear it before you change anything. The button in the slot's corner opens the piece browser: a window with a picture of every piece your kits have for that slot, kit by kit, where you can search, play each of its hits (a snare's center, rimshot and side stick, a hi-hat's open and closed) and use the one you like.
 
 ### Shape every drum
 

@@ -561,6 +561,47 @@ public:
                 expect (waitForKit (processor));
             }
 
+            beginTest ("The piece browser's search and arrow keys find pieces, and change nothing");
+            {
+                const auto snare = pieceIndex (*processor.getKitInfo(), "snare");
+                const auto before = processor.getPieceSwaps();
+                const juce::String hostSnare ("Kit preset-host Lithium Brass Snare 14x6.5"), otherSnare ("Kit preset-other Lithium Brass Snare 14x6.5");
+                PieceBrowser browser (processor);
+                browser.setSize (1280, 800);
+                browser.open (processor.getKitInfo()->pieces[(size_t) snare].slot);
+
+                juce::TextEditor* search = nullptr;
+
+                for (auto* child : browser.getChildren())
+                    if (auto* editor = dynamic_cast<juce::TextEditor*> (child))
+                        search = editor;
+
+                expect (search != nullptr);
+                search->setText ("BRASS preset-host", false);
+                search->onTextChange();
+                expect (findNamed (browser, hostSnare) != nullptr);
+                expect (findNamed (browser, otherSnare) == nullptr);
+
+                search->setText ("no such piece", false);
+                search->onTextChange();
+                expect (findNamed (browser, hostSnare) == nullptr);
+
+                // With nothing listed the arrow keys have nowhere to go.
+                for (const auto code : { juce::KeyPress::leftKey, juce::KeyPress::rightKey, juce::KeyPress::upKey, juce::KeyPress::downKey })
+                    expect (browser.keyPressed (juce::KeyPress (code)));
+
+                expect (browser.createComponentSnapshot (browser.getLocalBounds()).isValid());
+                search->onEscapeKey();          // clears it
+                expect (findNamed (browser, hostSnare) != nullptr && findNamed (browser, otherSnare) != nullptr);
+
+                // Off every end, and still nothing is swapped.
+                for (const auto code : { juce::KeyPress::rightKey, juce::KeyPress::downKey, juce::KeyPress::leftKey, juce::KeyPress::upKey })
+                    for (int i = 0; i < 10; ++i)
+                        expect (browser.keyPressed (juce::KeyPress (code)));
+
+                expect (processor.getPieceSwaps() == before);
+            }
+
             beginTest ("A piece preview plays the hit it's asked for");
             {
                 KitManifest kit;

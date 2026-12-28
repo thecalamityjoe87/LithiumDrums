@@ -2,22 +2,23 @@
 
 #include "InfoPanels.h"
 #include "KitLibrary.h"
-#include "RowList.h"
 
 namespace lithium
 {
 
 /** A window over the UI with every piece your kits have for one of the Kit
-    tab's slots, opened by the button in the slot's corner. On the left, which
-    kits to look in; in the middle, the pieces, as pictures in their kits' own
-    finishes; on the right, the chosen piece and a button for each of its
+    tab's slots, opened by the button in the slot's corner. The pieces are
+    pictures on shelves, in their kits' own finishes, with each kit's name
+    above its pieces: small kits share a shelf, and a big one scrolls along
+    its own. On the right is the chosen piece, with a button for each of its
     hits, to hear it.
 
     Clicking a piece chooses it and plays it as it was recorded (see
     PiecePreview); the loaded kit doesn't change until OK, which swaps it into
     the slot (see engine/PieceSwap.h). A double-click only plays it twice, so
-    trying pieces out never swaps one in by accident. The arrow keys go
-    through the pieces, Return is OK and Escape is Cancel. */
+    trying pieces out never swaps one in by accident. Left and right go through
+    the pieces, up and down through the shelves; Return is OK and Escape is
+    Cancel. */
 class PieceBrowser final : public OverlayPanel, private juce::ChangeListener
 {
 public:
@@ -36,6 +37,8 @@ public:
 
 private:
     class Tile;
+    class ArrowButton;
+    class KitPieces;
     class HitButton;
 
     /** A piece of an installed kit that fits the slot. */
@@ -55,9 +58,11 @@ private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
 
     void findChoices (const kitlibrary::Library&);
-    void showScope (const juce::String&);
+    void fillShelves();
     void select (int index, bool play);
     void step (int delta);
+    void stepShelf (int delta);
+    std::pair<int, int> findSelected() const;   // its kit's part of the shelves and its place there, or -1s
     void hear (const juce::String& articulationId);
     void use();
 
@@ -72,17 +77,15 @@ private:
     int selected = -1;                  // an index into them
     juce::Image selectedPicture;
 
-    juce::String scope { "all" };       // "all", or "pack:<id>"
-    std::vector<RowList::Row> scopeRows;
-    RowList scopeList;
-
+    juce::TextEditor search;
+    juce::TextButton moreButton { "Get more kits" };
     juce::Viewport view;
-    juce::Component grid;               // the tiles' parent, scrolled by the viewport
-    std::vector<std::unique_ptr<Tile>> tiles;
+    juce::Component shelfHolder;        // the kits' parent, scrolled by the viewport
+    std::vector<std::unique_ptr<KitPieces>> shelves;
     std::vector<std::unique_ptr<HitButton>> hits;
     juce::TextButton okButton { "OK" };
 
-    juce::Rectangle<int> gridArea, sideArea, hitsArea;
+    juce::Rectangle<int> shelfArea, pictureArea, textArea, hitsArea;
 };
 
 } // namespace lithium
