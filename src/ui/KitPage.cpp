@@ -560,7 +560,7 @@ KitPage::KitPage (LithiumDrumsProcessor& p)
     piecesButton.onClick = [this] { showSlots (true); };
     addAndMakeVisible (piecesButton);
 
-    backButton.setDestination ("Stage");
+    backButton.setDestination ("Kit");    // the app never calls the stage by name
     backButton.onClick = [this] { leaveSlots(); };
     addChildComponent (backButton);
 

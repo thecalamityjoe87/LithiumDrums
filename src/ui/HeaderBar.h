@@ -38,7 +38,7 @@ public:
     /** From the Library, back to the page it was opened from. */
     void leaveLibrary();
 
-    /** That page's name. */
+    /** That page's name: a tab's, or Pieces for the Kit tab in that view. */
     juce::String getPageBeforeLibrary() const;
 
     /** Opens one of the menu's items: "MIDI mapping", "Settings" or "About

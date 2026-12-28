@@ -433,6 +433,9 @@ void HeaderBar::leaveLibrary()
 
 juce::String HeaderBar::getPageBeforeLibrary() const
 {
+    if (tabBeforeLibrary == Tab::kit && processor.kitSlotsView)
+        return "Pieces";
+
     for (const auto& b : tabs)
         if (b->tab == tabBeforeLibrary)
             return b->getName();

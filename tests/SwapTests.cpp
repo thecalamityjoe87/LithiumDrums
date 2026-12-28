@@ -1097,7 +1097,7 @@ public:
                 {
                     slots->onClick();
                     expect (own.kitSlotsView && slotsBack->isVisible() && ! slots->isVisible());
-                    expectEquals (slotsBack->getButtonText(), juce::String ("Back to Stage"));
+                    expectEquals (slotsBack->getButtonText(), juce::String ("Back to Kit"));
 
                     if (byKey)
                         expect (editor->keyPressed (escape));
@@ -1111,6 +1111,7 @@ public:
                 // The Library opened from Pieces goes back to Pieces.
                 slots->onClick();
                 header->setTab (Tab::library);
+                expectEquals (libraryBack->getButtonText(), juce::String ("Back to Pieces"));
                 expect (editor->keyPressed (escape));
                 expect (kitPage->isVisible() && own.kitSlotsView);
 
