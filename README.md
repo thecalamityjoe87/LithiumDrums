@@ -16,7 +16,7 @@ Lithium Drums plays sampled acoustic drums the way a real kit is recorded: every
 
 The sounds come from eleven free drum libraries recorded by other people, sixteen kits in all, from a hand-made vintage Polish kit to metal kits recorded with seventeen mics. Lithium Drums downloads and converts them for you, so there's nothing to unzip or import. Large kits stream from disk: DRSKit takes about 360 MB of RAM instead of 3 GB.
 
-It's early software. Everything below works, but expect rough edges, and expect things to change before 1.0.
+Projects and presets you make now will keep working in later 1.x versions. If something doesn't work, please [open an issue](../../issues).
 
 ## What it can do
 
