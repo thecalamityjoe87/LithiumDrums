@@ -1,6 +1,7 @@
 #include "MicsModule.h"
 
 #include "KitArt.h"
+#include "MachineArt.h"
 #include "LithiumAssets.h"
 #include "engine/MicEmulation.h"
 #include "SlotGrid.h"
@@ -606,6 +607,27 @@ void MicsModule::buildKitPicture()
     kitPicture = {};
     kitPicture.builtFor = kit;
     kitPicture.pieceRects.assign (kit->pieces.size(), {});
+
+    // The drum machine, for a kit that's drawn as one: a photo of it, with its keys to click.
+    if (kitart::isMachine (machineart::ownKitOf (*kit)))
+    {
+        const auto machine = machineart::load();
+        kitPicture.full = machine.picture.getClippedImage (machine.body).createCopy();
+
+        for (const auto& key : machine.keys)
+        {
+            const auto piece = machineart::pieceFor (key, *kit);
+            const auto rect = key.rect - machine.body.getPosition();
+
+            if (piece >= 0 && kitPicture.pieceRects[(size_t) piece].isEmpty())
+                kitPicture.pieceRects[(size_t) piece] = rect.toFloat();
+
+            kitPicture.hitLayers.push_back ({ true, piece, 1.0f, rect, key.image, {} });
+        }
+
+        return;
+    }
+
 
     const auto json = juce::JSON::parse (juce::String::fromUTF8 (LithiumAssets::layout_json, LithiumAssets::layout_jsonSize));
     const auto* order = json["drawOrderBackToFront"].getArray();

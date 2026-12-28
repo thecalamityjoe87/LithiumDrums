@@ -327,6 +327,30 @@
       "unpackedSize": 1384743293
     },
     {
+      "id": "freepats-synth-percussion",
+      "name": "FreePats Synth Drums",
+      "type": "kits",
+      "author": "Roberto (FreePats)",
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "homepage": "https://freepats.zenvoid.org/Percussion/electric-percussion.html",
+      "description": "A vintage analog drum machine sound, made from scratch on software synthesizers: a deep, a punchy and a long kick, three snares, tight hi-hats, tuned toms, clap, shaker and claves.",
+      "picture": { "finish": "freepats-synth-drums", "without": ["crash2", "china", "splash"] },
+      "kits": [
+        "FreePats Synth Drums"
+      ],
+      "presets": [],
+      "downloads": [
+        {
+          "url": "https://freepats.zenvoid.org/Percussion/SynthesizerPercussion/SynthesizerPercussion-SFZ-20220718.7z",
+          "size": 1853650
+        }
+      ],
+      "unpackedSize": 2928199
+    },
+    {
       "id": "groove-midi-dataset",
       "name": "Groove MIDI Dataset",
       "type": "grooves",

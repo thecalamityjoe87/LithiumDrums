@@ -23,7 +23,7 @@ The close mics themselves have trims (level, pan, mute and solo) under "Close mi
 
 ## Emulated mics
 
-Some kits were recorded without overheads or a room: Basalt's kits have only close mics, Big Rusty and Tchimera have close mics and overheads, and Salamander, SM Drums and the Open Source Drum Kit are one stereo pair. For those, Lithium can make the missing pair from the mics the kit does have (`src/engine/MicEmulation.cpp`). It's off until you ask: the Mics card on the Edit page shows an **Emulate** button under the missing pair's knob. An emulated pair is always marked as one. Its mics are drawn faded inside a dashed outline with an **EMULATED** tag, its Mixer strip says "Emulated", and the drum menu calls it "Room (emulated)". **Turn off** takes it away again. Choosing another kit switches emulation off.
+Some kits were recorded without overheads or a room: Basalt's kits have only close mics, the FreePats Synth Drums have no mics at all (each synthesized sound has a close mic channel), Big Rusty and Tchimera have close mics and overheads, and Salamander, SM Drums and the Open Source Drum Kit are one stereo pair. For those, Lithium can make the missing pair from the mics the kit does have (`src/engine/MicEmulation.cpp`). It's off until you ask: the Mics card on the Edit page shows an **Emulate** button under the missing pair's knob. An emulated pair is always marked as one. Its mics are drawn faded inside a dashed outline with an **EMULATED** tag, its Mixer strip says "Emulated", and the drum menu calls it "Room (emulated)". **Turn off** takes it away again. Choosing another kit switches emulation off.
 
 How it's made:
 

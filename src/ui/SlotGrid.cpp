@@ -35,6 +35,11 @@ namespace
         no render of. */
     juce::Image findPicture (const juce::String& kitId, PieceRole role, const juce::String& id, const juce::String& pieceName, int nth)
     {
+        // A synthesized kit's pieces are keys of the drum machine, one picture each.
+        if (kitart::isMachine (kitId))
+            if (const auto key = kitart::load ("finish-" + kitart::finishFor (kitId) + "-slot-" + id + ".webp"); key.isValid())
+                return key;
+
         const char* name = nullptr;
         const auto words = (id + " " + pieceName).toLowerCase();
 
@@ -171,6 +176,7 @@ public:
         // The nth of its kind on the page, so neighbouring toms and crashes
         // show different renders.
         picture = SlotGrid::pictureFor (*info, piece);
+        onMachine = kitart::isMachine (pieceInfo.recordedIn);
         colour = groupColour (lithium::info (role).group);
         model.setPiece (info, piece);
         addAndMakeVisible (model);
@@ -357,8 +363,8 @@ private:
         // Cymbals are all drawn at the scale that fits a crash, so they
         // keep their real sizes: a splash looks smaller than a crash, a
         // ride a little bigger (clamped to the card). Everything else
-        // fills the picture area.
-        if (const auto crash = kitart::load ("slot-crash.webp"); isCymbal (role) && crash.isValid())
+        // fills the picture area, a drum machine's cymbal keys too.
+        if (const auto crash = kitart::load ("slot-crash.webp"); isCymbal (role) && ! onMachine && crash.isValid())
         {
             const auto scale = std::min (iconArea.getWidth() / (float) crash.getWidth(), iconArea.getHeight() / (float) crash.getHeight());
             const auto size = juce::Rectangle<float> ((float) picture.getWidth() * scale, (float) picture.getHeight() * scale);
@@ -406,6 +412,7 @@ private:
     juce::String name;
     PieceRole role = PieceRole::other;
     juce::Image picture;
+    bool onMachine = false;   // the picture is a drum machine's key, not a drum or cymbal
     juce::Colour colour;
     bool selected = false, flashShown = false;
     double flashUntil = 0.0;

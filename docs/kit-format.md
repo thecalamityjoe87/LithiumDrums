@@ -709,6 +709,13 @@ An SFZ mapping adds these keys to the shared ones:
   was unpacked to.
 - An articulation's MIDI note is its `key`, unless `note` gives another (two
   articulations read from one key need two notes); `notes` adds more.
+- `addedSamples` adds sounds of our own to the library's: each names a file in
+  `assets/samples` (built into the importer) and a `key` the SFZ doesn't use,
+  which an articulation then reads like any other. They land in the kit's
+  `audio/added/`. The FreePats kit's Long Kick and Crisp
+  Snare are two, made by `scripts/make-long-kick.py` and
+  `scripts/make-crisp-snare.py`. Say in `conversionNote` that a sound isn't the
+  library's.
 - `openness` and `stroke` are copied to the articulation in `kit.json`, for
   hi-hat steps whose ids aren't standard ones (Tchimera's four edge openings).
 - A zone has one level for all its mics, the average of their regions'. Where
@@ -781,8 +788,8 @@ The imports were verified on DRSKit 2.1 (a kit and four presets), MuldjordKit
 3.0 (a kit and three presets), CrocellKit 1.1 (a kit and three presets), the
 five AVL Drumkits (as the Basalt Kits pack), the Salamander Drumkit (a kit and
 two presets), Virtuosity Drums 0.925 (two kits and four presets), Big Rusty
-Drums 1.100, SM Drums 1.2 (Sforzando edition) and Naked Drums (sfzinstruments
-edition): every note in each MIDI map plays at three velocities, every mic
+Drums 1.100, SM Drums 1.2 (Sforzando edition), Naked Drums (sfzinstruments
+edition) and the FreePats synthesizer percussion (2022-07-18): every note in each MIDI map plays at three velocities, every mic
 channel is audible, and closing the hi-hat chokes the open hi-hat.
 `LithiumDrumsTests --midi-audit` repeats the check for every installed kit.
 

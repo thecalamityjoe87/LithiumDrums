@@ -1963,6 +1963,63 @@ public:
 
             temp.deleteRecursively();
         }
+
+        beginTest ("A mapping can add one of our own sounds to a library's");
+        {
+            const auto temp = makeTemp();
+            const auto source = temp.getChildFile ("source");
+            source.createDirectory();
+            juce::AudioBuffer<float> tick (1, 480);
+            tick.clear();
+            tick.setSample (0, 0, 0.5f);
+
+            if (std::unique_ptr<juce::OutputStream> stream = source.getChildFile ("tick.wav").createOutputStream())
+            {
+                // At the added sound's rate: a kit's samples all have one.
+                const auto wav = juce::AudioFormatWriterOptions().withSampleRate (48000.0).withNumChannels (1).withBitsPerSample (24);
+
+                if (auto writer = juce::WavAudioFormat().createWriterFor (stream, wav))
+                    writer->writeFromAudioSampleBuffer (tick, 0, tick.getNumSamples());
+            }
+
+            source.getChildFile ("kit.sfz").replaceWithText ("<region> sample=tick.wav key=38\n");
+
+            const auto map = [&] (const juce::String& sample)
+            {
+                source.getChildFile ("mapping.json").replaceWithText (R"({ "format": "sfz", "pack": { "name": "Added" }, "mics": "perPiece",
+                    "addedSamples": [ { "sample": ")" + sample + R"(", "key": 34 } ],
+                    "pieces": [ { "id": "snare", "role": "snare", "articulations": [ { "id": "center", "key": 38 } ] },
+                                { "id": "long", "role": "kick", "articulations": [ { "id": "hit", "key": 34 } ] } ],
+                    "kits": [ { "file": "kit.sfz", "name": "Added" } ] })");
+            };
+
+            importer::Options options;
+            options.source = source;
+            options.kitsFolder = temp.getChildFile ("Kits");
+            options.mappingFile = source.getChildFile ("mapping.json");
+            std::vector<importer::ImportedKit> results;
+
+            map ("no-such-sound.wav");
+            expect (importer::importKits (options, results).failed());
+
+            results.clear();
+            map ("long-kick.wav");
+            const auto r = importer::importKits (options, results);
+            expect (r.wasOk() && results.size() == 1, r.getErrorMessage());
+
+            if (r.wasOk() && results.size() == 1)
+            {
+                KitInfo info;
+                juce::String error;
+                expect (KitLoader::loadKit (results[0].folder, MidiMap::kitDefault(), info, error) != nullptr, error);
+                expectEquals ((int) info.pieces.size(), 2);
+                expect (results[0].folder.getChildFile ("audio/added/long-kick.wav").getSize() > 100000);
+            }
+
+            // The library's folder is left as it was.
+            expectEquals (source.getNumberOfChildFiles (juce::File::findFilesAndDirectories), 3);
+            temp.deleteRecursively();
+        }
     }
 
 private:
@@ -2877,6 +2934,62 @@ public:
         expect (high.has_value() && middle.has_value() && low.has_value());
         expect (high > middle && middle > low);
         expect (! stage.getVelocityAt (at (620.7f, 242.0f)).has_value());
+
+        beginTest ("A kit of synthesized sounds is drawn as the drum machine, a key per slot");
+        {
+            const auto machine = machineart::load();
+            expect (machine.picture.isValid() && machine.keys.size() == 16);
+
+            for (const auto& key : machine.keys)
+            {
+                expect (key.slot >= 0 && key.image.isValid() && key.lit.isValid());
+                expect (key.image.getBounds() == key.rect.withZeroOrigin() && key.lit.getBounds() == key.litRect.withZeroOrigin());
+                expect (machine.picture.getBounds().contains (key.litRect) && machine.body.contains (key.rect));
+            }
+
+            // The same kit with a slot for each piece, and a hi-hat that opens.
+            auto synth = std::make_shared<KitInfo> (*info);
+            const char* slotIds[] { "kick", "snare", "hihat", "tom1", "floor1", "floor2", "crash1", "crash2", "ride" };
+
+            for (size_t i = 0; i < synth->pieces.size(); ++i)
+            {
+                synth->pieces[i].slot = kitslots::find (slotIds[i]);
+                synth->pieces[i].recordedIn = "freepats-synth-drums";
+                synth->pieces[i].firstArticulation = (int) i + (i > 2 ? 2 : 0);
+            }
+
+            synth->pieces[2].articulations = { KitArticulationInfo { "closed", "Closed", {}, {} }, KitArticulationInfo { "pedal", "Pedal", {}, {} },
+                                               KitArticulationInfo { "open", "Open", {}, {} } };
+            stage.setKitInfo (synth);
+
+            // The machine isn't zoomed in on, so a point on it is just the picture's, scaled.
+            const auto centerOf = [&] (size_t key) { return machine.keys[key].rect.toFloat().getCentre() / machine.renderScale; };
+
+            for (size_t k = 0; k < machine.keys.size(); ++k)
+            {
+                const auto piece = machineart::pieceFor (machine.keys[k], *synth);
+                expect (stage.getPieceAt (centerOf (k)) == (piece >= 0 ? std::optional (piece) : std::nullopt), "key " + juce::String ((int) k + 1));
+            }
+
+            expect (stage.getPieceAt (centerOf (0)) == 0);
+            expect (! stage.getPieceAt (centerOf (1)).has_value(), "no second kick in this kit");
+            expect (stage.getPieceAt (centerOf (10)) == 2 && stage.getPieceAt (centerOf (11)) == 2, "both hi-hat keys");
+            expect (! stage.getPieceAt ({ 640.0f, 100.0f }).has_value(), "the room isn't clickable");
+
+            const auto& hat = synth->pieces[2];
+            const auto& closedKey = machine.keys[10];
+            const auto& openKey = machine.keys[11];
+            expectEquals (machineart::articulationFor (closedKey, hat), 0);
+            expectEquals (machineart::articulationFor (openKey, hat), 2);
+
+            const auto hit = [&] (int articulation) { return LastHit { hat.firstArticulation + articulation, 0, 0, 100 }.pack(); };
+            expect (machineart::lights (openKey, hat, hit (2)) && ! machineart::lights (closedKey, hat, hit (2)));
+            expect (machineart::lights (closedKey, hat, hit (0)) && ! machineart::lights (openKey, hat, hit (1)));
+
+            // And back to the drums.
+            stage.setKitInfo (info);
+            expect (stage.getPieceAt (at (676.7f, 407.3f)) == 0);
+        }
     }
 };
 

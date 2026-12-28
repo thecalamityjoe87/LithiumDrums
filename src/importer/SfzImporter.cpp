@@ -191,8 +191,8 @@ namespace
     {
     public:
         KitConverter (const sfz::Instrument& i, const juce::var& m, const juce::var& k, juce::File root,
-                      std::map<juce::String, AudioInfo>& audio)
-            : instrument (i), mapping (m), kitEntry (k), sourceRoot (std::move (root)), audioInfo (audio)
+                      std::map<juce::String, AudioInfo>& audio, const std::map<juce::String, juce::File>& added)
+            : instrument (i), mapping (m), kitEntry (k), sourceRoot (std::move (root)), audioInfo (audio), addedAudio (added)
         {
             controllers.insert (instrument.controllerDefaults.begin(), instrument.controllerDefaults.end());
             applyControllers (controllers, mapping["cc"]);
@@ -525,7 +525,8 @@ namespace
                     continue;
                 }
 
-                const auto relative = r.sampleFile.getRelativePathFrom (sourceRoot).replaceCharacter ('\\', '/');
+                const auto relative = addedAudio.count (r.sample) != 0 ? r.sample
+                                                                       : r.sampleFile.getRelativePathFrom (sourceRoot).replaceCharacter ('\\', '/');
 
                 if (relative.startsWith ("..") || juce::File::isAbsolutePath (relative))
                     fail ("Sample " + r.sample + " is outside the folder being imported (" + sourceRoot.getFullPathName() + ")");
@@ -838,6 +839,7 @@ namespace
         const juce::var& kitEntry;
         const juce::File sourceRoot;
         std::map<juce::String, AudioInfo>& audioInfo;
+        const std::map<juce::String, juce::File>& addedAudio;   // PackModel::addedAudio
         juce::AudioFormatManager formats;
 
         Controllers controllers;
@@ -1042,6 +1044,37 @@ juce::Result importSfz (const Options& options, std::vector<ImportedKit>& result
         // --- Convert ------------------------------------------------------------------------
         std::map<juce::String, AudioInfo> audioInfo;   // shared, so headers are read once per file
 
+        // Sounds of our own the mapping adds to the library's, each as a region
+        // on a key the instrument doesn't use. They're files only until the
+        // pack is written.
+        std::vector<std::unique_ptr<juce::TemporaryFile>> addedFiles;
+        std::vector<sfz::Region> addedRegions;
+
+        if (const auto* list = mapping["addedSamples"].getArray())
+        {
+            for (const auto& a : *list)
+            {
+                const auto name = a["sample"].toString();
+                addedFiles.push_back (std::make_unique<juce::TemporaryFile> (name.fromLastOccurrenceOf (".", true, false)));
+                const auto file = addedFiles.back()->getFile();
+
+                if (! writeBuiltInSample (name, file))
+                    fail ("The mapping adds \"" + name + "\", which isn't one of the built-in sounds");
+
+                sfz::Region region;
+                region.sample = "added/" + name;
+                region.sampleFile = file;
+                region.where = "mapping";
+
+                for (const auto* opcode : { "lokey", "hikey", "pitch_keycenter" })
+                    region.opcodes[opcode] = a["key"].toString();
+
+                region.opcodes["volume"] = a.getProperty ("volumeDb", 0.0).toString();
+                pack.addedAudio[region.sample] = file;
+                addedRegions.push_back (region);
+            }
+        }
+
         for (const auto& [file, entry] : kitFiles)
         {
             log ("Reading " + file.getRelativePathFrom (sourceRoot));
@@ -1050,7 +1083,8 @@ juce::Result importSfz (const Options& options, std::vector<ImportedKit>& result
             if (const auto r = sfz::parse (file, instrument); r.failed())
                 fail (r.getErrorMessage());
 
-            pack.kits.push_back (KitConverter (instrument, mapping, entry, sourceRoot, audioInfo).convert());
+            instrument.regions.insert (instrument.regions.end(), addedRegions.begin(), addedRegions.end());
+            pack.kits.push_back (KitConverter (instrument, mapping, entry, sourceRoot, audioInfo, pack.addedAudio).convert());
         }
 
         for (auto& p : presetsFromMapping (mapping, pack.kits))

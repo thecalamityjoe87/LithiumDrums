@@ -237,16 +237,18 @@ public:
             expect (! root.getChildFile ("tar/pack/link").exists());
         }
 
-        beginTest ("7z: a .tar.7z (LZMA) and a plain 7z (LZMA2), decoded as they're read");
+        beginTest ("7z: a .tar.7z (LZMA), a plain 7z (LZMA2) and one with a delta filter, decoded as they're read");
         {
             for (const auto& [archiveName, data, size] : { std::tuple { "kit.tar.7z", test::kitTar7z, sizeof (test::kitTar7z) },
-                                                           std::tuple { "plain.7z", test::plain7z, sizeof (test::plain7z) } })
+                                                           std::tuple { "plain.7z", test::plain7z, sizeof (test::plain7z) },
+                                                           std::tuple { "delta.7z", test::delta7z, sizeof (test::delta7z) } })
             {
                 const auto dest = root.getChildFile (juce::String (archiveName) + "-out");
                 const auto r = packs::extract (write (archiveName, data, size), dest);
                 expect (r.wasOk(), r.getErrorMessage());
                 expectEquals (dest.getChildFile ("kit/readme.txt").loadFileAsString(), juce::String ("hello lithium\n"), archiveName);
                 expectEquals (dest.getChildFile ("kit/audio/hit.wav").getSize(), (juce::int64) 3000, archiveName);
+                expectEquals (dest.getChildFile ("kit/audio/hit.wav").loadFileAsString(), juce::String::repeatedString ("x", 3000), archiveName);
                 expect (! dest.getChildFile ("kit.tar").exists(), "the tar is unpacked, not written out");
             }
         }

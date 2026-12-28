@@ -1,0 +1,283 @@
+{
+  "renderScale": 1.5,
+  "body": [
+    333,
+    420,
+    1254,
+    597
+  ],
+  "keys": [
+    {
+      "slot": "kick",
+      "articulation": "",
+      "picture": "machine-key-1",
+      "rect": [
+        422,
+        765,
+        74,
+        102
+      ],
+      "litRect": [
+        416,
+        737,
+        86,
+        135
+      ]
+    },
+    {
+      "slot": "extra1",
+      "articulation": "",
+      "picture": "machine-key-2",
+      "rect": [
+        490,
+        765,
+        72,
+        102
+      ],
+      "litRect": [
+        484,
+        737,
+        84,
+        135
+      ]
+    },
+    {
+      "slot": "snare",
+      "articulation": "",
+      "picture": "machine-key-3",
+      "rect": [
+        558,
+        765,
+        69,
+        102
+      ],
+      "litRect": [
+        552,
+        737,
+        81,
+        135
+      ]
+    },
+    {
+      "slot": "snare2",
+      "articulation": "",
+      "picture": "machine-key-4",
+      "rect": [
+        625,
+        765,
+        68,
+        102
+      ],
+      "litRect": [
+        620,
+        737,
+        79,
+        135
+      ]
+    },
+    {
+      "slot": "extra2",
+      "articulation": "",
+      "picture": "machine-key-5",
+      "rect": [
+        693,
+        765,
+        66,
+        102
+      ],
+      "litRect": [
+        688,
+        737,
+        76,
+        135
+      ]
+    },
+    {
+      "slot": "tom1",
+      "articulation": "",
+      "picture": "machine-key-6",
+      "rect": [
+        761,
+        765,
+        63,
+        102
+      ],
+      "litRect": [
+        756,
+        737,
+        74,
+        135
+      ]
+    },
+    {
+      "slot": "tom2",
+      "articulation": "",
+      "picture": "machine-key-7",
+      "rect": [
+        829,
+        765,
+        61,
+        102
+      ],
+      "litRect": [
+        823,
+        737,
+        73,
+        135
+      ]
+    },
+    {
+      "slot": "tom3",
+      "articulation": "",
+      "picture": "machine-key-8",
+      "rect": [
+        897,
+        765,
+        58,
+        102
+      ],
+      "litRect": [
+        891,
+        737,
+        70,
+        135
+      ]
+    },
+    {
+      "slot": "floor1",
+      "articulation": "",
+      "picture": "machine-key-9",
+      "rect": [
+        965,
+        765,
+        58,
+        102
+      ],
+      "litRect": [
+        959,
+        737,
+        70,
+        135
+      ]
+    },
+    {
+      "slot": "floor2",
+      "articulation": "",
+      "picture": "machine-key-10",
+      "rect": [
+        1030,
+        765,
+        61,
+        102
+      ],
+      "litRect": [
+        1024,
+        737,
+        73,
+        135
+      ]
+    },
+    {
+      "slot": "hihat",
+      "articulation": "closed",
+      "picture": "machine-key-11",
+      "rect": [
+        1096,
+        765,
+        63,
+        102
+      ],
+      "litRect": [
+        1090,
+        737,
+        74,
+        135
+      ]
+    },
+    {
+      "slot": "hihat",
+      "articulation": "open",
+      "picture": "machine-key-12",
+      "rect": [
+        1161,
+        765,
+        66,
+        102
+      ],
+      "litRect": [
+        1156,
+        737,
+        76,
+        135
+      ]
+    },
+    {
+      "slot": "crash1",
+      "articulation": "",
+      "picture": "machine-key-13",
+      "rect": [
+        1227,
+        765,
+        68,
+        102
+      ],
+      "litRect": [
+        1221,
+        737,
+        79,
+        135
+      ]
+    },
+    {
+      "slot": "ride",
+      "articulation": "",
+      "picture": "machine-key-14",
+      "rect": [
+        1293,
+        765,
+        69,
+        102
+      ],
+      "litRect": [
+        1287,
+        737,
+        81,
+        135
+      ]
+    },
+    {
+      "slot": "extra3",
+      "articulation": "",
+      "picture": "machine-key-15",
+      "rect": [
+        1358,
+        765,
+        72,
+        102
+      ],
+      "litRect": [
+        1352,
+        737,
+        84,
+        135
+      ]
+    },
+    {
+      "slot": "extra4",
+      "articulation": "",
+      "picture": "machine-key-16",
+      "rect": [
+        1424,
+        765,
+        74,
+        102
+      ],
+      "litRect": [
+        1418,
+        737,
+        86,
+        135
+      ]
+    }
+  ]
+}

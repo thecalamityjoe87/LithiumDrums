@@ -143,6 +143,7 @@ target_sources(LithiumDrums PRIVATE
     src/ui/KitPage.cpp
     src/ui/KitStage.cpp
     src/ui/KitArt.cpp
+    src/ui/MachineArt.cpp
     src/ui/ModelPicker.cpp
     src/ui/PieceBrowser.cpp
     src/ui/PresetPanel.cpp
@@ -233,7 +234,8 @@ juce_add_binary_data(LithiumAssets
         assets/irs/spring.flac
         assets/irs/flutter-spring.flac)
 
-# The importer's built-in mappings for known kits.
+# The importer's built-in mappings for known kits, and the sounds they add
+# to them ("addedSamples").
 juce_add_binary_data(LithiumImportMaps
     NAMESPACE   LithiumImportMaps
     HEADER_NAME LithiumImportMaps.h
@@ -248,7 +250,10 @@ juce_add_binary_data(LithiumImportMaps
         assets/import-maps/SMDrums.json
         assets/import-maps/NakedDrums.json
         assets/import-maps/OpenSourceDrumKit.json
-        assets/import-maps/Tchimera.json)
+        assets/import-maps/Tchimera.json
+        assets/import-maps/FreePatsSynthPercussion.json
+        assets/samples/long-kick.wav
+        assets/samples/crisp-snare.wav)
 
 target_compile_definitions(LithiumDrums
     PUBLIC

@@ -82,7 +82,7 @@ private:
     void chooseRow (const Row&);
     void loadPreset (const juce::File&);
     void loadKit (const LibraryIndex::Kit&);
-    void strike (StageSlot, int velocity);
+    void strike (const KitPicture::Target&, int velocity);
     void step (int delta);
     void mainAction();
     void removeShown();
@@ -114,7 +114,7 @@ private:
     struct PendingStrike
     {
         juce::File kit;
-        StageSlot slot;
+        KitPicture::Target target;
         int velocity;
     };
 

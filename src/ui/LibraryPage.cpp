@@ -430,7 +430,7 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
         l->addKeyListener (this);
     }
 
-    picture.onStrike = [this] (StageSlot slot, int velocity) { strike (slot, velocity); };
+    picture.onStrike = [this] (const KitPicture::Target& target, int velocity) { strike (target, velocity); };
     addAndMakeVisible (picture);
 
     details->onMain = [this] { mainAction(); };
@@ -875,7 +875,7 @@ void LibraryPage::loadKit (const LibraryIndex::Kit& kit)
     updateMiddle();
 }
 
-void LibraryPage::strike (StageSlot slot, int velocity)
+void LibraryPage::strike (const KitPicture::Target& target, int velocity)
 {
     const auto* shelf = shownShelf();
     const auto* kit = shownKit();
@@ -887,10 +887,10 @@ void LibraryPage::strike (StageSlot slot, int velocity)
 
     if (info != nullptr && info->folder == kit->folder && kit->folder == processor.getKitFolder())
     {
-        if (const auto piece = info->slotPiece[(size_t) index (slot)]; piece >= 0)
+        if (const auto [piece, articulation] = target.in (*info); piece >= 0)
         {
             processor.getSelection().select (piece);
-            processor.audition (piece, velocity);
+            processor.audition (piece, velocity, articulation);
         }
 
         return;
@@ -899,7 +899,7 @@ void LibraryPage::strike (StageSlot slot, int velocity)
     // Not loaded yet: load it, and play the drum as soon as it's ready.
     const auto folder = kit->folder;
     loadKit (*kit);
-    pendingStrike = PendingStrike { folder, slot, velocity };
+    pendingStrike = PendingStrike { folder, target, velocity };
 }
 
 void LibraryPage::mainAction()
@@ -1245,8 +1245,8 @@ void LibraryPage::changeListenerCallback (juce::ChangeBroadcaster* source)
         const auto info = processor.getKitInfo();
 
         if (info != nullptr && info->folder == waiting.kit)
-            if (const auto piece = info->slotPiece[(size_t) index (waiting.slot)]; piece >= 0)
-                processor.audition (piece, waiting.velocity);
+            if (const auto [piece, articulation] = waiting.target.in (*info); piece >= 0)
+                processor.audition (piece, waiting.velocity, articulation);
     }
 
     if (! isVisible())

@@ -1,0 +1,306 @@
+{
+  "comment": "Import mapping for the FreePats synthesizer percussion (SFZ version). One mono sample per sound at full velocity (three takes of the first cymbal), so every piece gets a mic (mixer channel) of its own and velocity only changes the level. The SFZ puts its sounds on keys 48-66; the notes here are General MIDI's. The six toms are three pairs, tuned 190/170, 135/120 and 90/80 Hz: they become three rack toms and two floor toms, with the 170 Hz one as Tom 1's second hit, so General MIDI's six tom notes go down in pitch. The second closed hi-hat is the one made with the open one; the first, shorter one plays as the pedal. The SFZ has no hi-hat chokes, so they're set here. The Long Kick and Crisp Snare (scripts/make-long-kick.py, make-crisp-snare.py) are ours; they're last, so the library's own pieces keep their slots, and a new kick cuts off the last one's ring, as on the machines.",
+  "format": "sfz",
+  "matches": [
+    "SynthesizerPercussion-20220718.sfz"
+  ],
+  "pack": {
+    "id": "freepats-synth-percussion",
+    "name": "FreePats Synth Drums"
+  },
+  "author": "Roberto (FreePats)",
+  "sourceUrl": "https://freepats.zenvoid.org/Percussion/electric-percussion.html",
+  "license": {
+    "name": "CC0 1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "LICENSE",
+      "readme.txt"
+    ]
+  },
+  "credits": "FreePats synthesizer percussion (2022), created by Roberto with Yoshimi and Geonkick. Free download at freepats.zenvoid.org.",
+  "description": "A vintage analog drum machine sound, made from scratch on software synthesizers: a deep, a punchy and a long kick, three snares, tight hi-hats, tuned toms, clap, shaker and claves.",
+  "conversionNote": "The library's audio is unchanged. The SFZ regions were regrouped into pieces and\narticulations. The Long Kick and the Crisp Snare aren't part of the FreePats\nlibrary: they were synthesized for Lithium Drums, and are CC0 too.",
+  "mics": "perPiece",
+  "addedSamples": [
+    {
+      "sample": "long-kick.wav",
+      "key": 34
+    },
+    {
+      "sample": "crisp-snare.wav",
+      "key": 33
+    }
+  ],
+  "audienceView": true,
+  "pieces": [
+    {
+      "id": "kick",
+      "name": "Kick",
+      "role": "kick",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 49,
+          "note": 36
+        }
+      ]
+    },
+    {
+      "id": "snare",
+      "name": "Snare",
+      "role": "snare",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 50,
+          "note": 38
+        }
+      ]
+    },
+    {
+      "id": "hihat",
+      "name": "Hi-Hat",
+      "role": "hihat",
+      "articulations": [
+        {
+          "id": "closed",
+          "name": "Closed",
+          "key": 53,
+          "note": 42,
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "id": "pedal",
+          "name": "Short closed",
+          "key": 52,
+          "note": 44,
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "id": "open",
+          "name": "Open",
+          "key": 54,
+          "note": 46,
+          "chokeGroup": "hihat_open"
+        }
+      ]
+    },
+    {
+      "id": "tom1",
+      "name": "Tom 1",
+      "role": "tom",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 62,
+          "note": 50
+        },
+        {
+          "id": "low",
+          "name": "Lower",
+          "key": 61,
+          "note": 48
+        }
+      ]
+    },
+    {
+      "id": "tom2",
+      "name": "Tom 2",
+      "role": "tom",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 60,
+          "note": 47
+        }
+      ]
+    },
+    {
+      "id": "tom3",
+      "name": "Tom 3",
+      "role": "tom",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 59,
+          "note": 45
+        }
+      ]
+    },
+    {
+      "id": "floor1",
+      "name": "Floor Tom 1",
+      "role": "floor_tom",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 58,
+          "note": 43
+        }
+      ]
+    },
+    {
+      "id": "floor2",
+      "name": "Floor Tom 2",
+      "role": "floor_tom",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 57,
+          "note": 41
+        }
+      ]
+    },
+    {
+      "id": "crash",
+      "name": "Cymbal 1",
+      "role": "crash",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 55,
+          "note": 49
+        }
+      ]
+    },
+    {
+      "id": "ride",
+      "name": "Cymbal 2",
+      "role": "ride",
+      "articulations": [
+        {
+          "id": "bow",
+          "name": "Bow",
+          "key": 56,
+          "note": 51
+        }
+      ]
+    },
+    {
+      "id": "kick2",
+      "name": "Punchy Kick",
+      "role": "kick",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 48,
+          "note": 35
+        }
+      ]
+    },
+    {
+      "id": "snare2",
+      "name": "Snare 2",
+      "role": "snare",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 51,
+          "note": 40
+        }
+      ]
+    },
+    {
+      "id": "clap",
+      "name": "Clap",
+      "role": "other",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 63,
+          "note": 39
+        }
+      ]
+    },
+    {
+      "id": "shaker",
+      "name": "Shaker",
+      "role": "other",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Short",
+          "key": 64,
+          "note": 82
+        },
+        {
+          "id": "long",
+          "name": "Long",
+          "key": 65,
+          "note": 83
+        }
+      ]
+    },
+    {
+      "id": "claves",
+      "name": "Claves",
+      "role": "other",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 66,
+          "note": 75
+        }
+      ]
+    },
+    {
+      "id": "kick3",
+      "name": "Long Kick",
+      "role": "kick",
+      "articulations": [
+        {
+          "id": "hit",
+          "name": "Hit",
+          "key": 34,
+          "chokeGroup": "long_kick",
+          "chokes": [
+            "long_kick"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snare3",
+      "name": "Crisp Snare",
+      "role": "snare",
+      "articulations": [
+        {
+          "id": "center",
+          "name": "Center",
+          "key": 33
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "file": "SynthesizerPercussion-20220718.sfz",
+      "id": "freepats-synth-drums",
+      "name": "FreePats Synth Drums",
+      "tags": [
+        "electronic",
+        "drum machine",
+        "vintage"
+      ]
+    }
+  ],
+  "levelDb": -6,
+  "levelComment": "-6 dB on every mic: every sample peaks at 0 dBFS, so a kick and a snare together would clip."
+}

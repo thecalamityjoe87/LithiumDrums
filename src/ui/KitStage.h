@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MachineArt.h"
 #include "PluginProcessor.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -20,7 +21,10 @@ namespace lithium
     The loaded kit's pieces are assigned to slots by role; a slot without a
     piece is drawn dimmed and can't be clicked. Clicks are hit-tested against
     the pixels' alpha, front to back, so a click on a transparent part of one
-    piece falls through to whatever is behind it. */
+    piece falls through to whatever is behind it.
+
+    A kit of synthesized sounds is drawn as the drum machine instead: its
+    layers are then the machine's keys (see MachineArt.h). */
 class KitStage final : public juce::Component,
                        private SelectionModel::Listener,
                        private juce::Timer
@@ -68,7 +72,8 @@ private:
         juce::Image image, glow, flash;          // as it's drawn now: in the finish of its piece's kit
         std::map<juce::String, Look> looks;      // by room and finish, made the first time they're needed
         juce::Rectangle<int> renderRect;         // in render pixels (layout.json)
-        juce::Rectangle<float> bounds, glowBounds;   // in stage coordinates (1x)
+        juce::Rectangle<float> bounds, glowBounds, flashBounds;   // in this component's coordinates
+        std::optional<machineart::Key> key;      // a key of the drum machine: no slot, and its flash is its lit picture
         float flashLevel = 0.0f;
         double flashStartMs = 0.0;
         std::uint32_t lastHitCount = 0;
@@ -77,8 +82,9 @@ private:
     void loadRenders();
     void showFinishes();
     int pieceIn (const Layer&) const noexcept;
-    Layer* layerFor (int piece);
-    void startFlash (int piece);
+    const Layer* layerAt (juce::Point<float>) const;
+    void showMachine (bool);
+    void startFlash (Layer&);
     void selectedPieceChanged (int piece) override;
     void timerCallback() override;
 
@@ -86,6 +92,8 @@ private:
     juce::Image room;                            // opaque backdrop, the full stage at render scale
     juce::String litRoom;                        // the room whose light the hardware is in now
     std::vector<Layer> layers;                   // back to front
+    std::vector<Layer> otherLayers;              // the drums while the machine is shown, or its keys while they are
+    bool machine = false;                        // drawn as the drum machine
     float renderScale = 1.5f;
     float stageScale = 1.0f;                     // 1x stage coordinates to component coordinates
     juce::Point<float> stageOrigin;              // where the stage's top left lands (negative when cropped)

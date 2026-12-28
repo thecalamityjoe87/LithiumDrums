@@ -26,6 +26,10 @@ juce::Image load (const juce::String& fileName);
     finish with (an alias in kit-finishes.json). */
 juce::String finishFor (const juce::String& kitId);
 
+/** Whether a kit is drawn as the drum machine ("machines" in
+    kit-finishes.json) instead of a drum kit in a room: see MachineArt.h. */
+bool isMachine (const juce::String& kitId);
+
 /** The room a kit stands in: "studio", or the one kit-finishes.json gives it ("rooms"). */
 juce::String roomFor (const juce::String& kitId);
 

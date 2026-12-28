@@ -113,15 +113,11 @@ void KitStage::showFinishes()
     // An empty spot (a kit with one rack tom) is faded in the kit's own
     // finish: that of its pieces that weren't swapped in (for a preset, its
     // base kit's).
-    juce::String ownKit;
+    const auto ownKit = kitInfo != nullptr ? machineart::ownKitOf (*kitInfo) : juce::String();
+    showMachine (kitart::isMachine (ownKit));
 
-    if (kitInfo != nullptr)
-        for (const auto& p : kitInfo->pieces)
-            if (p.swappedFrom.isEmpty())
-            {
-                ownKit = p.recordedIn;
-                break;
-            }
+    if (machine)
+        return;   // its keys are always the machine's, whatever plays from them
 
     // And all of it in the light of the room the kit stands in.
     room = kitart::roomPicture (ownKit);
@@ -161,6 +157,38 @@ void KitStage::showFinishes()
     }
 }
 
+void KitStage::showMachine (bool show)
+{
+    if (show == machine)
+        return;
+
+    machine = show;
+    std::swap (layers, otherLayers);
+
+    if (machine)
+    {
+        const auto art = machineart::load();
+        room = art.picture;
+        jassert (juce::exactlyEqual (art.renderScale, renderScale));
+
+        if (layers.empty())   // the first time
+        {
+            for (const auto& key : art.keys)
+            {
+                Layer layer;
+                layer.key = key;
+                layer.image = key.image;
+                layer.flash = key.lit;
+                layer.glow = makeGlowImage (key.image, glowPadding);
+                layer.renderRect = key.rect;
+                layers.push_back (std::move (layer));
+            }
+        }
+    }
+
+    resized();
+}
+
 void KitStage::resized()
 {
     // The renders are of a 1280 x 744 stage, near the Kit tab's size. It's scaled
@@ -173,8 +201,9 @@ void KitStage::resized()
     // Then zoomed in on the kit, which stays where it was on the page; the
     // room's edges go past the sides. (The renders are 1.5x, so they stay
     // sharp at this zoom.)
+    // The machine's picture is framed as it should be seen.
     const auto focus = stageOrigin + kitCentre * cover;
-    stageScale = cover * kitZoom;
+    stageScale = machine ? cover : cover * kitZoom;
     stageOrigin = focus - kitCentre * stageScale;
 
     // layout.json is in render pixels; divide by renderScale for 1x stage
@@ -185,6 +214,7 @@ void KitStage::resized()
     {
         l.bounds = (l.renderRect.toFloat() * toStage) + stageOrigin;
         l.glowBounds = (l.renderRect.expanded (glowPadding).toFloat() * toStage) + stageOrigin;
+        l.flashBounds = l.key.has_value() ? (l.key->litRect.toFloat() * toStage) + stageOrigin : l.bounds;
     }
 }
 
@@ -209,6 +239,9 @@ void KitStage::setKitInfo (std::shared_ptr<const KitInfo> info)
 
 int KitStage::pieceIn (const Layer& l) const noexcept
 {
+    if (l.key.has_value())
+        return kitInfo != nullptr ? machineart::pieceFor (*l.key, *kitInfo) : -1;
+
     return l.slot.has_value() ? slotPiece[(size_t) index (*l.slot)] : -1;
 }
 
@@ -232,13 +265,30 @@ void KitStage::paint (juce::Graphics& g)
             g.drawImage (l.glow, l.glowBounds);
         }
 
-        g.setOpacity (dimmed ? 0.3f : 1.0f);
-        g.drawImage (l.image, l.bounds);
+        if (l.key.has_value())
+        {
+            // The picture behind has the key already: it's drawn again only over the glow, or darkened for an empty slot.
+            g.setOpacity (1.0f);
+
+            if (piece >= 0 && piece == selected)
+                g.drawImage (l.image, l.bounds);
+
+            if (piece < 0)
+            {
+                g.setColour (juce::Colours::black.withAlpha (0.65f));
+                g.drawImage (l.image, l.bounds, juce::RectanglePlacement::stretchToFit, true);
+            }
+        }
+        else
+        {
+            g.setOpacity (dimmed ? 0.3f : 1.0f);
+            g.drawImage (l.image, l.bounds);
+        }
 
         if (l.flashLevel > 0.0f)
         {
-            g.setOpacity (l.flashLevel * 0.8f);
-            g.drawImage (l.flash, l.bounds);
+            g.setOpacity (l.key.has_value() ? l.flashLevel : l.flashLevel * 0.8f);
+            g.drawImage (l.flash, l.flashBounds);
         }
     }
 
@@ -254,31 +304,37 @@ std::optional<juce::Rectangle<float>> KitStage::getSlotBounds (StageSlot slot) c
     return std::nullopt;
 }
 
-std::optional<StageSlot> KitStage::getSlotAt (juce::Point<float> position) const
+const KitStage::Layer* KitStage::layerAt (juce::Point<float> position) const
 {
     const auto toRender = renderScale / stageScale;
 
     for (auto it = layers.rbegin(); it != layers.rend(); ++it)
     {
-        if (! it->slot.has_value() || ! it->bounds.contains (position))
+        if ((! it->slot.has_value() && ! it->key.has_value()) || ! it->bounds.contains (position))
             continue;
 
         const auto pixel = ((position - stageOrigin) * toRender).toInt() - it->renderRect.getPosition();
 
         if (it->image.getBounds().contains (pixel)
             && it->image.getPixelAt (pixel.x, pixel.y).getAlpha() >= hitAlphaThreshold)
-            return it->slot;
+            return &*it;
     }
 
-    return std::nullopt;
+    return nullptr;
+}
+
+std::optional<StageSlot> KitStage::getSlotAt (juce::Point<float> position) const
+{
+    const auto* layer = layerAt (position);
+    return layer != nullptr ? layer->slot : std::nullopt;
 }
 
 std::optional<int> KitStage::getPieceAt (juce::Point<float> position) const
 {
     // A dimmed slot (no piece) still blocks what's behind it: the click lands
     // on something visibly in front, it just does nothing.
-    if (const auto slot = getSlotAt (position))
-        if (const auto piece = slotPiece[(size_t) index (*slot)]; piece >= 0)
+    if (const auto* layer = layerAt (position))
+        if (const auto piece = pieceIn (*layer); piece >= 0)
             return piece;
 
     return std::nullopt;
@@ -286,10 +342,8 @@ std::optional<int> KitStage::getPieceAt (juce::Point<float> position) const
 
 std::optional<int> KitStage::getVelocityAt (juce::Point<float> position) const
 {
-    if (getPieceAt (position).has_value())
-        for (const auto& l : layers)
-            if (l.slot == getSlotAt (position))
-                return kitart::strikeVelocity (l.image, l.bounds, position.y);
+    if (const auto* layer = layerAt (position); layer != nullptr && pieceIn (*layer) >= 0)
+        return kitart::strikeVelocity (layer->image, layer->bounds, position.y);
 
     return std::nullopt;
 }
@@ -302,31 +356,23 @@ void KitStage::mouseMove (const juce::MouseEvent& e)
 
 void KitStage::mouseDown (const juce::MouseEvent& e)
 {
-    if (const auto piece = getPieceAt (e.position))
-    {
-        processor.getSelection().select (*piece);
-        processor.audition (*piece, getVelocityAt (e.position).value_or (LithiumDrumsProcessor::auditionVelocity));
-        startFlash (*piece);   // immediate feedback, even before the audio thread reports the hit
-    }
+    const auto* hit = layerAt (e.position);
+    const auto piece = hit != nullptr ? pieceIn (*hit) : -1;
+
+    if (piece < 0)
+        return;
+
+    const auto articulation = hit->key.has_value() ? machineart::articulationFor (*hit->key, kitInfo->pieces[(size_t) piece]) : 0;
+    processor.getSelection().select (piece);
+    processor.audition (piece, getVelocityAt (e.position).value_or (LithiumDrumsProcessor::auditionVelocity), articulation);
+    startFlash (layers[(size_t) (hit - layers.data())]);   // immediate feedback, even before the audio thread reports the hit
 }
 
-KitStage::Layer* KitStage::layerFor (int piece)
+void KitStage::startFlash (Layer& l)
 {
-    for (auto& l : layers)
-        if (piece >= 0 && pieceIn (l) == piece)
-            return &l;
-
-    return nullptr;
-}
-
-void KitStage::startFlash (int piece)
-{
-    if (auto* l = layerFor (piece))
-    {
-        l->flashStartMs = juce::Time::getMillisecondCounterHiRes();
-        l->flashLevel = 1.0f;
-        repaint (l->bounds.getSmallestIntegerContainer().expanded (2));
-    }
+    l.flashStartMs = juce::Time::getMillisecondCounterHiRes();
+    l.flashLevel = 1.0f;
+    repaint (l.flashBounds.getSmallestIntegerContainer().expanded (2));
 }
 
 void KitStage::selectedPieceChanged (int)
@@ -337,7 +383,7 @@ void KitStage::selectedPieceChanged (int)
 void KitStage::timerCallback()
 {
     // Hits from MIDI (and auditions) arrive as counter changes from the audio thread.
-    const auto& hits = processor.getFeedback().pieceHits;
+    const auto& feedback = processor.getFeedback();
 
     for (auto& l : layers)
     {
@@ -346,12 +392,15 @@ void KitStage::timerCallback()
         if (piece < 0)
             continue;
 
-        const auto count = hits[(size_t) piece].load (std::memory_order_relaxed);
+        const auto count = feedback.pieceHits[(size_t) piece].load (std::memory_order_acquire);
 
         if (count != l.lastHitCount)
         {
             l.lastHitCount = count;
-            startFlash (piece);
+
+            if (! l.key.has_value() || machineart::lights (*l.key, kitInfo->pieces[(size_t) piece],
+                                                           feedback.lastHit[(size_t) piece].load (std::memory_order_relaxed)))
+                startFlash (l);
         }
     }
 
@@ -363,7 +412,7 @@ void KitStage::timerCallback()
             continue;
 
         l.flashLevel = (float) juce::jmax (0.0, 1.0 - (now - l.flashStartMs) / flashDurationMs);
-        repaint (l.bounds.getSmallestIntegerContainer().expanded (2));
+        repaint (l.flashBounds.getSmallestIntegerContainer().expanded (2));
     }
 }
 

@@ -107,11 +107,15 @@ void KitPicture::show (const Look& newLook, std::shared_ptr<const KitInfo> loade
     if (newLook != look)
     {
         look = newLook;
-        room = kitart::roomPicture (look.ownFinish);
+        showMachine (kitart::isMachine (look.ownFinish));
+
+        if (! machine)
+            room = kitart::roomPicture (look.ownFinish);
+
         const auto roomName = kitart::roomFor (look.ownFinish);
         const auto roomChanged = std::exchange (litRoom, roomName) != roomName;
 
-        for (auto& l : layers)
+        for (auto& l : machine ? otherLayers : layers)   // the drums' layers, shown or not
         {
             if (! l.slot.has_value())
             {
@@ -131,6 +135,15 @@ void KitPicture::show (const Look& newLook, std::shared_ptr<const KitInfo> loade
         repaint();
     }
 
+    // A key with nothing in its slot does nothing. (Known only for the loaded kit.)
+    if (machine)
+        for (auto& l : layers)
+            if (const auto faded = kitInfo != nullptr && machineart::pieceFor (*l.key, *kitInfo) < 0; faded != l.faded)
+            {
+                l.faded = faded;
+                repaint();
+            }
+
     // Hits from before this kit was shown don't flash.
     if (kitChanged)
         for (auto& l : layers)
@@ -140,6 +153,48 @@ void KitPicture::show (const Look& newLook, std::shared_ptr<const KitInfo> loade
         startTimerHz (30);
 }
 
+void KitPicture::showMachine (bool show)
+{
+    if (show != machine)
+    {
+        machine = show;
+        std::swap (layers, otherLayers);
+        resized();
+    }
+
+    if (! machine)
+        return;
+
+    const auto art = machineart::load();
+    room = art.picture;
+
+    if (! layers.empty())
+        return;
+
+    for (const auto& key : art.keys)
+    {
+        Layer layer;
+        layer.key = key;
+        layer.image = key.image;
+        layer.flash = key.lit;
+        layer.renderRect = key.rect;
+        layers.push_back (std::move (layer));
+    }
+
+    resized();
+}
+
+std::pair<int, int> KitPicture::Target::in (const KitInfo& kit) const
+{
+    if (key.has_value())
+    {
+        const auto piece = machineart::pieceFor (*key, kit);
+        return { piece, piece >= 0 ? machineart::articulationFor (*key, kit.pieces[(size_t) piece]) : 0 };
+    }
+
+    return { slot.has_value() ? kit.slotPiece[(size_t) index (*slot)] : -1, 0 };
+}
+
 void KitPicture::resized()
 {
     // The same view as the Kit tab: the stage covers the component, zoomed in on the kit.
@@ -147,11 +202,14 @@ void KitPicture::resized()
     const auto cover = std::max (w / (float) theme::windowWidth, h / (float) theme::stageHeight);
     const juce::Point<float> origin { (w - (float) theme::windowWidth * cover) * 0.5f, (h - (float) theme::stageHeight * cover) * 0.5f };
     const auto focus = origin + KitStage::kitCentre * cover;
-    stageScale = cover * KitStage::kitZoom;
+    stageScale = machine ? cover : cover * KitStage::kitZoom;
     stageOrigin = focus - KitStage::kitCentre * stageScale;
 
     for (auto& l : layers)
+    {
         l.bounds = l.renderRect.toFloat() * (stageScale / renderScale) + stageOrigin;
+        l.flashBounds = l.key.has_value() ? l.key->litRect.toFloat() * (stageScale / renderScale) + stageOrigin : l.bounds;
+    }
 }
 
 void KitPicture::paint (juce::Graphics& g)
@@ -171,55 +229,58 @@ void KitPicture::paint (juce::Graphics& g)
         if (! l.image.isValid())
             continue;
 
-        g.setOpacity (l.faded ? 0.3f : 1.0f);     // as on the Kit tab's stage
-        g.drawImage (l.image, l.bounds);
+        if (! l.key.has_value())
+        {
+            g.setOpacity (l.faded ? 0.3f : 1.0f);     // as on the Kit tab's stage
+            g.drawImage (l.image, l.bounds);
+        }
+        else if (l.faded)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.65f));
+            g.drawImage (l.image, l.bounds, juce::RectanglePlacement::stretchToFit, true);
+        }
 
         if (l.flashLevel > 0.0f)
         {
-            g.setOpacity (l.flashLevel * 0.8f);
-            g.drawImage (l.flash, l.bounds);
+            g.setOpacity (l.key.has_value() ? l.flashLevel : l.flashLevel * 0.8f);
+            g.drawImage (l.flash, l.flashBounds);
         }
     }
 }
 
-std::optional<StageSlot> KitPicture::getSlotAt (juce::Point<float> position) const
+const KitPicture::Layer* KitPicture::layerAt (juce::Point<float> position) const
 {
     // Front to back, by the pictures' own pixels.
     for (auto it = layers.rbegin(); it != layers.rend(); ++it)
     {
-        if (! it->slot.has_value() || ! it->image.isValid() || ! it->bounds.contains (position))
+        if ((! it->slot.has_value() && ! it->key.has_value()) || ! it->image.isValid() || ! it->bounds.contains (position))
             continue;
 
         const auto pixel = ((position - stageOrigin) * (renderScale / stageScale)).toInt() - it->renderRect.getPosition();
 
         if (it->image.getBounds().contains (pixel) && it->image.getPixelAt (pixel.x, pixel.y).getAlpha() >= hitAlphaThreshold)
-            return it->faded ? std::nullopt : it->slot;   // a faded one does nothing, but still covers what's behind it
+            return it->faded ? nullptr : &*it;   // a faded one does nothing, but still covers what's behind it
     }
 
-    return std::nullopt;
+    return nullptr;
 }
 
 void KitPicture::mouseMove (const juce::MouseEvent& e)
 {
-    setMouseCursor (getSlotAt (e.position).has_value() ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+    setMouseCursor (layerAt (e.position) != nullptr ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
 }
 
 void KitPicture::mouseDown (const juce::MouseEvent& e)
 {
-    if (const auto slot = getSlotAt (e.position); slot.has_value() && onStrike)
-        for (const auto& l : layers)
-            if (l.slot == slot)
-            {
-                // Last: what it calls may show another kit here, with other layers.
-                onStrike (*slot, kitart::strikeVelocity (l.image, l.bounds, e.position.y));
-                return;
-            }
+    // Copied first: what it calls may show another kit here, with other layers.
+    if (const auto* l = layerAt (e.position); l != nullptr && onStrike)
+        onStrike (Target { l->slot, l->key }, kitart::strikeVelocity (l->image, l->bounds, e.position.y));
 }
 
 std::uint32_t KitPicture::hitsOf (const Layer& l) const
 {
-    const auto piece = kitInfo != nullptr && l.slot.has_value() ? kitInfo->slotPiece[(size_t) index (*l.slot)] : -1;
-    return piece >= 0 ? processor.getFeedback().pieceHits[(size_t) piece].load (std::memory_order_relaxed) : 0;
+    const auto piece = kitInfo != nullptr ? Target { l.slot, l.key }.in (*kitInfo).first : -1;
+    return piece >= 0 ? processor.getFeedback().pieceHits[(size_t) piece].load (std::memory_order_acquire) : 0;
 }
 
 void KitPicture::startFlash (Layer& l)
@@ -229,7 +290,7 @@ void KitPicture::startFlash (Layer& l)
 
     l.flashStartMs = juce::Time::getMillisecondCounterHiRes();
     l.flashLevel = 1.0f;
-    repaint (l.bounds.getSmallestIntegerContainer().expanded (2));
+    repaint (l.flashBounds.getSmallestIntegerContainer().expanded (2));
 }
 
 void KitPicture::timerCallback()
@@ -239,17 +300,21 @@ void KitPicture::timerCallback()
 
     for (auto& l : layers)
     {
-        if (const auto hits = hitsOf (l); hits != l.lastHitCount)
+        if (const auto hits = hitsOf (l); kitInfo != nullptr && hits != l.lastHitCount)
         {
             l.lastHitCount = hits;
 
-            if (isShowing() && l.image.isValid())
+            const auto piece = Target { l.slot, l.key }.in (*kitInfo).first;   // there is one, or it couldn't be hit
+            const auto lit = ! l.key.has_value() || (piece >= 0 && machineart::lights (*l.key, kitInfo->pieces[(size_t) piece],
+                                                                                       processor.getFeedback().lastHit[(size_t) piece].load (std::memory_order_relaxed)));
+
+            if (isShowing() && l.image.isValid() && lit)
                 startFlash (l);
         }
         else if (l.flashLevel > 0.0f)
         {
             l.flashLevel = (float) std::max (0.0, 1.0 - (now - l.flashStartMs) / kitart::flashDurationMs);
-            repaint (l.bounds.getSmallestIntegerContainer().expanded (2));
+            repaint (l.flashBounds.getSmallestIntegerContainer().expanded (2));
         }
 
         flashing = flashing || l.flashLevel > 0.0f;

@@ -3,6 +3,7 @@
 #include "Importer.h"
 
 #include <array>
+#include <map>
 
 // The importers' shared output side. An importer describes what it found as
 // a PackModel (kits, presets, license), and writePack() turns that into a
@@ -111,6 +112,16 @@ struct PackModel
     std::vector<KitModel> kits;
     std::vector<PresetModel> presets;
     juce::StringArray warnings;
+
+    // Sounds that come with Lithium Drums rather than with the library: the
+    // path a kit knows one by -> where it is for now.
+    std::map<juce::String, juce::File> addedAudio;
+
+    juce::File audioFile (const juce::String& path) const
+    {
+        const auto added = addedAudio.find (path);
+        return added != addedAudio.end() ? added->second : sourceRoot.getChildFile (path);
+    }
 };
 
 /** Writes a pack into options.kitsFolder. Kits are written before presets,
@@ -134,6 +145,10 @@ std::pair<juce::String, juce::String> detectLicense (const juce::String& text);
     contains one of the candidates (case-insensitive), with its "format"
     equal to the given one. Void if none. */
 juce::var findBuiltInMapping (const juce::StringArray& candidates, const juce::String& format);
+
+/** Writes one of the sounds that come with the built-in mappings
+    (assets/samples) to a file. False if there's none by that name. */
+bool writeBuiltInSample (const juce::String& name, const juce::File& dest);
 
 /** Every built-in mapping of a format. */
 std::vector<juce::var> builtInMappings (const juce::String& format);

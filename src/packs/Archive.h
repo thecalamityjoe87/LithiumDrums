@@ -12,7 +12,8 @@
 // doing the inflating. 7z uses the LZMA SDK (public domain, from 7-Zip). An
 // archive that is one LZMA or LZMA2 stream, like the Salamander Drumkit's
 // .tar.7z, is decoded as it's read, straight into the tar reader and onto
-// disk, so a 500 MB tar never sits in memory.
+// disk, so a 500 MB tar never sits in memory. 7-Zip's delta filter, which
+// FreePats uses for its WAV files, is undone on the way.
 //
 // Every entry is checked before it's written: absolute paths, "..", and
 // links are refused, so an archive can only write inside its destination.

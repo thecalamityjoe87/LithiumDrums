@@ -14,7 +14,7 @@ By Isaac Joseph ([Calamity Audio](https://github.com/thecalamityjoe87)).
 
 Lithium Drums plays sampled acoustic drums the way a real kit is recorded: every hit was captured by close mics on each drum plus overheads and room mics, at many velocities and with several takes of each, so no two hits sound quite the same. You decide how much of each mic you hear, shape each drum, and mix the result like a studio session.
 
-The sounds come from eleven free drum libraries recorded by other people, sixteen kits in all, from a hand-made vintage Polish kit to metal kits recorded with seventeen mics. Lithium Drums downloads and converts them for you, so there's nothing to unzip or import. Large kits stream from disk: DRSKit takes about 360 MB of RAM instead of 3 GB.
+The sounds come from twelve free drum libraries made by other people, seventeen kits in all, from a hand-made vintage Polish kit to metal kits recorded with seventeen mics. Lithium Drums downloads and converts them for you, so there's nothing to unzip or import. Large kits stream from disk: DRSKit takes about 360 MB of RAM instead of 3 GB.
 
 Projects and presets you make now will keep working in later 1.x versions. If something doesn't work, please [open an issue](../../issues).
 
@@ -28,7 +28,7 @@ Pick a kit and its presets are right beside it. Click a drum in the picture to h
 
 ### Play a kit
 
-The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it (the closer to its top you click, the harder the hit), then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, Vintage, Lo-Fi and more).
+The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it (the closer to its top you click, the harder the hit), then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, EDM, Lo-Fi and more). The synth drums aren't a drum kit, so they get a drum machine in a home studio instead, with a key for each sound.
 
 ### Build your own kit
 
@@ -103,6 +103,7 @@ The kits and grooves aren't in this repository; they're free libraries by other 
 | AVL Drumkits, as the Basalt Kits | 90 MB | CC BY-SA 3.0 |
 | Salamander Drumkit | 360 MB | CC BY-SA 3.0 |
 | Tchimera Drum Kit (Tchackpoum's Ludwig Black Cortex recordings), made for e-kits | 800 MB | CC BY-SA 4.0 (music made with it: CC0) |
+| FreePats Synth Drums, a synthesized drum machine kit (with a long 808-style kick and a crisp snare of our own) | 2 MB | CC0 |
 | Groove MIDI Dataset (Google Magenta) | 3 MB | CC BY 4.0 |
 
 Kits go into your kits folder: `~/.local/share/Lithium Drums/Kits` on Linux, `~/Library/Application Support/Lithium Drums/Kits` on macOS, `%LOCALAPPDATA%\Lithium Drums\Kits` on Windows. You can change it in the plugin's settings (Settings, in the menu at the top right). Grooves go into a Grooves folder next to it.
@@ -250,4 +251,13 @@ The other rooms (garage, club, warehouse and attic) are Blender scenes with the 
 ```
 blender -b -P assets/blender-rooms.py -- room=garage scale=0.75 samples=80 out=assets/render-sources/stage/room-garage.png
 scripts/make-webp.sh
+```
+
+Kits of synthesized sounds (`machines` in `assets/kit-finishes.json`) are shown as a drum machine, built in `assets/blender-machine.py`. It's rendered twice, with its keys dark and lit, and `scripts/make-machine.py` (needs Pillow) cuts out each key and writes both the PNG and the WebP files, with the keys' places in `machine.json`. The third render makes the pictures for the slot cards:
+
+```
+blender -b -P assets/blender-machine.py -- out=off.png keys=keys.json scale=0.75 samples=110
+blender -b -P assets/blender-machine.py -- out=on.png lit=1 crop=0.17,0.17,0.83,0.37 scale=0.75 samples=110
+blender -b -P assets/blender-machine.py -- modules=modules scale=0.5 samples=40
+python3 scripts/make-machine.py off.png on.png keys.json modules
 ```

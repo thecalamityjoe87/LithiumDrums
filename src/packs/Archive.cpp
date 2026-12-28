@@ -3,6 +3,7 @@
 #include <7z.h>
 #include <7zAlloc.h>
 #include <7zCrc.h>
+#include <Delta.h>
 #include <Lzma2Dec.h>
 #include <LzmaDec.h>
 
@@ -476,14 +477,19 @@ namespace
         }
     };
 
-    /** One LZMA or LZMA2 stream of a 7z archive, decoded as it's read. */
+    /** One LZMA or LZMA2 stream of a 7z archive, decoded as it's read. With a
+        delta distance (1-256), the stream holds each byte's difference from the
+        one that many bytes before it, which is undone here: 7-Zip's delta
+        filter, used for WAV files (the distance is a sample frame's size). */
     class LzmaStream final : public juce::InputStream
     {
     public:
         LzmaStream (juce::FileInputStream& f, std::int64_t packStart, std::int64_t packSize, bool lzma2,
-                    const Byte* props, unsigned propsSize, std::int64_t unpackSize)
-            : file (f), packPosition (packStart), packEnd (packStart + packSize), isLzma2 (lzma2), length (unpackSize)
+                    const Byte* props, unsigned propsSize, std::int64_t unpackSize, unsigned delta)
+            : file (f), packPosition (packStart), packEnd (packStart + packSize), isLzma2 (lzma2), length (unpackSize), deltaDistance (delta)
         {
+            Delta_Init (deltaState);
+
             if (isLzma2)
             {
                 Lzma2Dec_CONSTRUCT (&lzma2Decoder)
@@ -550,6 +556,9 @@ namespace
                 if (res != SZ_OK || (outLen == 0 && inLen == 0))
                     return failed();
 
+                if (deltaDistance > 0)
+                    Delta_Decode (deltaState, deltaDistance, out + total, outLen);
+
                 inPos += inLen;
                 total += (int) outLen;
                 produced += (std::int64_t) outLen;
@@ -569,6 +578,8 @@ namespace
         std::int64_t packPosition, packEnd;
         const bool isLzma2;
         const std::int64_t length;
+        const unsigned deltaDistance;   // 0 for no delta filter
+        Byte deltaState[DELTA_STATE_SIZE];
         std::int64_t produced = 0;
         CLzmaDec lzmaDecoder {};
         CLzma2Dec lzma2Decoder {};
@@ -626,15 +637,20 @@ namespace
             const auto packStart = (std::int64_t) (db.dataPos + db.db.PackPositions[packIndex]);
             const auto packSize = (std::int64_t) (db.db.PackPositions[packIndex + 1] - db.db.PackPositions[packIndex]);
             const auto& coder = folder.Coders[0];
-            constexpr UInt32 lzmaId = 0x030101, lzma2Id = 0x21;
+            constexpr UInt32 lzmaId = 0x030101, lzma2Id = 0x21, deltaId = 0x03;
 
-            // Plain LZMA or LZMA2 (what 7-Zip uses unless told otherwise) is streamed. Filter chains (BCJ for
-            // programs) aren't: no drum library needs them.
-            if (folder.NumCoders != 1 || folder.NumPackStreams != 1 || (coder.MethodID != lzmaId && coder.MethodID != lzma2Id))
+            // LZMA or LZMA2 (what 7-Zip uses unless told otherwise) is streamed, alone or with the delta filter
+            // after it (FreePats' archives). Other filters (BCJ for programs) aren't: no drum library needs them.
+            const auto hasDelta = folder.NumCoders == 2 && folder.Coders[1].MethodID == deltaId && folder.Coders[1].PropsSize == 1
+                               && folder.Coders[1].NumStreams == 1 && folder.NumBonds == 1 && folder.PackStreams[0] == 0
+                               && folder.Bonds[0].InIndex == 1 && folder.Bonds[0].OutIndex == 0;
+
+            if ((folder.NumCoders != 1 && ! hasDelta) || folder.NumPackStreams != 1 || (coder.MethodID != lzmaId && coder.MethodID != lzma2Id))
                 return juce::Result::fail (archive.getFileName() + " uses 7z compression settings Lithium Drums can't unpack");
 
             LzmaStream stream (in, packStart, packSize, coder.MethodID == lzma2Id, coders + coder.PropsOffset, coder.PropsSize,
-                               (std::int64_t) SzAr_GetFolderUnpackSize (&db.db, f));
+                               (std::int64_t) SzAr_GetFolderUnpackSize (&db.db, f),
+                               hasDelta ? coders[folder.Coders[1].PropsOffset] + 1u : 0u);
 
             if (! stream.isValid())
                 return juce::Result::fail ("Can't start decoding " + archive.getFileName());

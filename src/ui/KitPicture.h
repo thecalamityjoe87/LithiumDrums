@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MachineArt.h"
 #include "PluginProcessor.h"
 #include "packs/PackInstaller.h"
 
@@ -34,8 +35,18 @@ public:
     /** `loaded` is the loaded kit, if that's the one shown. */
     void show (const Look&, std::shared_ptr<const KitInfo> loaded);
 
-    /** A drum was clicked: its slot and the hit's velocity. */
-    std::function<void (StageSlot, int velocity)> onStrike;
+    /** What was clicked: a drum on the stage, or a key of the drum machine. */
+    struct Target
+    {
+        std::optional<StageSlot> slot;
+        std::optional<machineart::Key> key;
+
+        /** The piece it is in a kit (-1 for none), and the piece's articulation it plays. */
+        std::pair<int, int> in (const KitInfo&) const;
+    };
+
+    /** A drum was clicked, and the hit's velocity. */
+    std::function<void (const Target&, int velocity)> onStrike;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -59,13 +70,15 @@ private:
         juce::Image image, flash;            // flash: made the first time it's needed
         bool faded = false;                  // the kit has no piece here
         juce::Rectangle<int> renderRect;     // in render pixels
-        juce::Rectangle<float> bounds;       // in this component
+        juce::Rectangle<float> bounds, flashBounds;   // in this component
+        std::optional<machineart::Key> key;  // a key of the drum machine, as on the Kit tab's stage
         std::uint32_t lastHitCount = 0;
         double flashStartMs = 0.0;
         float flashLevel = 0.0f;
     };
 
-    std::optional<StageSlot> getSlotAt (juce::Point<float>) const;
+    const Layer* layerAt (juce::Point<float>) const;
+    void showMachine (bool);
     std::uint32_t hitsOf (const Layer&) const;
     void startFlash (Layer&);
     void timerCallback() override;
@@ -76,6 +89,8 @@ private:
     juce::Image room;
     juce::String litRoom;                    // the room whose light the layers are in
     std::vector<Layer> layers;               // back to front
+    std::vector<Layer> otherLayers;          // the drums while the machine is shown, or its keys while they are
+    bool machine = false;
     float renderScale = 1.0f, stageScale = 1.0f;
     juce::Point<float> stageOrigin;
 };

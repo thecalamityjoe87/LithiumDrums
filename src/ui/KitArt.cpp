@@ -69,6 +69,12 @@ juce::String finishFor (const juce::String& kitId)
     return alias != aliases.end() ? alias->second : kitId;
 }
 
+bool isMachine (const juce::String& kitId)
+{
+    static const auto machines = readNames ("machines");
+    return machines.contains (finishFor (kitId));
+}
+
 juce::String roomFor (const juce::String& kitId)
 {
     static const auto rooms = readNames ("rooms");

@@ -394,7 +394,7 @@ namespace
         kick_OH_P_1.wav is 44 seconds with sixteen soft kicks in it, so a
         soft kick that picked it kept playing more kicks long after. Each
         file left out is a warning. */
-    KitModel withoutWholeTakes (const KitModel& in, const juce::File& sourceRoot, std::map<juce::String, AudioHeader>& headers)
+    KitModel withoutWholeTakes (const KitModel& in, const PackModel& pack, std::map<juce::String, AudioHeader>& headers)
     {
         // Longer than this many times the zone's median, and than this many seconds.
         constexpr double maxTimesMedian = 6.0, minSeconds = 5.0;
@@ -406,7 +406,7 @@ namespace
         {
             if (headers.count (part.file) == 0)
             {
-                std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (sourceRoot.getChildFile (part.file)));
+                std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (pack.audioFile (part.file)));
 
                 if (reader == nullptr)
                     return 0.0;   // the audio pass reports it
@@ -469,7 +469,7 @@ namespace
                           std::map<juce::String, AudioHeader>& headers, const juce::StringArray& originals)
     {
         auto log = [&] (const juce::String& s) { if (options.log) options.log (s); };
-        const auto kit = withoutWholeTakes (original, pack.sourceRoot, headers);
+        const auto kit = withoutWholeTakes (original, pack, headers);
 
         ImportedKit result;
         result.name = kit.name;
@@ -496,7 +496,7 @@ namespace
 
         for (const auto& f : files)
         {
-            const auto source = pack.sourceRoot.getChildFile (f);
+            const auto source = pack.audioFile (f);
 
             if (! source.existsAsFile())
                 fail ("Missing audio file " + source.getFullPathName());
@@ -527,7 +527,7 @@ namespace
 
             const auto target = dest.getChildFile (audioPath (f));
 
-            if (! linkOrCopy (source, target, ! options.copyAudio))
+            if (! linkOrCopy (source, target, ! options.copyAudio && pack.addedAudio.count (f) == 0))
                 fail ("Can't write " + target.getFullPathName());
 
             result.linked = result.linked || ! options.copyAudio;
@@ -839,6 +839,9 @@ juce::var findBuiltInMapping (const juce::StringArray& candidates, const juce::S
 {
     for (int i = 0; i < LithiumImportMaps::namedResourceListSize; ++i)
     {
+        if (! juce::String (LithiumImportMaps::originalFilenames[i]).endsWith (".json"))
+            continue;   // an added sound
+
         int size = 0;
         const auto* data = LithiumImportMaps::getNamedResource (LithiumImportMaps::namedResourceList[i], size);
         const auto mapping = juce::JSON::parse (juce::String::fromUTF8 (data, size));
@@ -857,12 +860,30 @@ juce::var findBuiltInMapping (const juce::StringArray& candidates, const juce::S
     return {};
 }
 
+bool writeBuiltInSample (const juce::String& name, const juce::File& dest)
+{
+    for (int i = 0; i < LithiumImportMaps::namedResourceListSize; ++i)
+    {
+        if (name != LithiumImportMaps::originalFilenames[i] || name.endsWith (".json"))
+            continue;
+
+        int size = 0;
+        const auto* data = LithiumImportMaps::getNamedResource (LithiumImportMaps::namedResourceList[i], size);
+        return dest.replaceWithData (data, (size_t) size);
+    }
+
+    return false;
+}
+
 std::vector<juce::var> builtInMappings (const juce::String& format)
 {
     std::vector<juce::var> result;
 
     for (int i = 0; i < LithiumImportMaps::namedResourceListSize; ++i)
     {
+        if (! juce::String (LithiumImportMaps::originalFilenames[i]).endsWith (".json"))
+            continue;   // an added sound
+
         int size = 0;
         const auto* data = LithiumImportMaps::getNamedResource (LithiumImportMaps::namedResourceList[i], size);
         const auto mapping = juce::JSON::parse (juce::String::fromUTF8 (data, size));

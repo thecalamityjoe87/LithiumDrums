@@ -3492,6 +3492,278 @@
               "master_comp_threshold": -14.9, "master_comp_ratio": 3, "master_comp_attack": 25, "master_comp_release": 250, "master_comp_mix": 100, "master_comp_style": "Gentle",
               "master_tape_on": true, "master_tape_drive": 8, "master_tape_tone": -40, "master_tape_style": "Tube", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Circuit Breaker",
+      "group": "Electronic",
+      "tags": "Punchy, Clean, Tight",
+      "kit": "freepats-synth-drums",
+      "description": "A drum machine through a good desk: a deep round kick, crisp hats and a clap and snare in a short plate.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1, "eq_low_freq": 55, "eq_low_gain": 2, "sat_on": true, "sat_drive": 4, "sat_mix": 50 },
+        "snare": { "eq_hpf": 90, "eq_mid2_freq": 4500, "eq_mid2_gain": 2, "reverb_send": -16 },
+        "hihat": { "volume": -3, "eq_hpf": 350 },
+        "toms": { "volume": -2, "reverb_send": -20 },
+        "cymbals": { "volume": -5, "eq_hpf": 300 },
+        "piece:clap": { "volume": -1, "eq_hpf": 200, "reverb_send": -12 },
+        "piece:shaker": { "volume": -3 },
+        "piece:claves": { "volume": -4, "reverb_send": -18 }
+      },
+      "fx": {
+        "reverb_return": -4, "reverb_size": 35, "reverb_decay": 0.8, "reverb_predelay": 10, "reverb_damping": 8000, "reverb_lowcut": 250,
+        "master_comp_on": true, "master_comp_threshold": -14, "master_comp_ratio": 2, "master_comp_attack": 25, "master_comp_release": 100,
+        "master_tape_on": true, "master_tape_drive": 3,
+        "master_limit_on": true, "master_limit_ceiling": -0.5
+      }
+    },
+    {
+      "name": "Four by Four",
+      "group": "EDM",
+      "tags": "Punchy, Warm, Clean",
+      "kit": "freepats-synth-drums",
+      "description": "House: a round kick on every beat, a bright clap in a short plate and open hats that lift the offbeat.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1.5, "tune": 1, "eq_low_freq": 60, "eq_low_gain": 2.5, "eq_mid1_freq": 300, "eq_mid1_gain": -3, "sat_on": true, "sat_drive": 5, "sat_mix": 50 },
+        "snare": { "volume": 1, "eq_hpf": 120, "reverb_send": -16 },
+        "piece:clap": { "volume": 1, "eq_hpf": 220, "eq_mid2_freq": 2500, "eq_mid2_gain": 2, "reverb_send": -9 },
+        "hihat": { "volume": -3, "eq_hpf": 400, "eq_high_freq": 10000, "eq_high_gain": 2, "reverb_send": -24 },
+        "toms": { "volume": -3, "reverb_send": -16 },
+        "cymbals": { "volume": -5, "eq_hpf": 350, "reverb_send": -20 },
+        "piece:shaker": { "volume": 0, "reverb_send": -22 },
+        "piece:claves": { "volume": -5, "delay_send": -14 }
+      },
+      "fx": { "reverb_return": -3, "reverb_size": 40, "reverb_decay": 1.0, "reverb_predelay": 12, "reverb_damping": 8500, "reverb_lowcut": 300, "delay_note": "1/8 dotted",
+              "delay_feedback": 30, "delay_return": -6, "delay_lowcut": 400, "delay_highcut": 6000, "master_comp_on": true, "master_comp_threshold": -15,
+              "master_comp_ratio": 2.5, "master_comp_attack": 20, "master_comp_release": 120, "master_comp_style": "Clean", "master_tape_on": true, "master_tape_drive": 4,
+              "master_tape_tone": 5, "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Strobe Light",
+      "group": "EDM",
+      "tags": "Driven, Dark, Tight",
+      "kit": "freepats-synth-drums",
+      "description": "Peak-time techno: a hard, rumbling kick with its tail thrown into a dark room, and hats like a ticking fuse.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 2, "eq_low_freq": 50, "eq_low_gain": 3, "eq_mid1_freq": 260, "eq_mid1_gain": -3, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "sat_on": true,
+                  "sat_drive": 12, "sat_mix": 80, "room_send": -10 },
+        "snare": { "volume": 1, "eq_hpf": 150, "sat_on": true, "sat_drive": 6, "sat_mix": 60, "room_send": -10 },
+        "piece:clap": { "volume": -1, "eq_hpf": 300, "sat_on": true, "sat_drive": 8, "sat_mix": 60, "room_send": -6 },
+        "hihat": { "volume": -1.5, "eq_hpf": 600, "decay": 80, "sat_on": true, "sat_drive": 6, "sat_mix": 50 },
+        "toms": { "volume": -2, "tune": -3, "sat_on": true, "sat_drive": 8, "sat_mix": 60, "room_send": -8 },
+        "cymbals": { "volume": -4, "eq_hpf": 500, "room_send": -14 },
+        "piece:shaker": { "volume": -1 },
+        "piece:claves": { "volume": -4, "delay_send": -10 }
+      },
+      "fx": { "room_ir": "Tiled Room", "room_return": 2, "room_lowcut": 90, "room_highcut": 3500, "room_duck": 60, "delay_note": "1/16", "delay_feedback": 45,
+              "delay_return": -5, "delay_lowcut": 500, "delay_highcut": 4000, "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 4,
+              "master_comp_attack": 12, "master_comp_release": 90, "master_comp_style": "Smack", "master_tape_on": true, "master_tape_drive": 8, "master_tape_tone": -10,
+              "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 30, "master_air": 0, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Paper Clip",
+      "group": "EDM",
+      "tags": "Dry, Tight, Clean",
+      "kit": "freepats-synth-drums",
+      "description": "Minimal: a short soft thud, clipped hats and tiny percussion with nothing around it but a quiet echo.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1, "decay": 65, "eq_low_freq": 58, "eq_low_gain": 1.5, "eq_mid2_freq": 3000, "eq_mid2_gain": 2 },
+        "snare": { "volume": 0, "tune": 3, "decay": 50, "eq_hpf": 180, "delay_send": -18 },
+        "piece:clap": { "volume": -4, "decay": 40, "eq_hpf": 400, "delay_send": -16 },
+        "hihat": { "volume": -4, "decay": 45, "tune": 2, "eq_hpf": 700 },
+        "toms": { "volume": -5, "tune": 4, "decay": 45, "delay_send": -14 },
+        "cymbals": { "volume": -9, "decay": 35, "eq_hpf": 600 },
+        "piece:shaker": { "volume": 1 },
+        "piece:claves": { "volume": -3, "tune": -2, "delay_send": -9 }
+      },
+      "fx": { "delay_note": "1/8 dotted", "delay_feedback": 38, "delay_return": -4, "delay_lowcut": 600, "delay_highcut": 3500, "delay_pingpong": true, "delay_duck": 40,
+              "master_comp_on": true, "master_comp_threshold": -14, "master_comp_ratio": 2, "master_comp_attack": 15, "master_comp_release": 80, "master_comp_style": "Clean",
+              "master_tape_on": true, "master_tape_drive": 3, "master_tape_tone": 0, "master_tape_style": "Digital", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Main Stage",
+      "group": "EDM",
+      "tags": "Big, Punchy, Driven",
+      "kit": "freepats-synth-drums",
+      "description": "Big room: a kick the size of the field, a clap and snare stacked in a huge hall that ducks out of the way.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 3, "tune": 1.5, "eq_low_freq": 55, "eq_low_gain": 4, "eq_mid1_freq": 320, "eq_mid1_gain": -5, "eq_mid2_freq": 3800, "eq_mid2_gain": 6,
+                  "trans_on": true, "trans_attack": 35, "sat_on": true, "sat_drive": 14, "sat_mix": 80, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4,
+                  "comp_attack": 15, "comp_release": 90, "comp_makeup": 2, "pitch_env": 5, "pitch_env_time": 45 },
+        "snare": { "volume": 4.5, "eq_hpf": 130, "eq_mid2_freq": 3500, "eq_mid2_gain": 3, "sat_on": true, "sat_drive": 8, "sat_mix": 60, "reverb_send": -4, "room_send": -8 },
+        "piece:clap": { "volume": 2, "eq_hpf": 300, "sat_on": true, "sat_drive": 6, "sat_mix": 60, "reverb_send": -3, "room_send": -8 },
+        "hihat": { "volume": -4, "eq_hpf": 500, "eq_high_freq": 10000, "eq_high_gain": 2 },
+        "toms": { "volume": 0, "tune": -2, "pitch_env": 4, "pitch_env_time": 120, "reverb_send": -6 },
+        "cymbals": { "volume": -3, "eq_hpf": 350, "reverb_send": -10 }
+      },
+      "fx": { "reverb_return": 1, "reverb_size": 85, "reverb_decay": 2.4, "reverb_predelay": 25, "reverb_damping": 9000, "reverb_lowcut": 350, "reverb_duck": 55,
+              "room_ir": "Hall", "room_return": -2, "room_lowcut": 300, "room_duck": 50, "master_comp_on": true, "master_comp_threshold": -15, "master_comp_ratio": 4,
+              "master_comp_attack": 15, "master_comp_release": 110, "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 7, "master_tape_tone": 10,
+              "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 20, "master_air": 30, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Sunrise Set",
+      "group": "EDM",
+      "tags": "Bright, Roomy, Clean",
+      "kit": "freepats-synth-drums",
+      "description": "Trance: a tight kick, a clap that hangs in the air and hats and percussion chasing their echoes from side to side.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1.5, "tune": 2, "eq_low_freq": 62, "eq_low_gain": 2, "eq_mid1_freq": 300, "eq_mid1_gain": -4, "eq_mid2_freq": 4000, "eq_mid2_gain": 4,
+                  "trans_on": true, "trans_attack": 20 },
+        "snare": { "volume": 3.5, "eq_hpf": 140, "eq_high_freq": 9000, "eq_high_gain": 2, "reverb_send": -7 },
+        "piece:clap": { "volume": 0, "eq_hpf": 300, "reverb_send": -5, "delay_send": -18 },
+        "hihat": { "volume": -3, "eq_hpf": 500, "eq_high_freq": 11000, "eq_high_gain": 3, "delay_send": -18, "reverb_send": -22 },
+        "toms": { "volume": -2, "reverb_send": -10, "delay_send": -14 },
+        "cymbals": { "volume": -3, "eq_hpf": 350, "reverb_send": -9 },
+        "piece:shaker": { "volume": 1, "delay_send": -14 },
+        "piece:claves": { "volume": -3, "delay_send": -6, "reverb_send": -14 }
+      },
+      "fx": { "reverb_return": 0, "reverb_size": 80, "reverb_decay": 2.8, "reverb_predelay": 30, "reverb_damping": 10000, "reverb_lowcut": 400, "reverb_duck": 40,
+              "delay_note": "1/8 dotted", "delay_feedback": 50, "delay_return": -3, "delay_lowcut": 500, "delay_highcut": 8000, "delay_pingpong": true, "delay_duck": 35,
+              "master_comp_on": true, "master_comp_threshold": -14, "master_comp_ratio": 2.5, "master_comp_attack": 20, "master_comp_release": 120, "master_comp_style": "Clean",
+              "master_tape_on": true, "master_tape_drive": 3, "master_tape_tone": 15, "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 5,
+              "master_air": 35, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Drop Zone",
+      "group": "EDM",
+      "tags": "Aggressive, Big, Driven",
+      "kit": "freepats-synth-drums",
+      "description": "Dubstep: a short brutal kick, a snare like a door slamming and everything clipped until it growls.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 2, "tune": 2, "eq_low_freq": 60, "eq_low_gain": 3, "eq_mid1_freq": 350, "eq_mid1_gain": -5, "eq_mid2_freq": 3500, "eq_mid2_gain": 6,
+                  "trans_on": true, "trans_attack": 40, "sat_on": true, "sat_drive": 16, "sat_mix": 80, "pitch_env": 7, "pitch_env_time": 40 },
+        "snare": { "volume": 4, "tune": 1, "eq_low_freq": 200, "eq_low_gain": 5, "eq_mid2_freq": 3000, "eq_mid2_gain": 4, "eq_high_freq": 8000, "eq_high_gain": 2,
+                   "trans_on": true, "trans_attack": 30, "sat_on": true, "sat_drive": 14, "sat_mix": 80, "comp_on": true, "comp_threshold": -20, "comp_ratio": 5,
+                   "comp_attack": 10, "comp_release": 120, "comp_makeup": 3, "room_send": -6, "reverb_send": -10 },
+        "piece:clap": { "volume": 2, "eq_hpf": 250, "sat_on": true, "sat_drive": 10, "sat_mix": 60, "room_send": -6 },
+        "hihat": { "volume": -2.5, "eq_hpf": 600, "decay": 70, "sat_on": true, "sat_drive": 6, "sat_mix": 60 },
+        "toms": { "volume": 0, "tune": -5, "sat_on": true, "sat_drive": 12, "sat_mix": 60, "room_send": -8 },
+        "cymbals": { "volume": -3, "eq_hpf": 300, "sat_on": true, "sat_drive": 8, "sat_mix": 60, "room_send": -12 }
+      },
+      "fx": { "room_ir": "Gated", "room_return": 2, "room_lowcut": 150, "room_highcut": 9000, "reverb_return": -4, "reverb_size": 60, "reverb_decay": 1.4, "reverb_lowcut": 300,
+              "master_crush_on": true, "master_crush_drive": 16, "master_crush_blend": 30, "master_comp_on": true, "master_comp_threshold": -15, "master_comp_ratio": 5,
+              "master_comp_attack": 8, "master_comp_release": 80, "master_comp_style": "Smack", "master_tape_on": true, "master_tape_drive": 10, "master_tape_tone": 5,
+              "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 35, "master_air": 15, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Breakneck",
+      "group": "EDM",
+      "tags": "Bright, Tight, Punchy",
+      "kit": "freepats-synth-drums",
+      "description": "Drum and bass: a light quick kick, a high cracking snare and hats that stay crisp at 174.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1, "tune": 4, "decay": 70, "eq_hpf": 35, "eq_low_freq": 80, "eq_low_gain": 3, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid2_freq": 4000,
+                  "eq_mid2_gain": 5, "trans_on": true, "trans_attack": 30, "sat_on": true, "sat_drive": 8, "sat_mix": 60 },
+        "snare": { "volume": 4, "tune": 4, "eq_hpf": 120, "eq_low_freq": 220, "eq_low_gain": 3, "eq_mid2_freq": 5000, "eq_mid2_gain": 3, "trans_on": true, "trans_attack": 25,
+                   "sat_on": true, "sat_drive": 8, "sat_mix": 60, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 8, "comp_release": 90,
+                   "comp_makeup": 2, "room_send": -10 },
+        "piece:clap": { "volume": 0, "tune": 3, "eq_hpf": 350, "room_send": -12 },
+        "hihat": { "volume": -1.5, "tune": 2, "decay": 65, "eq_hpf": 600, "eq_high_freq": 10000, "eq_high_gain": 2 },
+        "toms": { "volume": -1, "tune": 4, "decay": 70, "room_send": -12 },
+        "cymbals": { "volume": -4, "tune": 2, "decay": 70, "eq_hpf": 450 },
+        "piece:shaker": { "volume": 0 }
+      },
+      "fx": { "room_ir": "Studio", "room_return": 2, "room_lowcut": 250, "room_highcut": 10000, "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 4,
+              "master_comp_attack": 10, "master_comp_release": 70, "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 6, "master_tape_tone": 10,
+              "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 15, "master_air": 25, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Sub Level",
+      "group": "EDM",
+      "tags": "Dark, Big, Tight",
+      "kit": "freepats-synth-drums",
+      "description": "Trap: a long, ringing kick tuned down until it's a bass note, a dry snapping snare and clap, and hats made for rolls.",
+      "swaps": { "kick": "freepats-synth-drums/kick3", "snare": "freepats-synth-drums/snare3" },
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 2, "tune": -2, "eq_mid2_freq": 1800, "eq_mid2_gain": 4, "sat_on": true, "sat_drive": 10, "sat_mix": 60 },
+        "piece:kick2": { "volume": 0, "eq_low_freq": 70, "eq_low_gain": 3 },
+        "snare": { "volume": 5, "tune": 1, "eq_hpf": 140, "trans_on": true, "trans_attack": 20, "reverb_send": -15 },
+        "piece:clap": { "volume": 2, "eq_hpf": 300, "reverb_send": -13 },
+        "hihat": { "volume": 0, "decay": 60, "eq_hpf": 700, "eq_high_freq": 9000, "eq_high_gain": 2 },
+        "toms": { "volume": 1, "tune": -4, "pitch_env": 3, "pitch_env_time": 150, "reverb_send": -16 },
+        "cymbals": { "volume": -5, "eq_hpf": 400, "reverb_send": -14 },
+        "piece:claves": { "volume": -3, "tune": -3, "reverb_send": -10 }
+      },
+      "fx": { "reverb_return": -2, "reverb_size": 55, "reverb_decay": 1.6, "reverb_predelay": 20, "reverb_damping": 5000, "reverb_lowcut": 400, "master_comp_on": true,
+              "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 30, "master_comp_release": 150, "master_comp_style": "Punch", "master_tape_on": true,
+              "master_tape_drive": 7, "master_tape_tone": -5, "master_tape_style": "Digital", "master_heatair_on": true, "master_heat": 40, "master_air": 10,
+              "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Rave Cellar",
+      "group": "EDM",
+      "tags": "Aggressive, Raw, Driven",
+      "kit": "freepats-synth-drums",
+      "description": "Hardcore: a kick driven until it's nearly a tone, hats tearing along on top and the whole mix crushed flat.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 3, "tune": 3, "eq_hpf": 35, "eq_mid1_freq": 180, "eq_mid1_gain": 3, "eq_mid2_freq": 2200, "eq_mid2_gain": 6, "sat_on": true, "sat_drive": 24,
+                  "sat_mix": 100, "comp_on": true, "comp_threshold": -22, "comp_ratio": 8, "comp_attack": 5, "comp_release": 120, "comp_makeup": 3, "pitch_env": 9,
+                  "pitch_env_time": 70 },
+        "snare": { "volume": 1, "tune": 2, "eq_hpf": 160, "sat_on": true, "sat_drive": 14, "sat_mix": 80, "room_send": -10 },
+        "piece:clap": { "volume": 1, "eq_hpf": 300, "sat_on": true, "sat_drive": 14, "sat_mix": 80, "room_send": -9 },
+        "hihat": { "volume": -3, "eq_hpf": 500, "sat_on": true, "sat_drive": 12, "sat_mix": 80 },
+        "toms": { "volume": -1, "sat_on": true, "sat_drive": 16, "sat_mix": 90, "pitch_env": 6, "pitch_env_time": 100 },
+        "cymbals": { "volume": -9, "eq_hpf": 400, "sat_on": true, "sat_drive": 10, "sat_mix": 70 }
+      },
+      "fx": { "room_ir": "Tiled Room", "room_return": 1, "room_lowcut": 300, "room_highcut": 6000, "room_duck": 40, "master_crush_on": true, "master_crush_drive": 20,
+              "master_crush_blend": 45, "master_comp_on": true, "master_comp_threshold": -17, "master_comp_ratio": 6, "master_comp_attack": 5, "master_comp_release": 60,
+              "master_comp_style": "Smack", "master_tape_on": true, "master_tape_drive": 12, "master_tape_tone": 0, "master_tape_style": "Digital", "master_heatair_on": true,
+              "master_heat": 45, "master_air": 10, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Robot Arm",
+      "group": "EDM",
+      "tags": "Clean, Punchy, Dry",
+      "kit": "freepats-synth-drums",
+      "description": "Electro: stiff, exact and shiny, with zapping toms, a gated snare and a cowbell-bright click from the claves.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1.5, "eq_low_freq": 55, "eq_low_gain": 2, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "dynamics": -50 },
+        "snare": { "volume": 1, "eq_hpf": 110, "eq_mid2_freq": 4500, "eq_mid2_gain": 2, "dynamics": -50, "room_send": -5 },
+        "piece:clap": { "volume": 0, "eq_hpf": 250, "dynamics": -50, "room_send": -6 },
+        "hihat": { "volume": -3, "eq_hpf": 500, "dynamics": -40 },
+        "toms": { "volume": -1, "tune": 3, "pitch_env": 12, "pitch_env_time": 110, "delay_send": -16 },
+        "cymbals": { "volume": -5, "eq_hpf": 350 },
+        "piece:claves": { "volume": -3, "tune": -5, "delay_send": -14 }
+      },
+      "fx": { "room_ir": "Gated", "room_return": 2, "room_lowcut": 250, "room_highcut": 8000, "delay_note": "1/8 triplet", "delay_feedback": 25, "delay_return": -6,
+              "delay_lowcut": 400, "delay_highcut": 5000, "master_comp_on": true, "master_comp_threshold": -15, "master_comp_ratio": 3, "master_comp_attack": 12,
+              "master_comp_release": 80, "master_comp_style": "Clean", "master_tape_on": true, "master_tape_drive": 3, "master_tape_tone": 10, "master_tape_style": "Digital",
+              "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Cold Season",
+      "group": "Hip-Hop",
+      "tags": "Dark, Big, Clean",
+      "kit": "freepats-synth-drums",
+      "description": "Sparse late-2000s drum machine heartbreak: a long, ringing low kick under everything, a crisp snare and clap in a cold plate, dry ticking hats and toms that boom like distant war drums.",
+      "swaps": { "kick": "freepats-synth-drums/kick3", "snare": "freepats-synth-drums/snare3" },
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1, "eq_mid2_freq": 2000, "eq_mid2_gain": 3, "sat_on": true, "sat_drive": 6, "sat_mix": 40 },
+        "piece:kick2": { "volume": 0, "tune": -1 },
+        "snare": { "volume": 6, "reverb_send": -9 },
+        "piece:clap": { "volume": 5, "eq_hpf": 250, "eq_mid2_freq": 2000, "eq_mid2_gain": 2, "reverb_send": -8 },
+        "hihat": { "volume": 3.5, "decay": 60, "eq_hpf": 500, "tone_lp": 13000 },
+        "toms": { "volume": 2, "tune": -5, "pitch_env": 2, "pitch_env_time": 140, "trans_on": true, "trans_sustain": 30, "reverb_send": -5 },
+        "cymbals": { "volume": -6, "eq_hpf": 350, "tone_lp": 11000, "reverb_send": -10 },
+        "piece:shaker": { "volume": -3, "reverb_send": -20 },
+        "piece:claves": { "volume": -4, "tune": -2, "reverb_send": -10, "delay_send": -12 }
+      },
+      "fx": { "reverb_return": 0, "reverb_size": 70, "reverb_decay": 2.0, "reverb_predelay": 28, "reverb_damping": 5500, "reverb_lowcut": 250, "delay_note": "1/8 dotted",
+              "delay_feedback": 35, "delay_return": -6, "delay_lowcut": 500, "delay_highcut": 3500, "master_comp_on": true, "master_comp_threshold": -14,
+              "master_comp_ratio": 2.5, "master_comp_attack": 30, "master_comp_release": 160, "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 6,
+              "master_tape_tone": -10, "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
     }
   ]
 }

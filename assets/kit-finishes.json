@@ -1,8 +1,11 @@
 {
-  "comment": "Each kit's finish on the stage and slot cards (blender-kit.py kit=<id>). Colours are linear RGB. shell and snare: style lacquer | pearl | stain | sparkle | metal, color, and color2 (the pattern's other colour). hoops: chrome | black | brass, or a material like shell. kickHoop: the kick's wooden hoops, like shell (default: the shell's). lugs: chrome | black | brass. ropeNet: { color }: the kick and toms are rope-tensioned, with a net of cord over the shell and no lugs. heads, reso: colours of the batter heads and the kick's front head. Kits not listed keep the default red; presets use their base kit's finish. rooms: the room each kit stands in, one of blender-rooms.py's; kits not listed are in the studio. roomLight: how the kit, rendered in white studio light, is lit in each room: every pixel becomes red, green and blue times itself to the power of contrast.",
+  "comment": "Each kit's finish on the stage and slot cards (blender-kit.py kit=<id>). Colours are linear RGB. shell and snare: style lacquer | pearl | stain | sparkle | metal, color, and color2 (the pattern's other colour). hoops: chrome | black | brass, or a material like shell. kickHoop: the kick's wooden hoops, like shell (default: the shell's). lugs: chrome | black | brass. ropeNet: { color }: the kick and toms are rope-tensioned, with a net of cord over the shell and no lugs. heads, reso: colours of the batter heads and the kick's front head. Kits not listed keep the default red; presets use their base kit's finish. rooms: the room each kit stands in, one of blender-rooms.py's; kits not listed are in the studio. machines: kits of synthesized sounds, drawn as the drum machine (blender-machine.py) instead of a drum kit in a room. roomLight: how the kit, rendered in white studio light, is lit in each room: every pixel becomes red, green and blue times itself to the power of contrast.",
   "aliases": {
     "virtuosity-snares-off": "virtuosity",
     "basalt-amber-rods": "basalt-amber"
+  },
+  "machines": {
+    "freepats-synth-drums": "drum machine"
   },
   "rooms": {
     "big-rusty": "garage",

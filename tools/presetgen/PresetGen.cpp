@@ -449,7 +449,7 @@ struct Recipe
 {
     juce::String name, group, kit, description, makeup;
     juce::StringArray tags;                          // what it sounds like, for the preset menu's filters
-    juce::var pieces, mics, fx;
+    juce::var pieces, mics, fx, swaps;
     double chainInputLufs = 0.0, outputLufs = 0.0;   // this preset's own targets, if not the file's
 };
 
@@ -763,7 +763,7 @@ std::vector<Recipe> readRecipes (const juce::File& file, double& kitLevel, doubl
     if (const auto* items = json["presets"].getArray())
         for (const auto& v : *items)
             result.push_back ({ v["name"].toString(), v["group"].toString(), v["kit"].toString(), v["description"].toString(),
-                                v["makeup"].toString(), presets::parseTags (v["tags"].toString()), v["pieces"], v["mics"], v["fx"],
+                                v["makeup"].toString(), presets::parseTags (v["tags"].toString()), v["pieces"], v["mics"], v["fx"], v["swaps"],
                                 v.getProperty ("chainInputLufs", targetPre), v.getProperty ("outputLufs", target) });
 
     return result;
@@ -836,6 +836,33 @@ int main (int argc, char* argv[])
         if (! waitForKit (*processor, folder))
         {
             std::cout << "  FAILED: the kit didn't load: " << processor->getKitError() << std::endl;
+            ++failures;
+            continue;
+        }
+
+        // "swaps": { "<piece id>": "<kit id>/<piece id>" }, as in the piece browser.
+        PieceSwaps swaps;
+
+        if (auto* object = recipe.swaps.getDynamicObject())
+            for (const auto& s : object->getProperties())
+                swaps.push_back ({ s.name.toString(), s.value.toString().upToFirstOccurrenceOf ("/", false, false),
+                                   s.value.toString().fromFirstOccurrenceOf ("/", false, false) });
+
+        auto swapped = true;
+
+        for (const auto& s : swaps)
+        {
+            processor->setPieceSwap (s);
+            swapped = swapped && waitForKit (*processor, folder);
+            const auto info = processor->getKitInfo();
+            swapped = swapped && info != nullptr
+                      && std::any_of (info->pieces.begin(), info->pieces.end(), [&] (const auto& piece)
+                                      { return piece.id == s.piece && piece.recordedIn == s.sourceKit && (piece.swapNotes.isEmpty() || piece.swapNotes[0].startsWith ("Not used")); });
+        }
+
+        if (! swapped)
+        {
+            std::cout << "  FAILED: a piece couldn't be swapped" << std::endl;
             ++failures;
             continue;
         }
@@ -955,6 +982,7 @@ int main (int argc, char* argv[])
         contents.description = recipe.description;
         contents.tags = recipe.tags;
         contents.parameters = processor->getParameters().copyState();
+        contents.swaps = swaps;
 
         const auto file = outFolder.getChildFile (recipe.group).getChildFile (juce::File::createLegalFileName (recipe.name) + presets::fileExtension);
 

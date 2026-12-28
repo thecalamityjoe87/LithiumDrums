@@ -63,7 +63,8 @@ is closed.
 3. **Unpack** zip (including Zip64, which the larger kits need), tar and 7z,
    with every zip entry's checksum verified. Entries that would land outside
    the folder (`..`, absolute paths) and links are skipped. A 7z holding one
-   LZMA or LZMA2 stream, like the Salamander Drumkit's `.tar.7z`, is decoded as
+   LZMA or LZMA2 stream (with or without 7-Zip's delta filter, which FreePats
+   uses), like the Salamander Drumkit's `.tar.7z`, is decoded as
    it's read, straight into the tar reader, so it never sits in memory whole.
 4. **Import** with the DrumGizmo, SFZ or Groove MIDI Dataset importer. The
    pack replaces one already installed.
