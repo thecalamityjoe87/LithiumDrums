@@ -227,42 +227,12 @@ def hang(x, z, h, picture, frame, wall, mount=None, border=0.022, margin=0.03, t
 
 SEPIA = (1.2, 1.08, 0.88)
 
-def stage_photo(aspect, seed, glow_at, low=0.05, high=0.34):
-    p = Picture(aspect, (low * 1.4,) * 3, (low,) * 3, seed)
-    p.light(glow_at[0], glow_at[1], 0.36, (high,) * 3, 1.0)
-    return p
-
-def trumpeter():
-    p = stage_photo(0.72, 1, (0.44, 0.66), high=0.62); k = (0.03,) * 3; rim = (0.62,) * 3
-    p.shape([(0.05, 0), (0.10, 0.40), (0.17, 0.50), (0.30, 0.50), (0.38, 0.38), (0.40, 0)], k)
-    p.limb([(0.235, 0.50), (0.25, 0.60)], 0.045, 0.045, k); p.oval(0.265, 0.665, 0.075, 0.095, k, -0.15)
-    p.shape([(0.17, 0.70), (0.36, 0.755), (0.355, 0.775), (0.31, 0.77), (0.285, 0.835), (0.185, 0.81), (0.185, 0.735)], k)    # his hat
-    p.limb([(0.33, 0.44), (0.47, 0.42), (0.45, 0.60)], 0.05, 0.026, k); p.limb([(0.345, 0.635), (0.62, 0.70)], 0.007, 0.009, (0.85,) * 3)
-    p.limb([(0.41, 0.625), (0.53, 0.655)], 0.017, 0.017, (0.70,) * 3); p.shape([(0.60, 0.685), (0.60, 0.707), (0.675, 0.79), (0.71, 0.66)], (0.92,) * 3)
-    p.limb([(0.44, 0.59), (0.49, 0.665)], 0.028, 0.022, (0.10,) * 3); p.limb([(0.34, 0.70), (0.335, 0.62)], 0.004, 0.004, rim, alpha=0.6)
-    return p.material('trumpeter', SEPIA), 0.72
-
-def saxophonist():
-    p = stage_photo(0.72, 2, (0.30, 0.60), high=0.55); k = (0.035,) * 3
-    p.shape([(0.33, 0), (0.33, 0.36), (0.38, 0.55), (0.50, 0.58), (0.60, 0.50), (0.66, 0.0)], k)
-    p.limb([(0.44, 0.56), (0.41, 0.65)], 0.045, 0.045, k); p.oval(0.40, 0.72, 0.07, 0.092, k, 0.25)
-    p.limb([(0.345, 0.665), (0.30, 0.655), (0.285, 0.60)], 0.007, 0.010, (0.85,) * 3); p.limb([(0.285, 0.60), (0.25, 0.26), (0.20, 0.19), (0.13, 0.22), (0.10, 0.34)], 0.013, 0.036, (0.80,) * 3)
-    p.oval(0.095, 0.365, 0.062, 0.028, (0.95,) * 3, 0.1); p.oval(0.095, 0.365, 0.044, 0.016, (0.12,) * 3, 0.1)
-    for i in range(6): p.oval(0.277 - i * 0.006, 0.54 - i * 0.05, 0.011, 0.011, (0.25,) * 3)
-    p.limb([(0.42, 0.50), (0.36, 0.38), (0.27, 0.45)], 0.05, 0.022, k); p.limb([(0.56, 0.46), (0.42, 0.24), (0.25, 0.32)], 0.055, 0.022, k)
-    return p.material('saxophonist', SEPIA), 0.72
-
-def pianist():
-    p = stage_photo(1.42, 3, (0.42, 0.62), high=0.66); p.light(1.05, 0.62, 0.34, (0.42,) * 3); k = (0.025,) * 3
-    p.shape([(0.52, 0.30), (0.52, 0.42), (1.30, 0.42), (1.33, 0.36), (1.30, 0.30)], k); p.shape([(0.70, 0.43), (1.30, 0.44), (1.18, 0.83), (0.92, 0.86)], (0.06,) * 3)
-    p.limb([(1.10, 0.43), (1.14, 0.78)], 0.006, 0.006, (0.6,) * 3)
-    for x in (0.58, 1.22): p.limb([(x, 0.30), (x, 0.06)], 0.020, 0.012, k)
-    p.shape([(0.40, 0.37), (0.40, 0.395), (0.56, 0.395), (0.56, 0.37)], (0.90,) * 3)
-    p.shape([(0.13, 0.24), (0.14, 0.52), (0.20, 0.62), (0.29, 0.60), (0.33, 0.46), (0.32, 0.24)], k); p.limb([(0.25, 0.60), (0.275, 0.68)], 0.035, 0.035, k); p.oval(0.295, 0.745, 0.062, 0.078, k, -0.3)
-    p.limb([(0.25, 0.55), (0.33, 0.40), (0.47, 0.43)], 0.045, 0.018, k); p.limb([(0.24, 0.26), (0.44, 0.27), (0.45, 0.06)], 0.05, 0.028, k)
-    p.shape([(0.08, 0.20), (0.08, 0.25), (0.36, 0.25), (0.36, 0.20)], k); p.limb([(0.12, 0.2), (0.12, 0.05)], 0.012, 0.012, k); p.limb([(0.32, 0.2), (0.32, 0.05)], 0.012, 0.012, k)
-    p.shape([(0, 0), (0, 0.06), (1.42, 0.06), (1.42, 0)], (0.20,) * 3)
-    return p.material('pianist', SEPIA), 1.42
+def photo(name):
+    """One of blender-photos.py's still lifes, as a black-and-white print."""
+    im = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'room-photos', name + '.png')); w, h = im.size
+    a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); p = Picture(w / h, (0,) * 3, (0,) * 3, len(name), size=h)
+    gray = a.reshape(h, w, 4)[..., :3] @ np.array((0.35, 0.5, 0.15)); p.px = np.repeat((gray ** 1.35 * 1.5 + 0.02)[:p.h, :p.w, None], 3, 2)
+    return p.material(name, SEPIA, fade=0.5), w / h
 
 def kit_photo(name, x0, y0, x1, y1, glow_at, seed):
     """A photograph of a drum kit: part of the stage's own renders (in their pixels, from the top left), in a spotlight."""
@@ -689,7 +659,7 @@ def club():
     wave(-1.45, 1.25, 2.06, 0.02, 2.62, velvet, 0.17, 0.045)
     brass = mat('brass', (0.55, 0.33, 0.10), rough=0.25, metal=1)
     rod((-1.6, 2.06, 2.64), (1.4, 2.06, 2.64), 0.02, brass); ball((-1.62, 2.06, 2.64), 0.035, brass); ball((1.42, 2.06, 2.64), 0.035, brass)
-    # wall lamps, and framed photographs of the people who played here
+    # wall lamps, and framed photographs of instruments and the street outside
     shade = glow('shade', (1.0, 0.50, 0.17), 5.5)
     for x in (-2.12, 1.92):
         box((x - 0.04, 2.13, 1.62), (x + 0.04, 2.2, 1.82), brass, 0.008); rod((x, 2.13, 1.72), (x, 2.05, 1.76), 0.01, brass)
@@ -698,8 +668,8 @@ def club():
         point((x, 2.0, 2.0), 13, (1, 0.60, 0.28), 0.06); point((x, 2.0, 1.72), 9, (1, 0.60, 0.28), 0.06)
     dark = mat('frame', (0.02, 0.014, 0.01), rough=0.35); walnut = mat('walnut', (0.10, 0.042, 0.018), (0.15, 0.065, 0.028), rough=0.35, scale=5, stretch=(2, 2, 6)); gilt = mat('gilt', (0.42, 0.25, 0.08), rough=0.35, metal=1)
     paper = mat('mount', (0.42, 0.38, 0.30), rough=0.6); wall = 2.2
-    hang(-2.66, 1.33, 0.29, trumpeter(), dark, wall, paper); hang(-2.60, 1.79, 0.20, night_street(), walnut, wall, paper, margin=0.022); hang(-2.05, 1.20, 0.23, pianist(), dark, wall, paper)
-    hang(1.92, 1.20, 0.25, kit_photo('kit', 400, 270, 1450, 1010, (0.5, 0.6), 4), walnut, wall, paper); hang(2.43, 1.32, 0.28, kit_photo('snare', 1000, 330, 1370, 844, (0.55, 0.6), 5), dark, wall, paper); hang(2.41, 1.78, 0.21, saxophonist(), dark, wall, paper, margin=0.022)
+    hang(-2.66, 1.33, 0.29, photo('trumpet'), dark, wall, paper); hang(-2.60, 1.79, 0.20, night_street(), walnut, wall, paper, margin=0.022); hang(-2.05, 1.20, 0.23, photo('piano'), dark, wall, paper)
+    hang(1.92, 1.20, 0.25, kit_photo('kit', 400, 270, 1450, 1010, (0.5, 0.6), 4), walnut, wall, paper); hang(2.43, 1.32, 0.28, photo('microphone'), dark, wall, paper); hang(2.41, 1.78, 0.21, kit_photo('snare', 1000, 330, 1370, 844, (0.55, 0.6), 5), dark, wall, paper, margin=0.022)
     # a gold record in a frame
     x, z = -1.68, 1.55; box((x - 0.14, wall - 0.025, z - 0.14), (x + 0.14, wall, z + 0.14), dark, 0.004); box((x - 0.122, wall - 0.027, z - 0.122), (x + 0.122, wall - 0.02, z + 0.122), mat('velvet2', (0.03, 0.006, 0.01), rough=0.9))
     for r, m, d in ((0.105, mat('gold', (0.62, 0.36, 0.08), rough=0.45, metal=0.55), 0.030), (0.036, mat('gold label', (0.30, 0.03, 0.02), rough=0.6), 0.031), (0.004, BLACK, 0.032)): rod((x, wall - 0.02, z), (x, wall - d, z), r, m, 96)
