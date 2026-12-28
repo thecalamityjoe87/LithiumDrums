@@ -9,7 +9,8 @@
 # has a flat floor at z = 0 and nothing standing where the kit does (about
 # x -1.6 to 1.4, y -1 to 1.1). The middle of the back wall is behind the kit,
 # so what makes a room recognizable goes above it and to its sides.
-import bpy, math, random, sys
+import bpy, json, math, os, random, sys
+import numpy as np
 from mathutils import Matrix, Vector, noise
 
 args = dict(a.split('=', 1) for a in sys.argv if '=' in a)
@@ -165,6 +166,294 @@ def rug(x0, x1, y0, y1, field, border, line):
     box((x0, y0, 0), (x1, y1, 0.008), border, 0.003)
     box((x0 + 0.13, y0 + 0.13, 0.002), (x1 - 0.13, y1 - 0.13, 0.0095), line)
     box((x0 + 0.17, y0 + 0.17, 0.002), (x1 - 0.17, y1 - 0.17, 0.011), field)
+
+# ---------- pictures for the walls ----------
+class Picture:
+    """A small picture, painted from soft-edged shapes. Positions and sizes are
+    in units of its height, from the bottom left corner."""
+    def __init__(self, aspect, top, bottom, seed, size=420):
+        self.h, self.w = size, int(size * aspect); self.rng = np.random.default_rng(seed); self.aspect = aspect
+        y, x = np.mgrid[0:self.h, 0:self.w]; self.x, self.y = (x + 0.5) / size, (y + 0.5) / size
+        self.px = self.y[..., None] * np.array(top, float) + (1 - self.y[..., None]) * np.array(bottom, float)
+
+    def paint(self, distance, color, soft=0.006, alpha=1.0):
+        a = (np.clip(0.5 - distance / soft, 0, 1) * alpha)[..., None]
+        self.px = self.px * (1 - a) + np.array(color, float) * a
+
+    def light(self, x, y, r, color, sx=1.0):
+        self.px = self.px + np.exp(-(((self.x - x) / sx) ** 2 + (self.y - y) ** 2) / (r * r))[..., None] * np.array(color, float)
+
+    def oval(self, x, y, rx, ry, color, turn=0.0, **k):
+        c, s = math.cos(turn), math.sin(turn); u, v = self.x - x, self.y - y
+        self.paint((np.hypot((u * c + v * s) / rx, (v * c - u * s) / ry) - 1) * min(rx, ry), color, **k)
+
+    def limb(self, points, r0, r1, color, **k):
+        """A line through the points, whose width goes from one radius to the other."""
+        d = np.full(self.x.shape, 9.0); n = len(points) - 1
+        for i, ((ax, ay), (bx, by)) in enumerate(zip(points, points[1:])):
+            t = np.clip(((self.x - ax) * (bx - ax) + (self.y - ay) * (by - ay)) / max((bx - ax) ** 2 + (by - ay) ** 2, 1e-9), 0, 1)
+            d = np.minimum(d, np.hypot(self.x - ax - t * (bx - ax), self.y - ay - t * (by - ay)) - (r0 + (r1 - r0) * (i + t) / n))
+        self.paint(d, color, **k)
+
+    def shape(self, points, color, **k):
+        inside = np.zeros(self.x.shape, bool); d = np.full(self.x.shape, 9.0)
+        for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+            if ay != by: inside ^= ((ay > self.y) != (by > self.y)) & (self.x < (bx - ax) * (self.y - ay) / (by - ay) + ax)
+            t = np.clip(((self.x - ax) * (bx - ax) + (self.y - ay) * (by - ay)) / max((bx - ax) ** 2 + (by - ay) ** 2, 1e-9), 0, 1)
+            d = np.minimum(d, np.hypot(self.x - ax - t * (bx - ax), self.y - ay - t * (by - ay)))
+        self.paint(np.where(inside, -d, d), color, **k)
+
+    def material(self, name, tint=(1, 1, 1), grain=0.035, fade=0.45, rough=0.35):
+        edge = ((self.x / self.aspect - 0.5) ** 2 + (self.y - 0.5) ** 2)[..., None]
+        px = (self.px * (1 - fade * 1.6 * edge) + self.rng.normal(0, grain, (self.h, self.w, 1))) * np.array(tint)
+        im = bpy.data.images.new(name, self.w, self.h); im.pixels.foreach_set(np.dstack([np.clip(px, 0, 1), np.ones((self.h, self.w))]).astype(np.float32).ravel()); im.pack()
+        m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
+        tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = im; nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
+        return m
+
+def hang(x, z, h, picture, frame, wall, mount=None, border=0.022, margin=0.03, tilt=0.0):
+    """A framed picture on the back wall, h its height without the frame and mount."""
+    m, aspect = picture; w = h * aspect / 2; h /= 2; g = margin if mount else 0.0; parts = []
+    W, H = w + g + border, h + g + border
+    for lo, hi in (((-W, -H + border), (-W + border, H - border)), ((W - border, -H + border), (W, H - border)), ((-W, -H), (W, -H + border)), ((-W, H - border), (W, H))):
+        parts.append(box((x + lo[0], wall - 0.030, z + lo[1]), (x + hi[0], wall, z + hi[1]), frame, 0.004))
+    if mount: parts.append(box((x - w - g, wall - 0.014, z - h - g), (x + w + g, wall - 0.004, z + h + g), mount))
+    o = mesh('picture', [(x - w, wall - 0.016, z - h), (x + w, wall - 0.016, z - h), (x + w, wall - 0.016, z + h), (x - w, wall - 0.016, z + h)], [(0, 1, 2, 3)], [m], smooth=False)
+    uv = o.data.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
+    parts.append(o); turn = Matrix.Translation((x, 0, z)) @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Translation((-x, 0, -z))
+    bpy.context.view_layer.update()
+    for q in parts: q.matrix_world = turn @ q.matrix_world
+
+SEPIA = (1.2, 1.08, 0.88)
+
+def stage_photo(aspect, seed, glow_at, low=0.05, high=0.34):
+    p = Picture(aspect, (low * 1.4,) * 3, (low,) * 3, seed)
+    p.light(glow_at[0], glow_at[1], 0.36, (high,) * 3, 1.0)
+    return p
+
+def trumpeter():
+    p = stage_photo(0.72, 1, (0.44, 0.66), high=0.62); k = (0.03,) * 3; rim = (0.62,) * 3
+    p.shape([(0.05, 0), (0.10, 0.40), (0.17, 0.50), (0.30, 0.50), (0.38, 0.38), (0.40, 0)], k)
+    p.limb([(0.235, 0.50), (0.25, 0.60)], 0.045, 0.045, k); p.oval(0.265, 0.665, 0.075, 0.095, k, -0.15)
+    p.shape([(0.17, 0.70), (0.36, 0.755), (0.355, 0.775), (0.31, 0.77), (0.285, 0.835), (0.185, 0.81), (0.185, 0.735)], k)    # his hat
+    p.limb([(0.33, 0.44), (0.47, 0.42), (0.45, 0.60)], 0.05, 0.026, k); p.limb([(0.345, 0.635), (0.62, 0.70)], 0.007, 0.009, (0.85,) * 3)
+    p.limb([(0.41, 0.625), (0.53, 0.655)], 0.017, 0.017, (0.70,) * 3); p.shape([(0.60, 0.685), (0.60, 0.707), (0.675, 0.79), (0.71, 0.66)], (0.92,) * 3)
+    p.limb([(0.44, 0.59), (0.49, 0.665)], 0.028, 0.022, (0.10,) * 3); p.limb([(0.34, 0.70), (0.335, 0.62)], 0.004, 0.004, rim, alpha=0.6)
+    return p.material('trumpeter', SEPIA), 0.72
+
+def saxophonist():
+    p = stage_photo(0.72, 2, (0.30, 0.60), high=0.55); k = (0.035,) * 3
+    p.shape([(0.33, 0), (0.33, 0.36), (0.38, 0.55), (0.50, 0.58), (0.60, 0.50), (0.66, 0.0)], k)
+    p.limb([(0.44, 0.56), (0.41, 0.65)], 0.045, 0.045, k); p.oval(0.40, 0.72, 0.07, 0.092, k, 0.25)
+    p.limb([(0.345, 0.665), (0.30, 0.655), (0.285, 0.60)], 0.007, 0.010, (0.85,) * 3); p.limb([(0.285, 0.60), (0.25, 0.26), (0.20, 0.19), (0.13, 0.22), (0.10, 0.34)], 0.013, 0.036, (0.80,) * 3)
+    p.oval(0.095, 0.365, 0.062, 0.028, (0.95,) * 3, 0.1); p.oval(0.095, 0.365, 0.044, 0.016, (0.12,) * 3, 0.1)
+    for i in range(6): p.oval(0.277 - i * 0.006, 0.54 - i * 0.05, 0.011, 0.011, (0.25,) * 3)
+    p.limb([(0.42, 0.50), (0.36, 0.38), (0.27, 0.45)], 0.05, 0.022, k); p.limb([(0.56, 0.46), (0.42, 0.24), (0.25, 0.32)], 0.055, 0.022, k)
+    return p.material('saxophonist', SEPIA), 0.72
+
+def pianist():
+    p = stage_photo(1.42, 3, (0.42, 0.62), high=0.66); p.light(1.05, 0.62, 0.34, (0.42,) * 3); k = (0.025,) * 3
+    p.shape([(0.52, 0.30), (0.52, 0.42), (1.30, 0.42), (1.33, 0.36), (1.30, 0.30)], k); p.shape([(0.70, 0.43), (1.30, 0.44), (1.18, 0.83), (0.92, 0.86)], (0.06,) * 3)
+    p.limb([(1.10, 0.43), (1.14, 0.78)], 0.006, 0.006, (0.6,) * 3)
+    for x in (0.58, 1.22): p.limb([(x, 0.30), (x, 0.06)], 0.020, 0.012, k)
+    p.shape([(0.40, 0.37), (0.40, 0.395), (0.56, 0.395), (0.56, 0.37)], (0.90,) * 3)
+    p.shape([(0.13, 0.24), (0.14, 0.52), (0.20, 0.62), (0.29, 0.60), (0.33, 0.46), (0.32, 0.24)], k); p.limb([(0.25, 0.60), (0.275, 0.68)], 0.035, 0.035, k); p.oval(0.295, 0.745, 0.062, 0.078, k, -0.3)
+    p.limb([(0.25, 0.55), (0.33, 0.40), (0.47, 0.43)], 0.045, 0.018, k); p.limb([(0.24, 0.26), (0.44, 0.27), (0.45, 0.06)], 0.05, 0.028, k)
+    p.shape([(0.08, 0.20), (0.08, 0.25), (0.36, 0.25), (0.36, 0.20)], k); p.limb([(0.12, 0.2), (0.12, 0.05)], 0.012, 0.012, k); p.limb([(0.32, 0.2), (0.32, 0.05)], 0.012, 0.012, k)
+    p.shape([(0, 0), (0, 0.06), (1.42, 0.06), (1.42, 0)], (0.20,) * 3)
+    return p.material('pianist', SEPIA), 1.42
+
+def kit_photo(name, x0, y0, x1, y1, glow_at, seed):
+    """A photograph of a drum kit: part of the stage's own renders (in their pixels, from the top left), in a spotlight."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'render-sources', 'stage'); layout = json.load(open(os.path.join(folder, 'layout.json')))
+    aspect = (x1 - x0) / (y1 - y0); p = Picture(aspect, (0.05,) * 3, (0.10,) * 3, seed, size=y1 - y0); p.light(glow_at[0] * aspect, glow_at[1], 0.42, (0.30,) * 3, 1.2)
+    px = np.zeros((1116, 1920, 3)); cover = np.zeros((1116, 1920, 1))
+    for piece in layout['drawOrderBackToFront']:
+        im = bpy.data.images.load(os.path.join(folder, piece + '.png')); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)[::-1]
+        x, y = layout['pieces'][piece]['x'], layout['pieces'][piece]['y']; part = (slice(y, y + h), slice(x, x + w)); bpy.data.images.remove(im)
+        px[part] = px[part] * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]; cover[part] = cover[part] * (1 - a[..., 3:]) + a[..., 3:]
+    px, cover = px[y0:y1, x0:x1][::-1], cover[y0:y1, x0:x1][::-1]
+    gray = (px @ np.array((0.45, 0.40, 0.15)))[..., None]; near = np.exp(-(((p.x / aspect - glow_at[0]) / 0.55) ** 2 + ((p.y - glow_at[1]) / 0.60) ** 2))[..., None]
+    p.px = p.px * (1 - cover) + np.repeat(gray, 3, 2) * (0.35 + 0.85 * near)
+    return p.material(name, SEPIA), aspect
+
+def night_street():
+    p = Picture(1.40, (0.05,) * 3, (0.16,) * 3, 6); r = random.Random(3); x = 0.0
+    p.light(0.72, 0.30, 0.45, (0.20,) * 3)
+    while x < 1.40:
+        w, h = 0.13 + r.random() * 0.12, 0.55 + r.random() * 0.38
+        if abs(x + w / 2 - 0.72) < 0.14: h *= 0.62
+        v = 0.03 + r.random() * 0.05; p.shape([(x, 0.18), (x, h), (x + w, h), (x + w, 0.18)], (v,) * 3)
+        for i in range(int(w / 0.045)):
+            for j in range(int((h - 0.36) / 0.07)):
+                if r.random() < 0.45: a, b = x + 0.018 + i * 0.045, 0.34 + j * 0.07; p.shape([(a, b), (a, b + 0.035), (a + 0.02, b + 0.035), (a + 0.02, b)], (0.35 + r.random() * 0.55,) * 3)
+        x += w + 0.004
+    p.shape([(0, 0), (0, 0.18), (1.40, 0.18), (1.40, 0)], (0.09,) * 3)
+    p.shape([(0.20, 0.27), (0.23, 0.33), (0.47, 0.33), (0.50, 0.27)], (0.92,) * 3); p.shape([(0.52, 0.30), (0.52, 0.62), (0.58, 0.62), (0.58, 0.30)], (0.95,) * 3)    # an awning and a lit sign
+    for i in range(4): p.oval(0.55, 0.35 + i * 0.075, 0.017, 0.022, (0.12,) * 3)
+    p.light(0.38, 0.14, 0.13, (0.40,) * 3, 1.5)
+    p.shape([(0.84, 0.13), (0.84, 0.19), (0.92, 0.205), (0.97, 0.26), (1.13, 0.26), (1.19, 0.20), (1.27, 0.185), (1.27, 0.13)], (0.015,) * 3); p.shape([(0.965, 0.205), (0.99, 0.245), (1.11, 0.245), (1.14, 0.205)], (0.30,) * 3)
+    for x in (0.92, 1.18): p.oval(x, 0.13, 0.034, 0.034, (0.01,) * 3); p.oval(x, 0.13, 0.014, 0.014, (0.4,) * 3)
+    p.light(0.83, 0.165, 0.05, (0.8,) * 3); p.light(0.74, 0.10, 0.10, (0.22,) * 3, 2.0)
+    return p.material('street', SEPIA), 1.40
+
+def landscape():
+    p = Picture(1.45, (0.30, 0.42, 0.52), (0.86, 0.68, 0.44), 11); r = random.Random(5)
+    p.light(0.95, 0.62, 0.16, (0.25, 0.18, 0.05))
+    p.shape([(0, 0.45), (0, 0.62), (0.22, 0.80), (0.38, 0.66), (0.58, 0.90), (0.80, 0.64), (1.02, 0.76), (1.45, 0.52), (1.45, 0.45)], (0.33, 0.38, 0.46), soft=0.02)
+    p.shape([(0.50, 0.80), (0.58, 0.90), (0.67, 0.80), (0.60, 0.82), (0.56, 0.78)], (0.86, 0.80, 0.72), soft=0.015); p.shape([(0.16, 0.75), (0.22, 0.80), (0.27, 0.755), (0.21, 0.76)], (0.80, 0.74, 0.66), soft=0.015)
+    p.shape([(0, 0.40), (0, 0.55), (0.3, 0.52), (0.7, 0.47), (1.1, 0.52), (1.45, 0.60), (1.45, 0.40)], (0.16, 0.24, 0.16), soft=0.02)
+    p.shape([(0, 0.10), (0, 0.42), (1.45, 0.42), (1.45, 0.10)], (0.42, 0.50, 0.50), soft=0.01); p.light(0.92, 0.30, 0.10, (0.35, 0.24, 0.08), 0.8)
+    for i in range(26): x, y = r.random() * 1.45, 0.12 + r.random() * 0.28; p.limb([(x, y), (x + 0.07 + r.random() * 0.12, y)], 0.003, 0.002, (0.62, 0.62, 0.54), alpha=0.55)
+    p.shape([(0, 0), (0, 0.24), (0.35, 0.16), (0.8, 0.09), (1.45, 0.15), (1.45, 0)], (0.20, 0.17, 0.07), soft=0.02)
+    for x, y, q in ((0.10, 0.18, 0.55), (0.22, 0.15, 0.42), (1.30, 0.11, 0.50)):
+        p.limb([(x, y), (x, y + q)], 0.010, 0.004, (0.10, 0.07, 0.04))
+        for i in range(6): a = y + q * (0.22 + i * 0.13); b = 0.105 * (1 - i / 7); p.shape([(x - b, a), (x, a + 0.13), (x + b, a)], (0.07 + 0.02 * (i % 2), 0.14, 0.08), soft=0.02)
+    return p.material('landscape', (1.15, 1.08, 0.95), grain=0.03, fade=0.35, rough=0.5), 1.45
+
+def family():
+    p = Picture(1.30, (0.55,) * 3, (0.42,) * 3, 12); r = random.Random(2)
+    p.shape([(0.0, 0.34), (0.0, 0.86), (1.3, 0.86), (1.3, 0.34)], (0.46,) * 3); p.shape([(0.52, 0.34), (0.52, 0.80), (0.76, 0.80), (0.76, 0.34)], (0.16,) * 3)    # a house behind them
+    for i in range(9): p.limb([(0, 0.38 + i * 0.055), (1.3, 0.38 + i * 0.055)], 0.002, 0.002, (0.36,) * 3)
+    for x, h, w, c, skirt in ((0.20, 0.74, 0.075, 0.10, 0), (0.42, 0.70, 0.07, 0.62, 1), (0.63, 0.47, 0.05, 0.30, 0), (0.83, 0.52, 0.052, 0.70, 1), (1.05, 0.76, 0.078, 0.18, 0)):
+        p.shape([(x - w * (1.2 if skirt else 0.8), 0.06), (x - w, h - 0.17), (x - w * 0.6, h - 0.11), (x + w * 0.6, h - 0.11), (x + w, h - 0.17), (x + w * (1.2 if skirt else 0.8), 0.06)], (c,) * 3)
+        p.oval(x, h - 0.045, 0.036, 0.048, (0.66,) * 3); p.oval(x, h - 0.012, 0.040, 0.026, (0.10 + 0.1 * r.random(),) * 3)
+    return p.material('family', (1.15, 0.92, 0.62), fade=0.6), 1.30
+
+def sailboat():
+    p = Picture(0.78, (0.62,) * 3, (0.80,) * 3, 13); p.shape([(0, 0), (0, 0.34), (0.78, 0.34), (0.78, 0)], (0.34,) * 3); p.limb([(0.40, 0.30), (0.40, 0.88)], 0.007, 0.005, (0.1,) * 3)
+    p.shape([(0.42, 0.36), (0.42, 0.86), (0.66, 0.38)], (0.95,) * 3); p.shape([(0.38, 0.38), (0.38, 0.78), (0.18, 0.40)], (0.86,) * 3); p.shape([(0.14, 0.32), (0.20, 0.24), (0.60, 0.24), (0.68, 0.32)], (0.08,) * 3)
+    for i in range(9): p.limb([(0.05 + 0.07 * i, 0.20 - 0.017 * i), (0.15 + 0.07 * i, 0.20 - 0.017 * i)], 0.004, 0.002, (0.62,) * 3)
+    return p.material('sailboat', (1.1, 0.90, 0.62), fade=0.6), 0.78
+
+def old_map():
+    p = Picture(1.40, (0.80, 0.68, 0.46), (0.74, 0.61, 0.40), 14); ink = (0.22, 0.14, 0.07); r = random.Random(8)
+    for x, y, q, n, c in ((0.36, 0.62, 0.21, 17, (0.60, 0.50, 0.27)), (0.45, 0.27, 0.13, 15, (0.62, 0.42, 0.25)), (0.92, 0.60, 0.25, 19, (0.52, 0.51, 0.31)), (1.10, 0.24, 0.10, 13, (0.64, 0.49, 0.25))):
+        pts = [(x + q * 1.2 * (0.7 + 0.45 * r.random()) * math.cos(2 * math.pi * i / n), y + q * (0.7 + 0.45 * r.random()) * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        p.shape(pts, c); p.limb(pts + pts[:1], 0.004, 0.004, ink)
+    for i in range(1, 8): p.limb([(i * 0.175, 0.05), (i * 0.175, 0.95)], 0.0014, 0.0014, ink, alpha=0.5)
+    for i in range(1, 6): p.limb([(0.05, i / 6), (1.35, i / 6)], 0.0014, 0.0014, ink, alpha=0.5)
+    for a in range(8): q = 0.085 if a % 2 == 0 else 0.045; p.limb([(0.70, 0.17), (0.70 + q * math.cos(a * math.pi / 4), 0.17 + q * math.sin(a * math.pi / 4))], 0.008, 0.001, ink)
+    p.limb([(0.05, 0.05), (1.35, 0.05), (1.35, 0.95), (0.05, 0.95), (0.05, 0.05)], 0.005, 0.005, ink); p.limb([(0.70, 0.03), (0.70, 0.97)], 0.006, 0.006, (0.50, 0.38, 0.22), alpha=0.35)
+    return p.material('map', grain=0.02, fade=0.55, rough=0.75), 1.40
+
+def guitar(x, z, wall, tilt=0.0):
+    """A sunburst acoustic guitar hanging by its head; z is the bottom of its body."""
+    # the top: spruce, amber in the middle and nearly black at the edge (each point's color says how near it is)
+    top = bpy.data.materials.new('sunburst'); top.use_nodes = True; nt = top.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.32
+    b.inputs['Coat Weight'].default_value = 0.8; b.inputs['Coat Roughness'].default_value = 0.10
+    at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'edge'; ramp = nt.nodes.new('ShaderNodeValToRGB'); e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.0, (0.010, 0.005, 0.003, 1); e[1].position, e[1].color = 1.0, (0.30, 0.125, 0.030, 1)
+    for q, c in ((0.16, (0.030, 0.010, 0.004, 1)), (0.42, (0.13, 0.036, 0.009, 1)), (0.70, (0.24, 0.085, 0.020, 1))): n = e.new(q); n.color = c
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (110, 1, 1.5); no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.0
+    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 0.45
+    nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], no.inputs['Vector']); nt.links.new(at.outputs['Fac'], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], mx.inputs[1]); nt.links.new(no.outputs['Fac'], mx.inputs[2]); nt.links.new(mx.outputs[0], b.inputs['Base Color'])
+    side = mat('mahogany', (0.045, 0.014, 0.007), (0.075, 0.026, 0.012), rough=0.25, scale=5, stretch=(2, 2, 8)); rosewood = mat('rosewood', (0.022, 0.010, 0.007), (0.040, 0.018, 0.011), rough=0.42, scale=30, stretch=(6, 1, 1))
+    wire = mat('string', (0.55, 0.50, 0.42), rough=0.3, metal=1); bone = mat('bone', (0.42, 0.37, 0.27), rough=0.45); guard = mat('guard', (0.012, 0.008, 0.007), rough=0.12)
+    before = set(bpy.data.objects); front, rear = wall - 0.112, wall - 0.012
+    # the outline: half widths up the body, through a smooth curve
+    key = np.array(((0, 0), (0.012, 0.085), (0.045, 0.145), (0.10, 0.186), (0.155, 0.197), (0.21, 0.183), (0.265, 0.150), (0.31, 0.131), (0.35, 0.130), (0.395, 0.141), (0.435, 0.141), (0.468, 0.116), (0.488, 0.064), (0.494, 0)))
+    pts = []
+    for i in range(len(key) - 1):
+        a, b_, c, d = key[max(i - 1, 0)], key[i], key[i + 1], key[min(i + 2, len(key) - 1)]
+        if i == 0: a = np.array((key[1][0], -key[1][1]))
+        if i == len(key) - 2: d = np.array((key[-2][0], -key[-2][1]))
+        for u in np.linspace(0, 1, 14, endpoint=False): pts.append(0.5 * (2 * b_ + (c - a) * u + (2 * a - 5 * b_ + 4 * c - d) * u * u + (3 * b_ - a - 3 * c + d) * u ** 3))
+    pts.append(key[-1]); half = [(max(q[1], 0.0), q[0]) for q in pts]; ring = half + [(-w, h) for w, h in half[-2:0:-1]]; n = len(ring)
+    # the top in rings that shrink toward the middle, arched a little, rounding over into the sides
+    rings = ((1.0, 0.004), (0.985, 0.0008), (0.95, 0.0), (0.88, -0.0012), (0.78, -0.0025), (0.64, -0.0035), (0.48, -0.0042), (0.30, -0.0046), (0.12, -0.0048)); verts, edge = [], []
+    spine = lambda h: min(max(h, 0.15), 0.40)
+    for q, d in rings:
+        for w, h in ring: c = spine(h); verts.append((w * q, front + d, c + (h - c) * q)); edge.append(min(1.0, (1 - q) / 0.52))
+    faces = [(s * n + i, s * n + (i + 1) % n, (s + 1) * n + (i + 1) % n, (s + 1) * n + i) for s in range(len(rings) - 1) for i in range(n)] + [tuple(range((len(rings) - 1) * n, len(rings) * n))]
+    o = mesh('guitar top', verts, faces, [top]); at = o.data.attributes.new('edge', 'FLOAT', 'POINT'); at.data.foreach_set('value', edge)
+    mesh('guitar side', [(w, front + 0.004, h) for w, h in ring] + [(w * 1.004, front + 0.010, h) for w, h in ring] + [(w, rear, h) for w, h in ring], [(s * n + i, (s + 1) * n + i, (s + 1) * n + (i + 1) % n, s * n + (i + 1) % n) for s in (0, 1) for i in range(n)], [side])
+    for i in range(n): w, h = ring[i]; w2, h2 = ring[(i + 1) % n]; rod((w * 0.992, front + 0.0022, 0.247 + (h - 0.247) * 0.993), (w2 * 0.992, front + 0.0022, 0.247 + (h2 - 0.247) * 0.993), 0.0016, bone, 6)    # its binding
+    f = front - 0.0046; hole = 0.335
+    for r, c, d in ((0.0600, rosewood, 0.0002), (0.0575, bone, 0.0004), (0.0560, rosewood, 0.0006), (0.0510, BLACK, 0.0008)): rod((0, f + 0.004, hole), (0, f - d, hole), r, c, 96)
+    pg = [(0.056 * math.cos(a), hole + 0.056 * math.sin(a)) for a in np.linspace(math.radians(18), math.radians(-88), 24)] + [(0.018, 0.232), (0.050, 0.205), (0.086, 0.208), (0.104, 0.236), (0.100, 0.275), (0.082, 0.318), (0.066, 0.350)]
+    mesh('guard', [(a, f - 0.0010, h) for a, h in pg], [tuple(range(len(pg)))], [guard], smooth=False)
+    # the bridge, wide and low with a saddle and pins; the neck, narrower to the nut; the head
+    mesh('bridge', [(a, y, h) for y in (f + 0.002, f - 0.008) for a, h in ((-0.078, 0.147), (-0.030, 0.138), (0.030, 0.138), (0.078, 0.147), (0.078, 0.158), (0.030, 0.170), (-0.030, 0.170), (-0.078, 0.158))], [tuple(range(8, 16))] + [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)], [rosewood], smooth=False)
+    box((-0.036, f - 0.011, 0.1595), (0.036, f - 0.007, 0.1625), bone)
+    for i in range(6): ball((-0.0265 + i * 0.0106, f - 0.009, 0.150), 0.0028, bone)
+    def slab(name, w0, z0, w1, z1, y0, y1, m): mesh(name, [(-w0, y0, z0), (w0, y0, z0), (w1, y0, z1), (-w1, y0, z1), (-w0, y1, z0), (w0, y1, z0), (w1, y1, z1), (-w1, y1, z1)], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], [m], smooth=False)
+    nut = 0.812; slab('neck', 0.027, 0.47, 0.0215, nut, f - 0.001, f + 0.020, side); slab('fingerboard', 0.0275, 0.392, 0.0215, nut, f - 0.007, f - 0.001, rosewood)
+    for i in range(1, 20): q = nut - 0.650 * (1 - 2 ** (-i / 12)); w = 0.0215 + 0.006 * (nut - q) / 0.42; box((-w, f - 0.0082, q - 0.0008), (w, f - 0.007, q + 0.0008), wire)
+    for i in (3, 5, 7, 9, 12): q = nut - 0.650 * (1 - (2 ** (-i / 12) + 2 ** (-(i - 1) / 12)) / 2); rod((0, f - 0.007, q), (0, f - 0.0075, q), 0.0028, bone, 16)
+    box((-0.0215, f - 0.0095, nut), (0.0215, f - 0.001, nut + 0.004), bone)
+    head = [(-0.023, nut + 0.004), (0.023, nut + 0.004), (0.034, nut + 0.030), (0.0375, nut + 0.165), (0.026, nut + 0.180), (0.0, nut + 0.186), (-0.026, nut + 0.180), (-0.0375, nut + 0.165), (-0.034, nut + 0.030)]; k = len(head)
+    mesh('head', [(a, f + 0.001 + (h - nut) * 0.12, h) for a, h in head] + [(a, f + 0.016 + (h - nut) * 0.12, h) for a, h in head], [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)], [guard, side], [0, 1] + [1] * k, smooth=False)
+    for i in range(6):
+        u = -0.0265 + i * 0.0106; v = -0.0175 + i * 0.007; sgn = -1 if i < 3 else 1; q = nut + 0.045 + ((i if i < 3 else 5 - i)) * 0.045; y = f + (q - nut) * 0.12
+        rod((u, f - 0.0115, 0.161), (v, f - 0.0100, nut + 0.004), 0.00055, wire, 6); rod((v, f - 0.0100, nut + 0.004), (sgn * 0.022, y - 0.004, q), 0.00055, wire, 6)
+        rod((sgn * 0.022, y + 0.004, q), (sgn * 0.022, y - 0.007, q), 0.0035, STEEL, 16); rod((sgn * 0.034, y + 0.010, q), (sgn * 0.050, y + 0.010, q), 0.0022, STEEL, 12); ball((sgn * 0.054, y + 0.010, q), 0.0075, STEEL, (0.9, 0.45, 1.0))
+    # a hook in the wall, its two arms under the head
+    for q in (-1, 1): rod((q * 0.027, wall, nut + 0.012), (q * 0.027, f - 0.012, nut + 0.012), 0.0045, BLACK)
+    bpy.context.view_layer.update(); turn = Matrix.Translation((x, 0, z + nut)) @ Matrix.Rotation(tilt, 4, 'Y') @ Matrix.Translation((0, 0, -nut))
+    for o in set(bpy.data.objects) - before: o.matrix_world = turn @ o.matrix_world
+
+def clock(x, z, r, wall, rim):
+    face = mat('face', (0.55, 0.49, 0.36), (0.62, 0.56, 0.43), rough=0.5, scale=8)
+    rod((x, wall, z), (x, wall - 0.035, z), r, rim, 96); rod((x, wall - 0.035, z), (x, wall - 0.037, z), r * 0.86, face, 96)
+    for i in range(12):
+        a = math.pi * i / 6; q = 0.60 if i % 3 == 0 else 0.68; rod((x + r * q * math.sin(a), wall - 0.038, z + r * q * math.cos(a)), (x + r * 0.78 * math.sin(a), wall - 0.038, z + r * 0.78 * math.cos(a)), 0.0045 if i % 3 == 0 else 0.0025, BLACK, 8)
+    for a, q, w in ((math.radians(305), 0.42, 0.005), (math.radians(60), 0.64, 0.0035)): rod((x, wall - 0.041, z), (x + r * q * math.sin(a), wall - 0.041, z + r * q * math.cos(a)), w, BLACK, 8)
+    ball((x, wall - 0.042, z), 0.008, rim)
+
+def oval_mirror(x, z, rx, rz, wall, frame):
+    """In a molded frame, its glass a little aged and tipped up, so it shows the roof."""
+    glass = mat('glass', (0.62, 0.60, 0.55), (0.74, 0.72, 0.67), rough=0.02, metal=1.0, scale=7); n = 96
+    prof = ((0.000, 0.012), (0.004, 0.024), (0.012, 0.030), (0.018, 0.024), (0.022, 0.026), (0.030, 0.020), (0.034, 0.0)); verts = []
+    for g, d in prof:
+        for k in range(n): a = 2 * math.pi * k / n; verts.append((x + (rx + g) * math.cos(a), wall - d, z + (rz + g) * math.sin(a)))
+    mesh('mirror frame', verts, [(q * n + k, q * n + (k + 1) % n, (q + 1) * n + (k + 1) % n, (q + 1) * n + k) for q in range(len(prof) - 1) for k in range(n)], [frame])
+    mesh('mirror', [(x + rx * 1.01 * math.cos(2 * math.pi * k / n), wall - 0.013 + 0.009 * math.sin(2 * math.pi * k / n), z + rz * 1.01 * math.sin(2 * math.pi * k / n)) for k in range(n)], [tuple(range(n))], [glass], smooth=False)
+
+def skateboard(x, y, lean, turn=0.0):
+    """Standing on its tail against a wall, its underside and wheels out."""
+    # the underside: a faded print, red to black along the board, scraped to the wood at both ends and across the middle
+    under = bpy.data.materials.new('deck'); under.use_nodes = True; nt = under.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.38
+    def attribute(name): a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = name; return a.outputs['Fac']
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); e = ramp.color_ramp.elements; e[0].position, e[0].color = 0.15, (0.30, 0.022, 0.012, 1); e[1].position, e[1].color = 0.85, (0.014, 0.012, 0.014, 1)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 0.45); no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 34; no.inputs['Detail'].default_value = 9
+    add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'; edge = nt.nodes.new('ShaderNodeMapRange'); edge.inputs['From Min'].default_value = 0.92; edge.inputs['From Max'].default_value = 1.06
+    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[2].default_value = (0.30, 0.175, 0.085, 1)
+    nt.links.new(attribute('along'), ramp.inputs[0]); nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], no.inputs['Vector']); nt.links.new(no.outputs['Fac'], add.inputs[0]); nt.links.new(attribute('wear'), add.inputs[1])
+    nt.links.new(add.outputs[0], edge.inputs[0]); nt.links.new(edge.outputs[0], mx.inputs[0]); nt.links.new(ramp.outputs[0], mx.inputs[1]); nt.links.new(mx.outputs[0], b.inputs['Base Color'])
+    ply = mat('ply', (0.34, 0.20, 0.10), (0.20, 0.10, 0.05), rough=0.6, scale=20); alloy = mat('alloy', (0.42, 0.42, 0.43), rough=0.38, metal=1.0); wheel = mat('urethane', (0.62, 0.58, 0.48), (0.48, 0.43, 0.34), rough=0.45, scale=14); rubber = mat('bushing', (0.36, 0.05, 0.02), rough=0.5)
+    before = set(bpy.data.objects); L, W, T = 0.80, 0.102, 0.0115; N, M = 120, 24; verts, faces, which = [], [], []
+    def bend(h): q = max(0.0, 0.165 - h, h - (L - 0.165)); return 0.42 * q * q / (q + 0.045)          # the nose and tail kick up, away from the wheels
+    for side in (0, 1):
+        for i in range(N + 1):
+            h = L * (1 - math.cos(math.pi * i / N)) / 2; e = min(h, L - h); w = W * (max(0.0, 1 - (1 - e / 0.115) ** 2.3) ** (1 / 2.3) if e < 0.115 else 1.0)
+            for k in range(M + 1): u = -1 + 2 * k / M; verts.append((w * u, bend(h) + 0.009 * u * u * min(1, e / 0.15) + side * T, h))
+    R = (N + 1) * (M + 1)
+    for i in range(N):
+        for k in range(M): a = i * (M + 1) + k; q = (a, a + 1, a + M + 2, a + M + 1); faces += [q, tuple(c + R for c in reversed(q))]; which += [0, 1]
+        for k in (0, M): a = i * (M + 1) + k; faces.append((a, a + M + 1, a + M + 1 + R, a + R)); which.append(2)
+    o = mesh('deck', verts, faces, [under, BLACK, ply], which)
+    o.data.attributes.new('along', 'FLOAT', 'POINT').data.foreach_set('value', [v[2] / L for v in verts])
+    o.data.attributes.new('wear', 'FLOAT', 'POINT').data.foreach_set('value', [max(0.60 - min(v[2], L - v[2]) * 5.0, 0.42 - abs(v[2] - 0.40) * 3.2, 0.28) for v in verts])
+    for h, d in ((0.205, 1), (0.595, -1)):                # the trucks, their kingpins toward the middle
+        box((-0.028, -0.009, h - 0.042), (0.028, 0.001, h + 0.042), alloy, 0.003)
+        for a in (-0.0205, 0.0205):
+            for c in (-0.033, 0.033): rod((a, -0.012, h + c), (a, -0.008, h + c), 0.004, BLACK, 16)
+        rod((0, -0.006, h + d * 0.026), (0, -0.050, h + d * 0.012), 0.0045, alloy); rod((0, -0.010, h + d * 0.025), (0, -0.024, h + d * 0.020), 0.0135, rubber, 32); rod((0, -0.031, h + d * 0.018), (0, -0.041, h + d * 0.015), 0.0115, rubber, 32); rod((0, -0.041, h + d * 0.015), (0, -0.048, h + d * 0.0125), 0.0075, alloy, 6)
+        rod((0, -0.006, h - d * 0.030), (0, -0.030, h - d * 0.014), 0.009, alloy)                     # the pivot
+        ax = -0.052; rod((-0.0675, ax, h), (0.0675, ax, h), 0.0115, alloy, 32)                         # the hanger: a barrel around the axle, and webs down to the kingpin
+        q0, q1 = h - 0.012, h + d * 0.030; lo, hi = min(q0, q1), max(q0, q1)
+        o = mesh('hanger', [(-0.064, ax - 0.004, h - 0.009), (0.064, ax - 0.004, h - 0.009), (0.064, ax - 0.004, h + 0.009), (-0.064, ax - 0.004, h + 0.009), (-0.022, -0.022, lo), (0.022, -0.022, lo), (0.022, -0.026, hi), (-0.022, -0.026, hi)],
+                 [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], [alloy], smooth=False); b = o.modifiers.new('b', 'BEVEL'); b.width = 0.004; b.segments = 3
+        rod((-0.106, ax, h), (0.106, ax, h), 0.004, STEEL)
+        for q in (-1, 1):
+            prof = ((0.0690, 0.011), (0.0690, 0.019), (0.0715, 0.0245), (0.0765, 0.0268), (0.0945, 0.0268), (0.0990, 0.0245), (0.1015, 0.0195), (0.1010, 0.0125), (0.0985, 0.011)); n = 48
+            mesh('wheel', [(q * a, ax + r * math.cos(2 * math.pi * k / n), h + r * math.sin(2 * math.pi * k / n)) for a, r in prof for k in range(n)], [(s * n + k, s * n + (k + 1) % n, (s + 1) * n + (k + 1) % n, (s + 1) * n + k) for s in range(len(prof) - 1) for k in range(n)], [wheel])
+            rod((q * 0.070, ax, h), (q * 0.0988, ax, h), 0.011, STEEL, 32); rod((q * 0.0988, ax, h), (q * 0.1065, ax, h), 0.0062, STEEL, 6)
+    bpy.context.view_layer.update(); m = Matrix.Translation((x, y, 0.003)) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Rotation(-lean, 4, 'X')
+    for o in set(bpy.data.objects) - before: o.matrix_world = m @ o.matrix_world
 
 BLACK = mat('black', (0.012, 0.012, 0.014), rough=0.5)
 STEEL = mat('steel', (0.32, 0.33, 0.35), rough=0.35, metal=1.0)
@@ -378,18 +667,20 @@ def club():
     wave(-1.45, 1.25, 2.06, 0.02, 2.62, velvet, 0.17, 0.045)
     brass = mat('brass', (0.55, 0.33, 0.10), rough=0.25, metal=1)
     rod((-1.6, 2.06, 2.64), (1.4, 2.06, 2.64), 0.02, brass); ball((-1.62, 2.06, 2.64), 0.035, brass); ball((1.42, 2.06, 2.64), 0.035, brass)
-    # wall lamps, and framed pictures between lamp and curtain
+    # wall lamps, and framed photographs of the people who played here
     shade = glow('shade', (1.0, 0.50, 0.17), 5.5)
     for x in (-2.12, 1.92):
         box((x - 0.04, 2.13, 1.62), (x + 0.04, 2.2, 1.82), brass, 0.008); rod((x, 2.13, 1.72), (x, 2.05, 1.76), 0.01, brass)
         bpy.ops.mesh.primitive_cone_add(radius1=0.10, radius2=0.06, depth=0.15, location=(x, 2.04, 1.86), vertices=48, end_fill_type='NOTHING')
         bpy.ops.object.shade_smooth(); finish(bpy.context.object, shade)
         point((x, 2.0, 2.0), 13, (1, 0.60, 0.28), 0.06); point((x, 2.0, 1.72), 9, (1, 0.60, 0.28), 0.06)
-    frame = mat('frame', (0.02, 0.014, 0.01), rough=0.35)
-    for i, (x, z) in enumerate(((-2.66, 1.32), (-2.64, 1.95), (2.42, 1.32), (2.44, 1.95), (-2.12, 1.18), (1.92, 1.18))):
-        w, h = (0.15, 0.19) if i % 2 else (0.16, 0.2)
-        box((x - w, 2.165, z - h), (x + w, 2.2, z + h), frame, 0.004); box((x - w + 0.025, 2.16, z - h + 0.025), (x + w - 0.025, 2.17, z + h - 0.025), mat('mat', (0.42, 0.38, 0.30), rough=0.6))
-        box((x - w + 0.06, 2.155, z - h + 0.06), (x + w - 0.06, 2.165, z + h - 0.06), mat('photo%d' % i, (0.03, 0.026, 0.022), (0.30, 0.26, 0.2), rough=0.4, scale=5 + i, contrast=(0.42, 0.58)))
+    dark = mat('frame', (0.02, 0.014, 0.01), rough=0.35); walnut = mat('walnut', (0.10, 0.042, 0.018), (0.15, 0.065, 0.028), rough=0.35, scale=5, stretch=(2, 2, 6)); gilt = mat('gilt', (0.42, 0.25, 0.08), rough=0.35, metal=1)
+    paper = mat('mount', (0.42, 0.38, 0.30), rough=0.6); wall = 2.2
+    hang(-2.66, 1.33, 0.29, trumpeter(), dark, wall, paper); hang(-2.60, 1.79, 0.20, night_street(), walnut, wall, paper, margin=0.022); hang(-2.05, 1.20, 0.23, pianist(), dark, wall, paper)
+    hang(1.92, 1.20, 0.25, kit_photo('kit', 400, 270, 1450, 1010, (0.5, 0.6), 4), walnut, wall, paper); hang(2.43, 1.32, 0.28, kit_photo('snare', 1000, 330, 1370, 844, (0.55, 0.6), 5), dark, wall, paper); hang(2.41, 1.78, 0.21, saxophonist(), dark, wall, paper, margin=0.022)
+    # a gold record in a frame
+    x, z = -1.68, 1.55; box((x - 0.14, wall - 0.025, z - 0.14), (x + 0.14, wall, z + 0.14), dark, 0.004); box((x - 0.122, wall - 0.027, z - 0.122), (x + 0.122, wall - 0.02, z + 0.122), mat('velvet2', (0.03, 0.006, 0.01), rough=0.9))
+    for r, m, d in ((0.105, mat('gold', (0.62, 0.36, 0.08), rough=0.45, metal=0.55), 0.030), (0.036, mat('gold label', (0.30, 0.03, 0.02), rough=0.6), 0.031), (0.004, BLACK, 0.032)): rod((x, wall - 0.02, z), (x, wall - d, z), r, m, 96)
     # small round tables with candles, at the sides
     cloth = mat('cloth', (0.03, 0.028, 0.03), rough=0.9)
     for x, y in ((-2.35, 1.35), (2.2, 1.25)):
@@ -527,6 +818,17 @@ def attic():
     while x < 2.35:
         c = rnd.choice(((0.30, 0.05, 0.03), (0.05, 0.10, 0.13), (0.33, 0.24, 0.10), (0.05, 0.05, 0.06), (0.34, 0.31, 0.25), (0.10, 0.13, 0.06)))
         box((x, 1.645 + rnd.random() * 0.012, 0.73), (x + 0.0085, 1.955, 1.035 + rnd.random() * 0.008), mat('sleeve', c, tuple(v * 0.6 for v in c), rough=0.65, scale=14)); x += 0.0105
+    # on the wall: a painting, old photographs, a clock, a map, a guitar and a mirror, where the kit leaves them in view
+    dark = mat('frame', (0.02, 0.014, 0.01), rough=0.35); gilt = mat('gilt', (0.42, 0.25, 0.08), rough=0.4, metal=1); paper = mat('mount', (0.45, 0.40, 0.31), rough=0.6)
+    hang(-1.62, 1.36, 0.24, landscape(), gilt, back, None, 0.032, tilt=0.012); hang(-1.10, 1.70, 0.17, family(), dark, back, paper, 0.016, 0.022); hang(-1.14, 1.37, 0.20, sailboat(), drawer, back, None, 0.02, tilt=-0.03)
+    clock(-0.80, 1.42, 0.115, back, drawer); hang(0.72, 1.62, 0.30, old_map(), drawer, back, None, 0.018, tilt=-0.01)
+    guitar(1.24, 0.66, back, 0.03)
+    oval_mirror(1.76, 1.07, 0.125, 0.165, back, gilt)
+    # what the mirror shows is the low wall and rafters on the right, nearer than the picture's edge: some lamplight on them
+    area((1.75, -0.45, 1.25), (2.65, -0.45, 1.0), 9, 0.5, (1, 0.70, 0.42))
+    # a skateboard, standing flat against the wall by the trunk
+    skateboard(-1.83, back - 0.095, math.radians(2))
+    area((1.2, 0.6, 2.0), (1.45, back, 1.0), 5, 0.7, (1, 0.72, 0.45))    # a little light on that side's wall
     rug(-1.6, 1.3, -0.95, 1.05, mat('old', (0.14, 0.03, 0.02), (0.20, 0.07, 0.035), rough=1, scale=22, bump=0.3, contrast=(0.44, 0.56)), mat('old2', (0.05, 0.055, 0.06), (0.15, 0.05, 0.03), rough=1, scale=36, bump=0.3, contrast=(0.44, 0.56)), mat('old3', (0.32, 0.24, 0.13), rough=1))
     area((cx, back - 0.05, 1.9), (cx, 0, 0.2), 32, 0.8, (1, 0.62, 0.32)); area((-1.6, -2.2, 1.9), (0, 1.5, 1.0), 30, 1.5, (1, 0.85, 0.66))
     return 0.5
