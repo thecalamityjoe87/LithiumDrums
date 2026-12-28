@@ -1,0 +1,153 @@
+{
+  "comment": "The Extended Articulations expansion: which strokes to model for which kits (src/importer/ModeledStrokes.h, docs/packs.md). Raise a kit's version when its strokes should be made again. diskMB is what they take, to show before they're made. tom: listed with the toms.",
+  "format": "modeled-strokes",
+  "kits": [
+    {
+      "kit": "basalt-amber-rods", "name": "Amber Rods", "pack": "basalt-kits", "version": 1, "diskMB": 5,
+      "comment": "No recording has a rimshot; the edge hits and sidesticks are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "40": "rimshot", "96": "edge" } },
+        { "piece": "tom", "name": "Tom", "from": "center", "closeMic": "tom", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "floor", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "24": "rimshot" } }
+      ]
+    },
+    {
+      "kit": "basalt-amber", "name": "Amber", "pack": "basalt-kits", "version": 1, "diskMB": 5,
+      "comment": "No recording has a rimshot; the edge hits and sidesticks are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "40": "rimshot", "96": "edge" } },
+        { "piece": "tom", "name": "Tom", "from": "center", "closeMic": "tom", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "floor", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "24": "rimshot" } }
+      ]
+    },
+    {
+      "kit": "basalt-garnet", "name": "Garnet", "pack": "basalt-kits", "version": 1, "diskMB": 4,
+      "comment": "No recording has a rimshot; the edge hits and sidesticks are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "40": "rimshot", "96": "edge" } },
+        { "piece": "tom", "name": "Tom", "from": "center", "closeMic": "tom", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "floor", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "24": "rimshot" } }
+      ]
+    },
+    {
+      "kit": "basalt-onyx", "name": "Onyx", "pack": "basalt-kits", "version": 1, "diskMB": 4,
+      "comment": "No recording has a rimshot; the edge hits and sidesticks are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "40": "rimshot", "96": "edge" } },
+        { "piece": "tom", "name": "Tom", "from": "center", "closeMic": "tom", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "floor", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "24": "rimshot" } }
+      ]
+    },
+    {
+      "kit": "big-rusty", "name": "Big Rusty", "pack": "karoryfer-big-rusty-drums", "version": 1, "diskMB": 43,
+      "comment": "The snare has every stroke recorded.",
+      "pieces": [
+        { "piece": "tom1", "name": "Tom 14\"", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Tom 15\"", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "floor1", "name": "Floor Tom 18\"", "from": "center", "closeMic": "floor1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } },
+        { "piece": "floor2", "name": "Floor Tom 22\"", "from": "center", "closeMic": "floor2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "25": "rimshot", "30": "edge" } }
+      ]
+    },
+    {
+      "kit": "crocellkit-full", "name": "CrocellKit Full", "pack": "drumgizmo-crocellkit", "version": 1, "diskMB": 427,
+      "comment": "The snare's rimshot and sidestick are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare_top", "roundRobins": 4, "strokes": [ { "id": "edge", "name": "Edge" }], "notes": { "96": "edge" } },
+        { "piece": "tom1", "name": "Tom 1", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Tom 2", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "floor1", "name": "Floor Tom 1", "from": "center", "closeMic": "floor1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } },
+        { "piece": "floor2", "name": "Floor Tom 2", "from": "center", "closeMic": "floor2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "25": "rimshot", "30": "edge" } }
+      ]
+    },
+    {
+      "kit": "drskit-full", "name": "DRSKit Full", "pack": "drumgizmo-drskit", "version": 1, "diskMB": 232,
+      "comment": "The recorded Rim is a sidestick: short, and 18 dB under a center hit. The kit itself has the rest hits on 40.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare_top", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "39": "rest", "40": "rimshot", "96": "edge" } },
+        { "piece": "tom1", "name": "Tom", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "floor1", "name": "Floor Tom 1", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } },
+        { "piece": "floor2", "name": "Floor Tom 2", "from": "center", "closeMic": "tom3", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "25": "rimshot", "30": "edge" } }
+      ]
+    },
+    {
+      "kit": "muldjordkit", "name": "MuldjordKit", "pack": "drumgizmo-muldjordkit", "version": 2, "diskMB": 303,
+      "comment": "No published version of the kit has a rimshot or sidestick. The snare's notes are CrocellKit's, by the same author; the kit itself has the rest hits on 37.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare_top", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "sidestick", "name": "Sidestick" }, { "id": "edge", "name": "Edge" }], "notes": { "37": "sidestick", "39": "rest", "40": "rimshot", "96": "edge" } },
+        { "piece": "tom1", "name": "Tom 1", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Tom 2", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "tom3", "name": "Tom 3", "from": "center", "closeMic": "tom3", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "23": "rimshot", "28": "edge" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "tom4", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } }
+      ]
+    },
+    {
+      "kit": "naked-drums", "name": "Naked Drums", "pack": "wilkinson-naked-drums", "version": 1, "diskMB": 70,
+      "comment": "The snare's rimshot and sidestick are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare_top1", "roundRobins": 4, "strokes": [ { "id": "edge", "name": "Edge" }], "notes": { "96": "edge" } },
+        { "piece": "tom1", "name": "Tom 10\"", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Tom 12\"", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "tom3", "name": "Tom 13\"", "from": "center", "closeMic": "tom3", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "23": "rimshot", "28": "edge" } },
+        { "piece": "floor1", "name": "Floor Tom 14\"", "from": "center", "closeMic": "tom4", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } },
+        { "piece": "floor2", "name": "Floor Tom 16\"", "from": "center", "closeMic": "tom5", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "25": "rimshot", "30": "edge" } }
+      ]
+    },
+    {
+      "kit": "open-source-drumkit", "name": "Open Source Drum Kit", "pack": "open-source-drumkit", "version": 1, "diskMB": 22,
+      "comment": "The snare's rimshot and sidestick are recorded.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "kit", "roundRobins": 4, "strokes": [ { "id": "edge", "name": "Edge" }], "notes": { "96": "edge" } },
+        { "piece": "tom1", "name": "Small Tom", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Medium Tom", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "floor", "name": "Large Tom", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } }
+      ]
+    },
+    {
+      "kit": "salamander", "name": "Salamander Drumkit", "pack": "salamander-drumkit", "version": 1, "diskMB": 20,
+      "comment": "The first snare's Stick is its sidestick.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "overheads", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "96": "edge" } },
+        { "piece": "snare2", "name": "Snare 2", "from": "center", "closeMic": "overheads", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "sidestick", "name": "Sidestick" }, { "id": "edge", "name": "Edge" }] },
+        { "piece": "tom", "name": "Tom", "from": "center", "closeMic": "overheads", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "floor", "name": "Floor Tom", "from": "center", "closeMic": "overheads", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } }
+      ]
+    },
+    {
+      "kit": "sm-drums", "name": "SM Drums", "pack": "sm-drums", "version": 1, "diskMB": 45,
+      "comment": "Snare 1965 has its rimshot and sidestick recorded, Snare Hybrid its rimshot.",
+      "pieces": [
+        { "piece": "snare", "name": "Snare 1965", "from": "center", "closeMic": "kit", "roundRobins": 4, "strokes": [ { "id": "edge", "name": "Edge" }], "notes": { "96": "edge" } },
+        { "piece": "snare2", "name": "Snare 1967", "from": "center", "closeMic": "kit", "roundRobins": 4, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "sidestick", "name": "Sidestick" }, { "id": "edge", "name": "Edge" }] },
+        { "piece": "snare_hybrid", "name": "Snare Hybrid", "from": "center", "closeMic": "kit", "roundRobins": 4, "strokes": [ { "id": "sidestick", "name": "Sidestick" }, { "id": "edge", "name": "Edge" }] },
+        { "piece": "tom1", "name": "Tom 12\"", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "21": "rimshot", "26": "edge" } },
+        { "piece": "tom2", "name": "Tom 12\" II", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "22": "rimshot", "27": "edge" } },
+        { "piece": "tom3", "name": "Tom 13\"", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "23": "rimshot", "28": "edge" } },
+        { "piece": "floor", "name": "Floor Tom 14\"", "from": "center", "closeMic": "kit", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" }], "notes": { "24": "rimshot", "29": "edge" } }
+      ]
+    },
+    {
+      "kit": "tchimera", "name": "Tchimera Drum Kit", "pack": "tchimera-drum-kit", "version": 1, "diskMB": 26,
+      "comment": "The edge hits are recorded, and every stroke of the snare.",
+      "pieces": [
+        { "piece": "tom1", "name": "Tom 12\"", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }] },
+        { "piece": "tom2", "name": "Tom 13\"", "from": "center", "closeMic": "tom2", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }] },
+        { "piece": "tom3", "name": "Tom 14\"", "from": "center", "closeMic": "tom3", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }] },
+        { "piece": "floor", "name": "Floor Tom 18\"", "from": "center", "closeMic": "floor", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }] }
+      ]
+    },
+    {
+      "kit": "virtuosity", "name": "Virtuosity Drums", "pack": "virtuosity-drums", "version": 1, "diskMB": 11,
+      "comment": "The low tom's rimshot is recorded, and off-center hits.",
+      "pieces": [
+        { "piece": "tom", "name": "High Tom", "from": "center", "closeMic": "overheads", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } }
+      ]
+    },
+    {
+      "kit": "virtuosity-snares-off", "name": "Virtuosity Snares Off", "pack": "virtuosity-drums", "version": 1, "diskMB": 11,
+      "comment": "As Virtuosity Drums.",
+      "pieces": [
+        { "piece": "tom", "name": "High Tom", "from": "center", "closeMic": "overheads", "tom": true, "roundRobins": 3, "strokes": [ { "id": "rimshot", "name": "Rimshot" }], "notes": { "21": "rimshot" } }
+      ]
+    }
+  ]
+}

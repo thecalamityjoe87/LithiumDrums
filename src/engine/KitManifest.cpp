@@ -254,6 +254,7 @@ namespace
         result.id = getString (art, "id", where, true);
         result.name = getString (art, "name", where, false);
         result.chokeGroup = getString (art, "chokeGroup", where, false);
+        result.modeledFrom = getString (art, "modeledFrom", where, false);
 
         if (! isValidId (result.id))
             fail (where, "\"" + result.id + "\" is not a valid id (letters, digits, '_', '-', '.')");
@@ -483,6 +484,93 @@ namespace
             fail ("kit.json", "a kit needs between 1 and " + juce::String (maxPieces) + " pieces");
     }
 
+    /** Adds the kit's modeled strokes, if it has any. They're an extra: a
+        problem with them is a warning, and the kit plays without them. */
+    void addModeledStrokes (KitManifest& result)
+    {
+        const auto file = modeledStrokesFile (result.folder);
+
+        if (! file.existsAsFile())
+            return;
+
+        const auto folder = file.getParentDirectory();
+        const auto before = result.pieces;
+        const auto mapBefore = result.midiMap;
+        const juce::String top ("strokes.json");
+
+        try
+        {
+            juce::var root;
+
+            if (juce::JSON::parse (file.loadFileAsString(), root).failed() || (int) root["formatVersion"] != 1)
+                fail (top, "not readable by this version");
+
+            if (root["kit"].toString() != result.id)
+                fail (top, "made for another kit");
+
+            // Only a source of the kit once everything in it is known to be good.
+            const auto source = result.numSources();
+
+            for (const auto& p : getArray (root, "pieces", top))
+            {
+                const auto index = result.findPiece (getString (p, "piece", top, true));
+
+                if (index < 0)
+                    fail (top, "the kit has no piece \"" + p["piece"].toString() + "\"");
+
+                auto& piece = result.pieces[(size_t) index];
+
+                for (const auto& a : getArray (p, "articulations", top))
+                {
+                    auto art = parseArticulation (a, result, top + " " + piece.id);
+
+                    if (std::any_of (piece.articulations.begin(), piece.articulations.end(), [&] (const auto& x) { return x.id == art.id; }))
+                        fail (top, "the kit has a recorded \"" + art.id + "\" already");
+
+                    for (auto& zone : art.zones)
+                        for (auto& hit : zone.roundRobins)
+                            for (auto& s : hit.sources)
+                            {
+                                if (! folder.getChildFile (s.file).existsAsFile())
+                                    fail (top, "missing file " + s.file);
+
+                                s.source = source;
+                            }
+
+                    if (art.modeledFrom.isEmpty())
+                        art.modeledFrom = piece.articulations.front().id;
+
+                    piece.articulations.push_back (std::move (art));
+                }
+            }
+
+            // Notes of the kit's own map that play something else with them.
+            if (! result.midiMap.empty())
+            {
+                KitManifest notes;
+                notes.pieces = result.pieces;
+                parseMidiMap (root, notes);
+
+                for (const auto& e : notes.midiMap)
+                {
+                    const auto old = std::find_if (mapBefore.begin(), mapBefore.end(), [&] (const auto& o) { return o.note == e.note; });
+                    result.strokeNotes.push_back ({ e, old != mapBefore.end() ? *old : MidiMapEntry{} });
+                    std::erase_if (result.midiMap, [&] (const auto& old) { return old.note == e.note; });
+                    result.midiMap.push_back (e);
+                }
+            }
+
+            result.swapSources.push_back ({ folder, result.sampleRate });
+        }
+        catch (const ParseError& e)
+        {
+            result.pieces = before;
+            result.midiMap = mapBefore;
+            result.strokeNotes.clear();
+            result.warnings.add ("Its extended articulations were left out: " + e.message);
+        }
+    }
+
     //==============================================================================
     void parseKitBody (const juce::var& root, KitManifest& result)
     {
@@ -572,6 +660,7 @@ namespace
 
         checkCounts (result);
         parseMidiMap (root, result);
+        addModeledStrokes (result);
     }
 
     //==============================================================================
@@ -647,6 +736,12 @@ namespace
 
                 if (piece.articulations.empty())
                     fail (where, "a piece needs at least one articulation");
+
+                // The preset can't know about modeled strokes: they come with what they're made from.
+                for (const auto& a : it->articulations)
+                    if (a.modeledFrom.isNotEmpty()
+                        && std::any_of (piece.articulations.begin(), piece.articulations.end(), [&] (const auto& x) { return x.id == a.modeledFrom; }))
+                        piece.articulations.push_back (a);
             }
 
             if (auto id = getString (sel, "id", where, false); id.isNotEmpty())
@@ -743,7 +838,7 @@ namespace
 
                         for (auto& s : hit.sources)
                             if (newIndex[(size_t) s.mic] >= 0)
-                                kept.push_back ({ newIndex[(size_t) s.mic], s.file, s.fileChannels, s.start });
+                                kept.push_back ({ newIndex[(size_t) s.mic], s.file, s.fileChannels, s.start, s.source });
 
                         hit.sources = std::move (kept);
                     }
@@ -822,6 +917,28 @@ namespace
         {
             result.midiMap.clear();
             parseMidiMap (root, result);
+
+            // The base kit's modeled strokes change the same notes here,
+            // unless the preset plays something of its own on them.
+            for (const auto& n : result.strokeNotes)
+            {
+                const auto source = std::find (sourceIds.begin(), sourceIds.end(), n.now.piece);
+
+                if (source == sourceIds.end())
+                    continue;
+
+                const auto& piece = result.pieces[(size_t) (source - sourceIds.begin())];
+                const auto old = std::find_if (result.midiMap.begin(), result.midiMap.end(), [&] (const auto& e) { return e.note == n.now.note; });
+                const auto has = std::any_of (piece.articulations.begin(), piece.articulations.end(), [&] (const auto& a) { return a.id == n.now.articulation; });
+
+                if (! has)
+                    continue;
+
+                if (old == result.midiMap.end())
+                    result.midiMap.push_back ({ n.now.note, piece.id, n.now.articulation });
+                else if (old->piece == piece.id && n.before.piece == n.now.piece && old->articulation == n.before.articulation)
+                    old->articulation = n.now.articulation;
+            }
         }
         else
         {
@@ -864,6 +981,21 @@ int KitManifest::findPiece (const juce::String& pieceId) const
             return (int) i;
 
     return -1;
+}
+
+int KitManifest::addSource (const juce::File& audio, double rate)
+{
+    for (int i = 0; i < numSources(); ++i)
+        if (folderOf (i) == audio)
+            return i;
+
+    swapSources.push_back ({ audio, rate });
+    return numSources() - 1;
+}
+
+juce::File modeledStrokesFile (const juce::File& kitFolder)
+{
+    return kitFolder.getSiblingFile ("Extended Articulations").getChildFile (kitFolder.getFileName()).getChildFile ("strokes.json");
 }
 
 juce::Result KitManifest::parse (const juce::File& folder, KitManifest& result)
@@ -1027,6 +1159,15 @@ bool readKitSummary (const juce::File& folder, KitSummary& result)
                     }
                 }
             }
+
+            // Its modeled strokes, if it has any (see addModeledStrokes()).
+            if (const auto strokes = juce::JSON::parse (modeledStrokesFile (folder)); strokes["kit"].toString() == result.id)
+                if (const auto* pieces = strokes["pieces"].getArray())
+                    for (const auto& p : *pieces)
+                        for (auto& piece : result.pieces)
+                            if (const auto* arts = p["articulations"].getArray(); arts != nullptr && piece.id == p["piece"].toString())
+                                for (const auto& a : *arts)
+                                    piece.articulations.push_back ({ a["id"].toString(), a["name"].toString() });
 
             if (result.numPieces <= 0)
                 if (const auto* a = root["pieces"].getArray())

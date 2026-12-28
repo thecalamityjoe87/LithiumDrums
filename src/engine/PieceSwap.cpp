@@ -501,21 +501,13 @@ void apply (KitManifest& kit, const PieceSwaps& swaps)
             continue;
         }
 
-        // The audio: this kit's own folder (a preset of the same recordings), or another source.
-        int audio = 0;
+        // The audio: this kit's own folder (a preset of the same recordings), or
+        // another source. The source kit can have more than one itself: its
+        // modeled strokes are in a folder of their own.
+        std::vector<int> audio;
 
-        if (source->audioFolder != kit.audioFolder)
-        {
-            for (size_t i = 0; i < kit.swapSources.size() && audio == 0; ++i)
-                if (kit.swapSources[i].folder == source->audioFolder)
-                    audio = (int) i + 1;
-
-            if (audio == 0)
-            {
-                kit.swapSources.push_back ({ source->audioFolder, source->sampleRate });
-                audio = (int) kit.swapSources.size();
-            }
-        }
+        for (int i = 0; i < source->numSources(); ++i)
+            audio.push_back (kit.addSource (source->folderOf (i), source->sampleRateOf (i)));
 
         const auto micMap = mapMics (*source, sourceIndex, kit, targetIndex, swap.ambience);
         const auto recorded = micsRecording (*source, sourceIndex);
@@ -584,7 +576,7 @@ void apply (KitManifest& kit, const PieceSwaps& swaps)
                                 s.fileChannels[1] = s.fileChannels[0];
 
                             s.mic = t;
-                            s.source = audio;
+                            s.source = audio[(size_t) s.source];
                             mapped.push_back (s);
                         }
                     }

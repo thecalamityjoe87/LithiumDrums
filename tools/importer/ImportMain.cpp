@@ -4,6 +4,8 @@
 //   LithiumImport <folder, drumkit.xml or .sfz> [options]
 //   LithiumImport --install <pack id | all> [--kits-folder <dir>] [--grooves-folder <dir>]
 //   LithiumImport --list-packs
+//   LithiumImport --model-strokes <kit folder>
+//   LithiumImport --remove-strokes <kit folder>
 //   LithiumImport --midi-folder <dir> [--map <map id>] [--name <pack name>] [--grooves-folder <dir>]
 //
 //   --kits-folder <dir>   where to put the pack (default: the plugin's kits folder)
@@ -25,14 +27,20 @@
 // it, as the plugin's Download buttons do (docs/packs.md); --list-packs shows
 // the catalog and what's installed.
 //
+// --model-strokes makes a kit's strokes of the Extended Articulations expansion, as
+// the Library page's switch does, and --remove-strokes deletes them again
+// (docs/packs.md).
+//
 // --midi-folder makes a groove pack from any folder of MIDI files (your own,
 // or a pack from elsewhere), read through a built-in MIDI map (general-midi
 // by default; --map with no id lists them), as the Grooves page's Import
 // button does (docs/grooves.md).
 
 #include "Settings.h"
+#include "engine/KitManifest.h"
 #include "grooves/GrooveImporter.h"
 #include "importer/Importer.h"
+#include "importer/ModeledStrokes.h"
 #include "packs/PackInstaller.h"
 
 #include <LithiumAssets.h>
@@ -48,6 +56,7 @@ namespace
                      "       LithiumImport <Groove MIDI Dataset folder> [--grooves-folder <dir>] [--phrase-bars <n>] [--overwrite]\n"
                      "       LithiumImport --install <pack id | all> [--kits-folder <dir>] [--grooves-folder <dir>]\n"
                      "       LithiumImport --list-packs\n"
+                     "       LithiumImport --model-strokes | --remove-strokes <kit folder>\n"
                      "       LithiumImport --midi-folder <dir> [--map <map id>] [--name <pack name>] [--grooves-folder <dir>]\n"
                      "                     [--phrase-bars <n>] [--overwrite]\n";
         return 2;
@@ -103,6 +112,7 @@ int main (int argc, char* argv[])
     grooveOptions.log = options.log;
 
     juce::String installId;
+    juce::File modelFolder, unmodelFolder;
     auto listPacks = false;
 
     lithium::grooves::MidiFolderOptions midiOptions;
@@ -121,6 +131,8 @@ int main (int argc, char* argv[])
         else if (arg == "--min-rr" && hasValue)       options.minRoundRobins = juce::jlimit (1, 64, juce::String (argv[++i]).getIntValue());
         else if (arg == "--overwrite")                options.overwrite = true;
         else if (arg == "--install" && hasValue)      installId = argv[++i];
+        else if (arg == "--model-strokes" && hasValue) modelFolder = cwd.getChildFile (argv[++i]);
+        else if (arg == "--remove-strokes" && hasValue) unmodelFolder = cwd.getChildFile (argv[++i]);
         else if (arg == "--list-packs")               listPacks = true;
         else if (arg == "--midi-folder" && hasValue)  midiOptions.source = cwd.getChildFile (argv[++i]);
         else if (arg == "--name" && hasValue)         midiOptions.name = argv[++i];
@@ -140,6 +152,31 @@ int main (int argc, char* argv[])
 
         return 0;
     }
+
+    if (modelFolder != juce::File())
+    {
+        const auto* recipe = lithium::importer::findStrokeRecipe (lithium::readKitId (modelFolder));
+
+        if (recipe == nullptr)
+        {
+            std::cerr << "There are no strokes to model for " << modelFolder.getFullPathName() << std::endl;
+            return 1;
+        }
+
+        std::cout << "Making " << recipe->summary() << " for " << recipe->kitName << std::endl;
+
+        if (const auto r = lithium::importer::makeStrokes (modelFolder, *recipe); r.failed())
+        {
+            std::cerr << r.getErrorMessage() << std::endl;
+            return 1;
+        }
+
+        std::cout << "  -> " << lithium::modeledStrokesFile (modelFolder).getParentDirectory().getFullPathName() << std::endl;
+        return 0;
+    }
+
+    if (unmodelFolder != juce::File())
+        return lithium::importer::removeStrokes (unmodelFolder) ? 0 : 1;
 
     if (listMaps)
     {

@@ -6,6 +6,7 @@
 #include "engine/StreamCache.h"
 #include "grooves/GrooveMidi.h"
 #include "grooves/GrooveTakes.h"
+#include "importer/ModeledStrokes.h"
 #include "engine/MidiMapping.h"
 
 namespace lithium
@@ -90,12 +91,18 @@ LithiumDrumsProcessor::LithiumDrumsProcessor()
 
     updateRoomIr();
     updateEmulatedRoom();
+
+    for (const auto& r : importer::strokeRecipes())
+        strokeRevisions[r.kitId] = strokeMaker->getRevision (r.kitId);
+
+    strokeMaker->addChangeListener (this);
     startTimerHz (5);
 }
 
 LithiumDrumsProcessor::~LithiumDrumsProcessor()
 {
     stopTimer();
+    strokeMaker->removeChangeListener (this);
 
     // Closed in the middle of a take: keep what was played.
     if (isRecording())
@@ -606,6 +613,26 @@ void LithiumDrumsProcessor::setPreloadFrames (int frames)
 {
     settings->setPreloadFrames (frames);
     reloadKit();
+}
+
+void LithiumDrumsProcessor::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    auto reload = false;
+
+    for (auto& [kitId, seen] : strokeRevisions)
+    {
+        if (const auto now = strokeMaker->getRevision (kitId); std::exchange (seen, now) == now)
+            continue;
+
+        // The kit itself, a kit preset of it, or one of its pieces swapped into another kit.
+        const auto root = juce::JSON::parse (getKitFolder().getChildFile ("kit.json"));
+        const auto swapped = getPieceSwaps();
+        reload = reload || root["id"].toString() == kitId || root["base"].toString() == kitId
+                 || std::any_of (swapped.begin(), swapped.end(), [id = kitId] (const auto& s) { return s.sourceKit == id; });
+    }
+
+    if (reload)
+        reloadKit();
 }
 
 int LithiumDrumsProcessor::clearStreamCache()

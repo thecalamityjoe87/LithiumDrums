@@ -6,6 +6,8 @@
 #include "LibraryIndex.h"
 #include "PresetCollections.h"
 #include "RowList.h"
+#include "importer/ModeledStrokes.h"
+#include "packs/StrokeMaker.h"
 
 #include <optional>
 
@@ -21,6 +23,11 @@ namespace lithium
     picture (click a drum to hear it), description and credits, with Load,
     Remove or Download. On the right, the presets, with a search over all of
     them and tags; under them the library's plain kits.
+
+    Under Expansions, the Extended Articulations have a page of their own in the same
+    places: what they are and a button for each kit in the middle, the strokes
+    on the right, to hear by clicking. A kit that has some also says so, with its
+    button, on its own page.
 
     A library that isn't installed looks the same, with its presets grayed, so
     it's clear what a download brings. Choosing a preset loads it and stays on
@@ -51,7 +58,7 @@ public:
     void refresh();
 
     /** What the left column has chosen: "library:<pack id>", "style:<name>",
-        "yours", "favorites" or "collection:<name>". */
+        "yours", "favorites", "collection:<name>" or "expansion:strokes". */
     void showScope (const juce::String& newScope);
 
     void paint (juce::Graphics&) override;
@@ -60,6 +67,7 @@ public:
 
 private:
     class Details;
+    class StrokesPanel;
     using Row = RowList::Row;
 
     bool keyPressed (const juce::KeyPress& key) override                      { return keyPressed (key, this); }
@@ -75,6 +83,15 @@ private:
     void chooseDefaultScope();
     void lookAt (int shelf, const juce::String& kitName);
     void rebuildScopes();
+
+    // The Extended Articulations expansion.
+    bool showingStrokes() const;
+    const LibraryIndex::Kit* installedKit (const juce::String& kitId) const;
+    void listStrokes();
+    void updateStrokes();
+    void setStrokes (const juce::String& kitId, bool on);
+    void setAllStrokes (bool on);
+    void askRemoveStrokes();
     void rebuildList (bool scrollToCurrent = false);
     void updateMiddle();
     void updateInstall();
@@ -98,6 +115,7 @@ private:
 
     LithiumDrumsProcessor& processor;
     juce::SharedResourcePointer<packs::Installer> installer;
+    juce::SharedResourcePointer<packs::StrokeMaker> strokeMaker;
     LibraryIndex library;
     presets::Collections collections;
 
@@ -126,6 +144,7 @@ private:
     TagChips tagChips;
     KitPicture picture;
     std::unique_ptr<Details> details;
+    std::unique_ptr<StrokesPanel> strokesPanel;
     juce::Rectangle<int> scopeCard, middleCard, listCard;
 
     /** Loads the preset an arrow key stopped on (one shot). */

@@ -16,6 +16,8 @@ namespace
     constexpr int auditionDelayMs = 200;      // holding an arrow key down passes presets by without loading each
 
     const juce::String libraryPrefix { "library:" }, collectionPrefix { "collection:" }, stylePrefix { "style:" };
+    const juce::String strokesScope { "expansion:strokes" };   // the Extended Articulations expansion
+    const juce::String strokePrefix { "stroke:" };             // a stroke in its list: "stroke:<piece>:<articulation>"
 
     using packs::Installer;
 
@@ -76,6 +78,72 @@ namespace
         return 0.0;
     }
 
+    /** A kit's modeled strokes, as its button and the words beside it show them. */
+    struct StrokesView
+    {
+        const importer::StrokeRecipe* recipe = nullptr;
+        bool installed = false;               // the kit is
+        importer::StrokeState state = importer::StrokeState::none;
+        std::int64_t diskBytes = 0;
+        std::optional<packs::StrokeMaker::Status> status;
+
+        bool isActive() const    { return status.has_value() && status->active; }
+
+        /** What the button does: make them (or make them again, if there's a newer version), or remove or cancel. */
+        bool buttonAdds() const  { return ! isActive() && state != importer::StrokeState::made; }
+        bool failed() const      { return status.has_value() && status->error.isNotEmpty(); }
+
+        juce::String detail() const
+        {
+            if (! installed)    return "Kit not installed";
+            if (isActive())     return "Making them: " + juce::String (juce::roundToInt (status->progress * 100.0)) + "%";
+            if (failed())       return "Didn't work: " + status->error;
+            if (state == importer::StrokeState::outdated)    return "Added, newer version available";
+            return (state == importer::StrokeState::made ? "Added, " : "Takes ") + packs::formatSize (diskBytes);
+        }
+
+        /** For the line on a kit's page, which has no room to spare: only what the button doesn't say. */
+        juce::String shortDetail() const
+        {
+            return isActive() || failed() ? detail() : state == importer::StrokeState::outdated ? "New version" : juce::String();
+        }
+
+        void update (juce::TextButton& b) const
+        {
+            const auto outdated = state == importer::StrokeState::outdated;
+            b.setButtonText (isActive() ? "Cancel" : ! buttonAdds() ? "Remove" : outdated ? "Update" : "Add");
+            b.setColour (juce::TextButton::textColourOffId, buttonAdds() || isActive() ? theme::colours::text : theme::colours::warning);
+            b.setEnabled (installed);
+            b.setTooltip (! installed || isActive() ? juce::String()
+                          : buttonAdds() ? "Make " + recipe->summary() + " for " + recipe->kitName + ". Takes " + packs::formatSize (diskBytes) + ", and can take a minute."
+                                         : "Delete " + recipe->kitName + "'s extended articulations. You can add them again at any time.");
+        }
+    };
+
+    /** The strokes a kit can have: its own, or for a kit preset, its base kit's. */
+    const importer::StrokeRecipe* recipeFor (const LibraryIndex::Kit& kit)
+    {
+        for (const auto& r : importer::strokeRecipes())
+            if (r.kitId == kit.summary.id || (kit.summary.isPreset && r.kitName == kit.summary.credits.basedOn))
+                return &r;
+
+        return nullptr;
+    }
+
+    StrokesView viewOf (const importer::StrokeRecipe& recipe, const LibraryIndex::Kit* kit, const packs::StrokeMaker& maker)
+    {
+        StrokesView v;
+        v.recipe = &recipe;
+        v.installed = kit != nullptr;
+        v.diskBytes = recipe.diskBytes;
+        v.status = maker.getStatus (recipe.kitId);
+
+        if (kit != nullptr)
+            v.state = importer::strokeState (kit->folder, recipe);
+
+        return v;
+    }
+
     void drawCard (juce::Graphics& g, juce::Rectangle<int> r)
     {
         g.setColour (theme::colours::panel);
@@ -109,9 +177,17 @@ public:
         removeButton.setTooltip ("Delete this library's files from your kits folder");
         removeButton.onClick = [this] { if (onRemove) onRemove(); };
         addChildComponent (removeButton);
+
+        strokesButton.onClick = [this] { if (onStrokes) onStrokes (content.strokes.buttonAdds()); };
+        addChildComponent (strokesButton);
+
+        aboutStrokes.setTooltip ("What extended articulations are, and which kits have them");
+        aboutStrokes.onClick = [this] { if (onAboutStrokes) onAboutStrokes(); };
+        addChildComponent (aboutStrokes);
     }
 
-    std::function<void()> onMain, onRemove;
+    std::function<void()> onMain, onRemove, onAboutStrokes;
+    std::function<void (bool on)> onStrokes;
 
     struct Content
     {
@@ -121,6 +197,7 @@ public:
         bool firstKit = false;            // the recommended one, and nothing is installed yet
         juce::String wanted;              // the preset it's needed for
         std::optional<Installer::Status> status;
+        StrokesView strokes;              // no recipe: the kit has none
     };
 
     void show (Content c)
@@ -135,6 +212,11 @@ public:
         removeButton.setVisible (has && ! missing);
         sourceLink.setVisible (false);
         licenseLink.setVisible (false);
+        strokesButton.setVisible (hasStrokes());
+        aboutStrokes.setVisible (hasStrokes());
+
+        if (hasStrokes())
+            content.strokes.update (strokesButton);
 
         if (has)
         {
@@ -223,6 +305,24 @@ public:
             }
         }
 
+        if (hasStrokes())
+        {
+            // One line for the kit's modeled strokes, with their switch (see resized()).
+            auto strip = area.removeFromTop (strokesHeight).toFloat();
+            g.setColour (colours::raised);
+            g.fillRoundedRectangle (strip, cornerRadius);
+            strip = strip.reduced (10.0f, 0.0f).withTrimmedRight (strip.getRight() - (float) aboutStrokes.getX() + (float) theme::space::sm);
+            const auto detail = content.strokes.shortDetail();
+            const auto detailFont = body (12.0f);
+            g.setColour (content.strokes.failed() ? colours::warning : colours::textMuted);
+            g.setFont (detailFont);
+            g.drawText (detail, strip.removeFromRight (std::min (strip.getWidth() * 0.5f, getTrackedTextWidth (detail, detailFont, 0.0f) + 4.0f)),
+                        juce::Justification::centredRight, true);
+            g.setColour (colours::text);
+            g.setFont (body (13.0f));
+            g.drawText ("Extended articulations: " + content.strokes.recipe->summary(), strip, juce::Justification::centredLeft, true);
+        }
+
         area.removeFromTop (space::sm);
         auto right = area.removeFromRight (creditsWidth);
         area.removeFromRight (space::xl);
@@ -303,6 +403,12 @@ public:
             buttonsLeft = removeButton.getX() - theme::space::sm;
         }
 
+        // The strokes' strip starts where paint() has it: 44 below the top.
+        auto strip = getLocalBounds().reduced (theme::space::lg, theme::space::md).withTrimmedTop (44).withHeight (strokesHeight).reduced (6, 0);
+        strokesButton.setBounds (strip.removeFromRight (buttonWidth).reduced (0, 4));
+        strip.removeFromRight (theme::space::sm);
+        aboutStrokes.setBounds (strip.removeFromRight (58).reduced (0, 4));
+
         auto links = area.removeFromBottom (linksHeight - 4).removeFromRight (creditsWidth);
         const auto width = [] (const juce::HyperlinkButton& l)
         {
@@ -319,7 +425,9 @@ public:
     }
 
 private:
-    static constexpr int creditsWidth = 270, linksHeight = 26, statusHeight = 34;
+    static constexpr int creditsWidth = 270, linksHeight = 26, statusHeight = 34, strokesHeight = 32, buttonWidth = 76;
+
+    bool hasStrokes() const    { return content.kit != nullptr && content.strokes.recipe != nullptr && content.strokes.installed; }
 
     /** The styles, as many as fit on two rows. */
     static void drawPills (juce::Graphics& g, juce::Rectangle<int> area, const juce::StringArray& names)
@@ -355,6 +463,169 @@ private:
     int buttonsLeft = 0;
     juce::HyperlinkButton sourceLink, licenseLink;
     juce::TextButton mainButton { "Load kit" }, removeButton { "Remove..." };
+    juce::TextButton strokesButton { "Add" }, aboutStrokes { "About" };
+};
+
+//==============================================================================
+/** The Extended Articulations expansion, where a kit's details are otherwise: what it
+    is, and a button for each kit it has strokes for. */
+class LibraryPage::StrokesPanel final : public juce::Component
+{
+public:
+    StrokesPanel()
+    {
+        addButton.setColour (juce::TextButton::buttonColourId, theme::colours::accent);
+        addButton.setColour (juce::TextButton::textColourOffId, theme::colours::background);
+        addButton.onClick = [this] { if (onAll) onAll (true); };
+        addAndMakeVisible (addButton);
+
+        removeButton.setColour (juce::TextButton::textColourOffId, theme::colours::warning);
+        removeButton.setTooltip ("Delete every kit's extended articulations");
+        removeButton.onClick = [this] { if (onAll) onAll (false); };
+        addChildComponent (removeButton);
+
+        rows.onKit = [this] (const juce::String& kitId, bool on) { if (onKit) onKit (kitId, on); };
+        rowsView.setViewedComponent (&rows, false);
+        rowsView.setScrollBarsShown (true, false);
+        rowsView.setScrollBarThickness (8);
+        rowsView.getVerticalScrollBar().setColour (juce::ScrollBar::thumbColourId, theme::colours::borderStrong);
+        addAndMakeVisible (rowsView);
+    }
+
+    std::function<void (bool on)> onAll;
+    std::function<void (const juce::String& kitId, bool on)> onKit;
+
+    void show (std::vector<StrokesView> newViews)
+    {
+        auto anyOn = false, anyToMake = false, anyOutdated = false;
+        std::int64_t bytesToMake = 0;
+
+        for (const auto& v : newViews)
+        {
+            if (v.installed && ! v.isActive() && v.state != importer::StrokeState::made)
+                bytesToMake += v.diskBytes;
+
+            anyOn = anyOn || (v.installed && v.state != importer::StrokeState::none);
+            anyToMake = anyToMake || (v.installed && ! v.isActive() && v.state != importer::StrokeState::made);
+            anyOutdated = anyOutdated || (v.installed && ! v.isActive() && v.state == importer::StrokeState::outdated);
+        }
+
+        removeButton.setVisible (anyOn);
+        addButton.setEnabled (anyToMake);
+        addButton.setButtonText (anyOutdated ? "Update" : anyOn && ! anyToMake ? "All added" : "Add to all kits");
+        addButton.setTooltip (anyToMake ? "Takes " + packs::formatSize (bytesToMake) + ", and a few minutes with many kits" : juce::String());
+        rows.show (std::move (newViews));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        using namespace theme;
+        auto area = getLocalBounds().reduced (space::lg, space::md);
+        auto top = area.removeFromTop (titleHeight);
+        g.setColour (colours::text);
+        g.setFont (body (type::title, Weight::semibold));
+        g.drawText ("Extended Articulations", top.removeFromTop (26), juce::Justification::centredLeft, true);
+        g.setColour (colours::textMuted);
+        g.setFont (body (13.0f));
+        g.drawText ("An expansion for kits you have.", top, juce::Justification::centredLeft, true);
+        area.removeFromTop (space::sm);
+        g.setColour (colours::text.withAlpha (0.9f));
+        g.setFont (body (13.5f));
+        g.drawFittedText ("Adding the expansion builds rimshots, sidesticks and edge hits from a kit's own drums, "
+                          "and extends the kit with these modeled sounds.",
+                          area.removeFromTop (textHeight), juce::Justification::topLeft, 3, 1.0f);
+    }
+
+    void resized() override
+    {
+        auto buttons = getLocalBounds().reduced (theme::space::lg, theme::space::md).removeFromTop (30);
+        addButton.setBounds (buttons.removeFromRight (150));
+        buttons.removeFromRight (theme::space::sm);
+        removeButton.setBounds (buttons.removeFromRight (110));
+
+        rowsView.setBounds (getLocalBounds().reduced (theme::space::lg, theme::space::md).withTrimmedTop (titleHeight + theme::space::sm + textHeight));
+        rows.setSize (rowsView.getWidth() - rowsView.getScrollBarThickness() - 4, rows.getHeight());
+    }
+
+private:
+    static constexpr int titleHeight = 44, textHeight = 44;
+
+    /** The kits, one under the other, in a view that scrolls. */
+    class Rows final : public juce::Component
+    {
+    public:
+        Rows()
+        {
+            for (size_t n = 0; n < importer::strokeRecipes().size(); ++n)
+            {
+                auto& b = buttons.emplace_back (std::make_unique<juce::TextButton>());
+                b->onClick = [this, n] { if (n < views.size() && onKit) onKit (views[n].recipe->kitId, views[n].buttonAdds()); };
+                addAndMakeVisible (*b);
+            }
+
+            setSize (100, (int) buttons.size() * rowStep);
+        }
+
+        std::function<void (const juce::String& kitId, bool on)> onKit;
+
+        void show (std::vector<StrokesView> newViews)
+        {
+            views = std::move (newViews);
+
+            for (size_t i = 0; i < views.size() && i < buttons.size(); ++i)
+                views[i].update (*buttons[i]);
+
+            repaint();
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            using namespace theme;
+
+            for (size_t i = 0; i < views.size(); ++i)
+            {
+                const auto& v = views[i];
+                auto row = rowBounds ((int) i).toFloat();
+                g.setColour (colours::raised);
+                g.fillRoundedRectangle (row, cornerRadius);
+
+                if (v.isActive())
+                {
+                    auto bar = row.withTop (row.getBottom() - 3.0f);
+                    g.setColour (colours::accent);
+                    g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * (float) juce::jlimit (0.0, 1.0, v.status->progress)), 1.5f);
+                }
+
+                row = row.reduced (12.0f, 0.0f).withTrimmedRight (82.0f);
+                g.setColour (v.installed ? colours::text : colours::textMuted);
+                g.setFont (body (13.5f, Weight::medium));
+                g.drawText (v.recipe->kitName, row.removeFromLeft (row.getWidth() * 0.29f), juce::Justification::centredLeft, true);
+                g.setColour (colours::textMuted);
+                g.setFont (body (13.0f));
+                g.drawText (v.recipe->summary(), row.removeFromLeft (row.getWidth() * 0.70f), juce::Justification::centredLeft, true);
+                g.setColour (v.failed() ? colours::warning : colours::textMuted);
+                g.drawText (v.detail(), row, juce::Justification::centredRight, true);
+            }
+        }
+
+        void resized() override
+        {
+            for (size_t i = 0; i < buttons.size(); ++i)
+                buttons[i]->setBounds (rowBounds ((int) i).reduced (6, 4).removeFromRight (76));
+        }
+
+    private:
+        static constexpr int rowHeight = 32, rowStep = rowHeight + 4;
+
+        juce::Rectangle<int> rowBounds (int i) const    { return { 0, i * rowStep, getWidth(), rowHeight }; }
+
+        std::vector<StrokesView> views;           // one per recipe, in their order
+        std::vector<std::unique_ptr<juce::TextButton>> buttons;
+    };
+
+    Rows rows;
+    juce::Viewport rowsView;                      // after what it shows
+    juce::TextButton addButton, removeButton { "Remove all..." };
 };
 
 //==============================================================================
@@ -369,7 +640,8 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
       }),
       list (rows, [this] (const Row& r) { chooseRow (r); }),
       picture (p),
-      details (std::make_unique<Details>())
+      details (std::make_unique<Details>()),
+      strokesPanel (std::make_unique<StrokesPanel>())
 {
     using namespace theme;
 
@@ -435,7 +707,18 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
 
     details->onMain = [this] { mainAction(); };
     details->onRemove = [this] { removeShown(); };
+    details->onStrokes = [this] (bool on)
+    {
+        if (const auto* kit = shownKit())
+            if (const auto* recipe = recipeFor (*kit))
+                setStrokes (recipe->kitId, on);
+    };
+    details->onAboutStrokes = [this] { showScope (strokesScope); };
     addAndMakeVisible (*details);
+
+    strokesPanel->onKit = [this] (const juce::String& kitId, bool on) { setStrokes (kitId, on); };
+    strokesPanel->onAll = [this] (bool on) { setAllStrokes (on); };
+    addChildComponent (*strokesPanel);
 
     auditionTimer.onTimer = [this]
     {
@@ -446,10 +729,12 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
     setWantsKeyboardFocus (true);
     processor.addChangeListener (this);
     installer->addChangeListener (this);
+    strokeMaker->addChangeListener (this);
 }
 
 LibraryPage::~LibraryPage()
 {
+    strokeMaker->removeChangeListener (this);
     installer->removeChangeListener (this);
     processor.removeChangeListener (this);
 }
@@ -481,7 +766,7 @@ void LibraryPage::refresh()
     rebuildList (true);
     updateMiddle();
 
-    if (installer->isBusy())
+    if (installer->isBusy() || strokeMaker->isBusy())
         startTimerHz (8);
 }
 
@@ -619,6 +904,19 @@ void LibraryPage::rebuildScopes()
         row.tooltip = "Not installed. Comes with " + countOf (s.numPresets, "preset") + ".";
     }
 
+    if (! importer::strokeRecipes().empty())
+    {
+        scopeRows.push_back (Row::heading ("Expansions"));
+        auto kitsOn = 0;
+
+        for (const auto& r : importer::strokeRecipes())
+            if (const auto* kit = installedKit (r.kitId); kit != nullptr && importer::strokeState (kit->folder, r) != importer::StrokeState::none)
+                ++kitsOn;
+
+        add ("Extended Articulations", strokesScope, kitsOn);
+        scopeRows.back().tooltip = "Rimshots, sidesticks and more for kits recorded without them. Added to " + countOf (kitsOn, "kit") + ".";
+    }
+
     scopeRows.push_back (Row::heading ("Your presets"));
     add ("Yours", "yours", count ("yours"));
     add ("Favorites", "favorites", count ("favorites"));
@@ -657,6 +955,9 @@ void LibraryPage::rebuildList (bool scrollToCurrent)
     words.removeEmptyStrings();
     const auto searching = ! words.isEmpty();       // a search looks at everything, whatever is chosen on the left
     const auto inLibrary = ! searching && scope.startsWith (libraryPrefix);
+
+    if (! searching && showingStrokes())
+        return listStrokes();
 
     const auto shelfOf = [this] (const LibraryIndex::Preset& p) { return p.shelf >= 0 ? &library.shelves[(size_t) p.shelf] : nullptr; };
     const auto matches = [&words] (const juce::String& text)
@@ -785,6 +1086,12 @@ void LibraryPage::rebuildList (bool scrollToCurrent)
 
 void LibraryPage::updateMiddle()
 {
+    details->setVisible (! showingStrokes());
+    strokesPanel->setVisible (showingStrokes());
+
+    if (showingStrokes())
+        return updateStrokes();
+
     const auto* shelf = shownShelf();
     const auto* kit = shownKit();
     Details::Content content;
@@ -800,6 +1107,10 @@ void LibraryPage::updateMiddle()
         content.loaded = isKit && ! content.loading && info != nullptr && info->folder == kit->folder;
         content.firstKit = ! installed && ! library.anyInstalled() && shelf->pack.id == LibraryIndex::recommendedPack;
         content.wanted = wanted;
+
+        if (const auto* recipe = installed ? recipeFor (*kit) : nullptr)
+            content.strokes = viewOf (*recipe, installedKit (recipe->kitId), *strokeMaker);
+
         content.status = installed ? std::nullopt : installer->getStatus (shelf->pack.id);
 
         if (content.loaded)
@@ -825,8 +1136,146 @@ void LibraryPage::updateMiddle()
 }
 
 //==============================================================================
+bool LibraryPage::showingStrokes() const    { return scope == strokesScope; }
+
+const LibraryIndex::Kit* LibraryPage::installedKit (const juce::String& kitId) const
+{
+    for (const auto& s : library.shelves)
+        for (const auto& k : s.kits)
+            if (k.folder != juce::File() && k.summary.id == kitId)
+                return &k;
+
+    return nullptr;
+}
+
+/** The right column, for the expansion: every stroke it has, by kit. */
+void LibraryPage::listStrokes()
+{
+    for (const auto& r : importer::strokeRecipes())
+    {
+        rows.push_back (Row::subheading (r.kitName));
+        const auto* kit = installedKit (r.kitId);
+        const auto made = kit != nullptr && importer::strokeState (kit->folder, r) != importer::StrokeState::none;
+
+        for (const auto& s : r.strokes)
+        {
+            auto row = Row::item (s.pieceName + ": " + s.name.toLowerCase(), made ? kit->folder : juce::File(), false, {}, made);
+            row.scope = strokePrefix + s.pieceId + ":" + s.id;
+            row.tooltip = made ? "Click to hear it" : kit != nullptr ? "Add " + r.kitName + "'s articulations to hear it" : r.kitName + " isn't installed";
+            rows.push_back (std::move (row));
+            ++numListed;
+        }
+    }
+
+    tags.clear();
+    tagChips.set ({}, {});
+    resized();
+    list.refresh (false);
+    repaint (listCard);
+}
+
+/** The middle, for the expansion. The picture is of the first kit it's for
+    that's installed, with only the drums that get strokes. */
+void LibraryPage::updateStrokes()
+{
+    std::vector<StrokesView> views;
+    const LibraryIndex::Kit* pictured = nullptr;
+    const importer::StrokeRecipe* picturedRecipe = nullptr;
+
+    for (const auto& r : importer::strokeRecipes())
+    {
+        const auto* kit = installedKit (r.kitId);
+        views.push_back (viewOf (r, kit, *strokeMaker));
+
+        if (pictured == nullptr && kit != nullptr)
+        {
+            pictured = kit;
+            picturedRecipe = &r;
+        }
+    }
+
+    KitSummary drums;
+
+    if (pictured != nullptr)
+    {
+        drums = pictured->summary;
+        std::erase_if (drums.pieces, [&] (const auto& p)
+        {
+            return std::none_of (picturedRecipe->strokes.begin(), picturedRecipe->strokes.end(), [&] (const auto& s) { return s.pieceId == p.id; });
+        });
+    }
+    else
+    {
+        drums.pieces.push_back ({ "snare", "Snare", PieceRole::snare, {} });
+    }
+
+    picture.show (KitPicture::lookOf (drums, pictured != nullptr ? pictured->finish : importer::strokeRecipes().front().kitId), nullptr);
+    picture.setTooltip ({});
+    picture.setVisible (true);
+    strokesPanel->show (std::move (views));
+}
+
+void LibraryPage::setStrokes (const juce::String& kitId, bool on)
+{
+    const auto* kit = installedKit (kitId);
+
+    if (kit == nullptr)
+        return;
+
+    const auto status = strokeMaker->getStatus (kitId);
+
+    if (on)
+        strokeMaker->make (kitId, kit->folder);
+    else if (status.has_value() && status->active)
+        strokeMaker->cancel (kitId);
+    else if (! strokeMaker->remove (kitId, kit->folder))
+        report ("Couldn't remove the articulations", "Some files couldn't be deleted: " + modeledStrokesFile (kit->folder).getParentDirectory().getFullPathName());
+}
+
+void LibraryPage::setAllStrokes (bool on)
+{
+    if (! on)
+        return askRemoveStrokes();
+
+    for (const auto& r : importer::strokeRecipes())
+        if (const auto* kit = installedKit (r.kitId); kit != nullptr && importer::strokeState (kit->folder, r) != importer::StrokeState::made)
+            setStrokes (r.kitId, true);
+}
+
+void LibraryPage::askRemoveStrokes()
+{
+    if (! onPrompt)
+        return;
+
+    PromptPanel::Request request;
+    request.title = "Remove extended articulations";
+    request.message = "Remove the extended articulations from all your kits? The kits stay as they were recorded, and you can add the articulations again at any time.";
+    request.okText = "Remove";
+    request.destructive = true;
+    request.onOk = [safe = juce::Component::SafePointer (this)] (const juce::String&)
+    {
+        if (safe != nullptr)
+            for (const auto& r : importer::strokeRecipes())
+                if (const auto* kit = safe->installedKit (r.kitId); kit != nullptr && importer::strokeState (kit->folder, r) != importer::StrokeState::none)
+                    safe->setStrokes (r.kitId, false);
+    };
+
+    onPrompt (request);
+}
+
+//==============================================================================
 void LibraryPage::chooseRow (const Row& r)
 {
+    if (r.scope.startsWith (strokePrefix))
+    {
+        const auto stroke = r.scope.substring (strokePrefix.length());
+
+        if (r.available)
+            processor.previewPiece (r.file, stroke.upToFirstOccurrenceOf (":", false, false), stroke.fromFirstOccurrenceOf (":", false, false));
+
+        return;
+    }
+
     const auto shelf = library.findShelfWithKit (r.kitName);
     wanted = {};
 
@@ -880,7 +1329,7 @@ void LibraryPage::strike (const KitPicture::Target& target, int velocity)
     const auto* shelf = shownShelf();
     const auto* kit = shownKit();
 
-    if (shelf == nullptr || kit == nullptr || shelf->missing != nullptr)
+    if (shelf == nullptr || kit == nullptr || shelf->missing != nullptr || showingStrokes())
         return;
 
     const auto info = processor.getKitInfo();
@@ -954,7 +1403,8 @@ void LibraryPage::removeShown()
         if (safe == nullptr)
             return;
 
-        const auto deleted = folder.deleteRecursively();
+        // A pack's modeled strokes are in its folder; a loose kit's are beside it.
+        const auto deleted = importer::removeStrokes (folder) && folder.deleteRecursively();
         safe->refresh();
 
         if (! deleted)
@@ -1272,6 +1722,10 @@ void LibraryPage::changeListenerCallback (juce::ChangeBroadcaster* source)
         return;
     }
 
+    // A kit's strokes were asked for, came or went. Its list of strokes changes with them.
+    if (source == &strokeMaker.get())
+        return refresh();
+
     // A preset has just been saved, from the header: read it in.
     if (const auto preset = processor.getPresetFile(); preset.existsAsFile() && ! presets::isFactory (preset)
         && std::none_of (library.presets.begin(), library.presets.end(), [&] (const auto& p) { return p.entry.file == preset; }))
@@ -1294,7 +1748,7 @@ void LibraryPage::timerCallback()
     if (isVisible())
         updateInstall();
 
-    if (! isVisible() || ! installer->isBusy())
+    if (! isVisible() || (! installer->isBusy() && ! strokeMaker->isBusy()))
         stopTimer();
 }
 
@@ -1308,7 +1762,7 @@ void LibraryPage::paint (juce::Graphics& g)
 
     auto heading = listCard.reduced (space::md, 0).withTrimmedTop (space::sm).withHeight (headingHeight).toFloat();
     g.setColour (colours::textMuted);
-    drawTrackedText (g, "PRESETS", label (12.5f, Weight::bold), 0.1f, heading, juce::Justification::centredLeft);
+    drawTrackedText (g, showingStrokes() && search.isEmpty() ? "WHAT IT ADDS" : "PRESETS", label (12.5f, Weight::bold), 0.1f, heading, juce::Justification::centredLeft);
     g.setFont (mono (12.0f));
     g.drawText (juce::String (numListed), heading, juce::Justification::centredRight, false);
 }
@@ -1329,6 +1783,7 @@ void LibraryPage::resized()
     scopeList.setBounds (scopeCard.reduced (space::xs, space::sm));
 
     details->setBounds (area.removeFromBottom (detailsHeight));
+    strokesPanel->setBounds (details->getBounds());
     picture.setBounds (area.reduced (1).withTrimmedBottom (-1));
 
     auto right = listCard.reduced (space::sm, space::sm);

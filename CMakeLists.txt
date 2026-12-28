@@ -102,6 +102,7 @@ target_sources(LithiumDrums PRIVATE
     src/importer/Importer.cpp
     src/importer/KitWriter.cpp
     src/importer/DrumGizmoImporter.cpp
+    src/importer/ModeledStrokes.cpp
     src/importer/SfzParser.cpp
     src/importer/SfzImporter.cpp
     src/importer/SampleFolderImporter.cpp
@@ -110,6 +111,7 @@ target_sources(LithiumDrums PRIVATE
     src/grooves/GrooveMidi.cpp
     src/grooves/GrooveImporter.cpp
     src/packs/Archive.cpp
+    src/packs/StrokeMaker.cpp
     src/packs/PackInstaller.cpp
     src/engine/KitManifest.cpp
     src/engine/MidiMap.cpp
@@ -242,6 +244,7 @@ juce_add_binary_data(LithiumImportMaps
     SOURCES
         assets/import-maps/DRSKit.json
         assets/import-maps/MuldjordKit.json
+        assets/import-maps/ModeledStrokes.json
         assets/import-maps/AVLDrumkits.json
         assets/import-maps/SalamanderDrumkit.json
         assets/import-maps/VirtuosityDrums.json
@@ -305,6 +308,7 @@ target_sources(LithiumImport PRIVATE
     src/importer/Importer.cpp
     src/importer/KitWriter.cpp
     src/importer/DrumGizmoImporter.cpp
+    src/importer/ModeledStrokes.cpp
     src/importer/SfzParser.cpp
     src/importer/SfzImporter.cpp
     src/importer/SampleFolderImporter.cpp

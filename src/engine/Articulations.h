@@ -63,8 +63,8 @@ namespace articulations
         { PieceRole::snare,    "edge",         { "edge", "off_center", "center" } },
         { PieceRole::snare,    "rimshot",      { "rimshot", "rim", "stick_shot" } },
         { PieceRole::snare,    "rim",          { "rim", "rimshot", "stick_shot" } },
-        { PieceRole::snare,    "sidestick",    { "sidestick", "cross_stick", "stick", "rim_click" } },
-        { PieceRole::snare,    "cross_stick",  { "cross_stick", "sidestick", "stick", "rim_click" } },
+        { PieceRole::snare,    "sidestick",    { "sidestick", "cross_stick", "stick", "rim_click", "rim" } },
+        { PieceRole::snare,    "cross_stick",  { "cross_stick", "sidestick", "stick", "rim_click", "rim" } },
         { PieceRole::snare,    "brush",        { "brush", "center" } },
 
         { PieceRole::tom,      "center",       { "center", "hit" } },

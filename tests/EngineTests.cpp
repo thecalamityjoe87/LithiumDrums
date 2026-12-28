@@ -3,14 +3,19 @@
 #include "engine/DrumEngine.h"
 #include "engine/KitLoader.h"
 #include "engine/KitManifest.h"
+#include "engine/PieceSwap.h"
 #include "engine/StreamCache.h"
 #include "KitLibrary.h"
 #include "importer/DrumGizmoImporter.h"
+#include "importer/ModeledStrokes.h"
 #include "importer/SfzImporter.h"
+#include "packs/StrokeMaker.h"
 #include "ui/KitArt.h"
 #include "ui/KitStage.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+
+#include <complex>
 
 namespace lithium
 {
@@ -1193,6 +1198,324 @@ public:
                     exact = exact && std::abs (got.getSample (0, i) - tinySample (0, 3, i)) < 1.0e-6f;
 
                 expect (exact, "16-bit audio should load bit-exact");
+            }
+
+            temp.deleteRecursively();
+        }
+
+        beginTest ("Models a rimshot and a sidestick from a kit's center hits, on every mic");
+        {
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                  .getChildFile ("lithium-modeled-test-" + juce::String (juce::Random::getSystemRandom().nextInt64()));
+            const auto source = temp.getChildFile ("TinyKit");
+            makeTinyDrumGizmoKit (source);
+
+            // A snare of three notes: loud at its close mic (file channel 3),
+            // quieter and 100 samples later at the overheads (1 and 2).
+            constexpr int delay = 100, onset = 20;
+
+            for (int s = 0; s < 4; ++s)
+            {
+                juce::AudioBuffer<float> audio (4, 12000);
+                audio.clear();
+
+                for (int i = onset; i < 12000 - delay; ++i)
+                {
+                    const auto t = (i - onset) / 44100.0;
+                    auto v = 0.0;
+
+                    for (const auto hz : { 210.0, 460.0, 900.0 })
+                        v += std::sin (juce::MathConstants<double>::twoPi * hz * t) * std::exp (-t / 0.05) * 0.2;
+
+                    v *= 0.1 + 0.3 * s;
+                    audio.setSample (2, i, (float) v);
+                    audio.setSample (0, i + delay, (float) (0.3 * v));
+                    audio.setSample (1, i + delay, (float) (0.2 * v));
+                }
+
+                writeWav (source.getChildFile ("Snare/samples/" + juce::String (s + 1) + "-Snare.wav"), audio, 16);
+            }
+
+            importer::Options options;
+            options.source = source;
+            options.kitsFolder = temp.getChildFile ("Kits");
+            options.maxZones = 2;
+            options.minRoundRobins = 2;
+            std::vector<importer::ImportedKit> results;
+            const auto imported = importer::importKits (options, results);
+            expect (imported.wasOk() && ! results.empty(), imported.getErrorMessage());
+
+            if (imported.wasOk() && ! results.empty())
+            {
+                const auto folder = results[0].folder;
+                const auto kitJson = folder.getChildFile ("kit.json").loadFileAsString();
+                KitManifest before, after;
+                expect (KitManifest::parse (folder, before).wasOk());
+                const auto from = before.pieces[(size_t) before.findPiece ("snare")].articulations[0].id;
+
+                const auto recipe = importer::StrokeRecipe::fromJson (juce::JSON::parse (R"({ "kit": ")" + before.id + R"(", "name": "TinyKit", "version": 2, "pieces": [
+                    { "piece": "snare", "name": "Snare", "from": ")" + from + R"(", "closeMic": "sntop", "roundRobins": 1,
+                      "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "sidestick", "name": "Sidestick" }, { "id": "edge", "name": "Edge" } ],
+                      "notes": { "37": "sidestick", "40": "rimshot" } } ] })"));
+                expectEquals (recipe.summary(), juce::String ("snare rimshot, sidestick, edge"));
+                expect (importer::strokeState (folder, recipe) == importer::StrokeState::none);
+
+                // Stopped on the way: nothing is left behind.
+                const auto stopped = importer::makeStrokes (folder, recipe, [] (double done) { return done < 0.5; });
+                expect (stopped.failed() && ! folder.getSiblingFile ("Extended Articulations").exists());
+
+                const auto r = importer::makeStrokes (folder, recipe);
+                expect (r.wasOk(), r.getErrorMessage());
+                expect (importer::strokeState (folder, recipe) == importer::StrokeState::made);
+                const auto parsed = KitManifest::parse (folder, after);
+                expect (parsed.wasOk(), parsed.getErrorMessage());
+                expect (after.warnings.isEmpty(), after.warnings.joinIntoString ("; "));
+
+                const auto& arts = after.pieces[(size_t) after.findPiece ("snare")].articulations;
+                expectEquals ((int) arts.size(), 4);
+                expectEquals (arts[0].id, from, "the recorded hits stay first");
+                expectEquals (arts[1].name, juce::String ("Rimshot (modeled)"));
+                expectEquals ((int) after.midiMap.size(), (int) before.midiMap.size() + 2);
+                expectEquals (folder.getChildFile ("kit.json").loadFileAsString(), kitJson, "the kit itself isn't touched");
+                const auto strokesFile = modeledStrokesFile (folder);
+                expect (strokesFile.getSiblingFile ("LICENSE.txt").loadFileAsString().contains ("CC BY 4.0"));
+
+                KitSummary summary;
+                expect (readKitSummary (folder, summary));
+                expect (std::any_of (summary.pieces.begin(), summary.pieces.end(), [] (const auto& p) { return p.articulations.size() == 4; }));
+
+                juce::AudioFormatManager formats;
+                formats.registerBasicFormats();
+                const auto oh = after.findMic ("oh"), top = after.findMic ("sntop");
+
+                for (size_t a = 1; a < arts.size(); ++a)
+                {
+                    expectEquals ((int) arts[a].zones.size(), 2);
+                    auto quieterPeak = 0.0f;
+
+                    for (const auto& zone : arts[a].zones)
+                    {
+                        expectEquals ((int) zone.roundRobins.size(), 1);
+                        const auto& sources = zone.roundRobins[0].sources;
+                        std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (after.folderOf (sources[0].source).getChildFile (sources[0].file)));
+                        expect (reader != nullptr);
+
+                        if (reader == nullptr)
+                            continue;
+
+                        juce::AudioBuffer<float> audio ((int) reader->numChannels, (int) reader->lengthInSamples);
+                        reader->read (&audio, 0, audio.getNumSamples(), 0, true, true);
+                        auto finite = true;
+
+                        for (int ch = 0; ch < audio.getNumChannels(); ++ch)
+                            for (int i = 0; i < audio.getNumSamples(); ++i)
+                                finite = finite && std::isfinite (audio.getSample (ch, i));
+
+                        expect (finite);
+                        expect (audio.getMagnitude (0, audio.getNumSamples()) < 1.0f, "the kit loader clips at full scale");
+                        expectWithinAbsoluteError (zone.gainDb, 8.0f, 0.01f);
+
+                        for (const auto& src : sources)
+                        {
+                            const auto channel = src.fileChannels[0] - 1;   // kit.json counts from 1
+                            const auto peak = audio.getMagnitude (channel, 0, audio.getNumSamples());
+
+                            if (src.mic == top)
+                            {
+                                expect (peak > quieterPeak, "a harder hit is louder");
+                                quieterPeak = peak;
+                            }
+                            else if (src.mic == oh)
+                            {
+                                expect (peak > 0.001f, "the overheads hear it too");
+                                expect (audio.getMagnitude (channel, 0, onset + delay - 40) < 0.02f * peak,
+                                        "but not before the sound gets there");
+                            }
+                        }
+                    }
+                }
+
+                // Near the edge there's less of the lowest note, next to the one above it.
+                auto lowToHigh = [&] (const ArticulationManifest& a)
+                {
+                    const auto& hit = a.zones.back().roundRobins.front();
+                    const auto src = std::find_if (hit.sources.begin(), hit.sources.end(), [&] (const auto& x) { return x.mic == after.findMic ("sntop"); });
+                    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (after.folderOf (src->source).getChildFile (src->file)));
+                    juce::AudioBuffer<float> audio ((int) reader->numChannels, 6000);
+                    audio.clear();
+                    reader->read (&audio, 0, 6000, 0, true, true);
+                    std::array<double, 2> level {};
+
+                    for (size_t n = 0; n < 2; ++n)
+                    {
+                        std::complex<double> sum;
+
+                        for (int i = 0; i < 6000; ++i)
+                            sum += (double) audio.getSample (src->fileChannels[0] - 1, i)
+                                   * std::polar (1.0, -juce::MathConstants<double>::twoPi * (n == 0 ? 210.0 : 460.0) * i / 44100.0);
+
+                        level[n] = std::abs (sum);
+                    }
+
+                    return level[0] / level[1];
+                };
+
+                expect (lowToHigh (arts[3]) < 0.65 * lowToHigh (arts[0]), "the edge hit is as deep as the center one");
+
+                // A kit preset that lists its strokes and has a map of its own gets them
+                // too, on the notes it had in common with the kit.
+                {
+                    const auto listed = folder.getSiblingFile ("Listed Preset");
+                    listed.createDirectory();
+                    listed.getChildFile ("kit.json").replaceWithText (R"({ "formatVersion": 2, "type": "preset", "id": "listed", "name": "Listed", "base": ")" + before.id
+                        + R"(", "pieces": [ { "piece": "snare", "id": "main_snare", "articulations": [ ")" + from + R"(" ] } ], "midiMap": [ { "note": 38, "piece": "main_snare" } ] })");
+                    KitManifest p;
+                    const auto ok = KitManifest::parse (listed, p);
+                    expect (ok.wasOk(), ok.getErrorMessage());
+                    expectEquals ((int) p.pieces.front().articulations.size(), 4);
+                    expect (std::any_of (p.midiMap.begin(), p.midiMap.end(), [] (const auto& e) { return e.note == 40 && e.piece == "main_snare" && e.articulation == "rimshot"; }));
+                    listed.deleteRecursively();
+                }
+
+                // Two at once: the second gives up, and the first's are complete.
+                {
+                    std::atomic<bool> tried { false };
+                    auto second = juce::Result::ok();
+                    const auto first = importer::makeStrokes (folder, recipe, [&] (double done)
+                    {
+                        if (done > 0.3 && ! tried.exchange (true))
+                            second = importer::makeStrokes (folder, recipe);
+
+                        return true;
+                    });
+                    expect (first.wasOk(), first.getErrorMessage());
+                    expect (tried && second.failed());
+                    KitManifest both;
+                    expect (KitManifest::parse (folder, both).wasOk() && both.warnings.isEmpty());
+                }
+
+                // Again: exactly the same sound.
+                const auto file = strokesFile.getSiblingFile ("snare_sidestick/1-sidestick.flac");
+                const auto firstRun = temp.getChildFile ("first run.flac");
+                expect (file.copyFileTo (firstRun));
+                expect (importer::makeStrokes (folder, recipe).wasOk());
+                expect (file.hasIdenticalContentTo (firstRun));
+
+                // They load and play, alone in the kit and through a kit preset that leaves a mic out.
+                const auto preset = folder.getSiblingFile ("Tiny Preset");
+                preset.createDirectory();
+                preset.getChildFile ("kit.json").replaceWithText (R"({ "formatVersion": 2, "type": "preset", "id": "tiny-preset", "name": "Tiny Preset",
+                    "base": ")" + before.id + R"(", "mics": { "oh": { "enabled": false } } })");
+
+                for (const auto& kitFolder : { folder, preset })
+                {
+                    KitInfo info;
+                    juce::String error;
+                    const auto kit = KitLoader::loadKit (kitFolder, MidiMap::kitDefault(), info, error);
+                    expect (kit != nullptr, error);
+
+                    if (kit == nullptr)
+                        continue;
+
+                    const auto played = kit->notes.targets[40].articulation;
+                    expect (played >= 0 && played != kit->notes.targets[38].articulation);
+                    const auto& zone = kit->zones[(size_t) (kit->articulations[(size_t) played].firstZone + 1)];
+                    KitManifest m;
+                    expect (KitManifest::parse (kitFolder, m).wasOk());
+                    juce::AudioBuffer<float> got (1, 2000);
+                    got.clear();
+                    SampleCursor cursor;
+                    kit->samples->open (kit->getSample (zone.firstHit, m.findMic ("sntop")), cursor);
+                    kit->samples->read (cursor, got.getArrayOfWritePointers(), 2000);
+                    expect (got.getMagnitude (0, 2000) > 0.01f);
+                }
+
+                // Swapped into another kit, the piece brings them along, from their own folder.
+                KitManifest host;
+                expect (KitManifest::parse (testKitFolder, host).wasOk());
+                const auto hostKits = temp.getChildFile ("Kits"), hostFolder = hostKits.getChildFile ("Host");
+                expect (testKitFolder.copyDirectoryTo (hostFolder));
+                expect (KitManifest::parse (hostFolder, host).wasOk());
+                swaps::apply (host, { { "snare", before.id, "snare", true, false } });
+                const auto& swapped = host.pieces[(size_t) host.findPiece ("snare")];
+                expect (swapped.swap.has_value(), swapped.swapProblem);
+                expectEquals ((int) swapped.articulations.size(), 4);
+
+                for (const auto& a : swapped.articulations)
+                    for (const auto& z : a.zones)
+                        for (const auto& hit : z.roundRobins)
+                            for (const auto& src : hit.sources)
+                                expect (host.folderOf (src.source).getChildFile (src.file).existsAsFile(), src.file);
+
+                // With a file gone, the kit still loads, without its strokes.
+                file.deleteFile();
+                expect (KitManifest::parse (folder, after).wasOk());
+                expectEquals ((int) after.pieces[(size_t) after.findPiece ("snare")].articulations.size(), 1);
+                expectEquals ((int) after.midiMap.size(), (int) before.midiMap.size());
+                expect (! after.warnings.isEmpty());
+
+                expect (importer::removeStrokes (folder));
+                expect (! folder.getSiblingFile ("Extended Articulations").exists());
+
+                // The Library's Add and Remove: made in the background, and a plugin playing the kit loads
+                // it again when its strokes have come or gone.
+                folder.getChildFile ("kit.json").replaceWithText (kitJson.replace (before.id.quoted(), "\"muldjordkit\"")
+                                                                         .replace (from.quoted(), "\"center\"").replace ("\"sntop\"", "\"snare_top\""));
+                {
+                    LithiumDrumsProcessor processor;
+                    juce::SharedResourcePointer<packs::StrokeMaker> maker;
+                    const juce::String kitId { "muldjordkit" };
+
+                    auto until = [] (const auto& done)
+                    {
+                        for (int i = 0; i < 1000 && ! done(); ++i)
+                            juce::Thread::sleep (10);
+
+                        return done();
+                    };
+
+                    auto strokes = [&]
+                    {
+                        processor.applyPendingKitLoad();
+                        const auto info = processor.getKitInfo();
+                        auto n = 0;
+
+                        if (info != nullptr && ! processor.isKitLoading())
+                            for (const auto& p : info->pieces)
+                                if (p.id == "snare")
+                                    n = (int) p.articulations.size();
+
+                        return n;
+                    };
+
+                    processor.loadKit (folder, true);
+                    expect (until ([&] { return strokes() == 1; }), "the kit never loaded");
+
+                    maker->make (kitId, folder);
+                    expect (maker->isBusy());
+                    expect (until ([&] { return ! maker->isBusy(); }), "still making them");
+                    const auto status = maker->getStatus (kitId);
+                    expect (! status.has_value(), status.has_value() ? status->error : juce::String());
+                    maker->dispatchPendingMessages();      // the tests have no message loop
+                    expect (until ([&] { return strokes() == 4; }), "the kit wasn't loaded again with its strokes");
+
+                    expect (maker->remove (kitId, folder));
+                    maker->dispatchPendingMessages();
+                    expect (until ([&] { return strokes() == 1; }), "the kit wasn't loaded again without them");
+
+                    // Canceled: nothing made, and no error to show.
+                    maker->make (kitId, folder);
+                    maker->cancel (kitId);
+                    expect (until ([&] { return ! maker->isBusy(); }));
+                    expect (! maker->getStatus (kitId).has_value());
+                    expect (! modeledStrokesFile (folder).existsAsFile());
+                }
+
+                // A recorded stroke is never doubled by a modeled one.
+                folder.getChildFile ("kit.json").replaceWithText (kitJson.replace ("\"id\": \"" + from + "\"", "\"id\": \"rimshot\""));
+                auto clash = recipe;
+                clash.pieces = juce::JSON::parse (juce::JSON::toString (recipe.pieces).replace ("\"" + from + "\"", "\"rimshot\""));
+                expect (importer::makeStrokes (folder, clash).failed());
             }
 
             temp.deleteRecursively();

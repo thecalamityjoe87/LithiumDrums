@@ -14,6 +14,7 @@
 #include "engine/MidiMapping.h"
 #include "engine/Mixer.h"
 #include "engine/PiecePreview.h"
+#include "packs/StrokeMaker.h"
 #include "engine/SpscQueue.h"
 #include "grooves/GrooveLibrary.h"
 
@@ -42,6 +43,7 @@ namespace lithium
     atomic counter for kit-switch resets. */
 class LithiumDrumsProcessor final : public juce::AudioProcessor,
                                     public juce::ChangeBroadcaster,
+                                    private juce::ChangeListener,
                                     private juce::AsyncUpdater,
                                     private juce::Timer
 {
@@ -410,6 +412,12 @@ private:
     juce::AudioProcessorValueTreeState parameters;
     params::Snapshot snapshot;
     SelectionModel selection;
+    /** A kit's modeled strokes came or went: the loaded kit is loaded again if it plays them. */
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+
+    juce::SharedResourcePointer<packs::StrokeMaker> strokeMaker;
+    std::map<juce::String, int> strokeRevisions;      // by kit id: the ones the loaded kit was loaded with
+
     juce::SharedResourcePointer<Settings> settings;   // one Settings object shared by every instance
 
     // Audio-thread state.

@@ -69,7 +69,9 @@ void PiecePreview::run()
             continue;
         }
 
-        const auto time = next->folder.getChildFile ("kit.json").getLastModificationTime();
+        // Its modeled strokes come and go beside it.
+        const auto time = next->folder.getChildFile ("kit.json").getLastModificationTime()
+                          + juce::RelativeTime::milliseconds (modeledStrokesFile (next->folder).getLastModificationTime().toMilliseconds());
 
         if (kit == nullptr || next->folder != kitFolder || time != kitTime)
         {

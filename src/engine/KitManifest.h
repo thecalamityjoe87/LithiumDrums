@@ -58,6 +58,7 @@ struct ArticulationManifest
     juce::String chokeGroup;               // the group this articulation belongs to (can be choked)
     juce::StringArray chokes;              // groups this articulation chokes when it plays
     std::vector<ZoneManifest> zones;       // sorted by velocity
+    juce::String modeledFrom;              // a modeled stroke (see modeledStrokesFile()): the recorded articulation it's made from
 
     // Steps for continuous control, where the kit sets them. Without them,
     // the standard articulation names decide (see Articulations.h).
@@ -119,7 +120,8 @@ struct MicManifest
     float startVolumeDb = 0.0f, startPan = 0.0f;   // pan -1..1, added to `pan`
 };
 
-/** Where a swapped-in piece's audio lives: another kit's audio folder. */
+/** Where audio that isn't the kit's own lives: another kit's folder, for a
+    swapped-in piece, or the kit's modeled strokes. */
 struct AudioSource
 {
     juce::File folder;
@@ -130,7 +132,7 @@ struct KitManifest
 {
     juce::File folder;                     // the kit (or preset) folder
     juce::File audioFolder;                // where the audio paths point: the kit folder, or a preset's base kit
-    std::vector<AudioSource> swapSources;  // other kits' audio, for swapped-in pieces (MicSource::source)
+    std::vector<AudioSource> swapSources;  // other audio folders: swapped-in pieces', modeled strokes' (MicSource::source)
     kitslots::Owners slotOwners;           // the kit's own piece in each slot, before any swaps (set by swaps::apply())
     juce::String id;
     bool isPreset = false;
@@ -141,6 +143,12 @@ struct KitManifest
     std::vector<MicManifest> mics;
     std::vector<PieceManifest> pieces;
     std::vector<MidiMapEntry> midiMap;     // empty = use General MIDI
+
+    // The notes its modeled strokes changed in midiMap, and what they were
+    // before (piece empty: nothing), for kit presets with a map of their own.
+    struct StrokeNote { MidiMapEntry now, before; };
+    std::vector<StrokeNote> strokeNotes;
+
     juce::StringArray warnings;            // non-fatal problems found while parsing
 
     /** Reads and validates folder/kit.json. On failure, the Result says why.
@@ -158,7 +166,17 @@ struct KitManifest
     juce::File folderOf (int source) const       { return source == 0 ? audioFolder : swapSources[(size_t) source - 1].folder; }
     double sampleRateOf (int source) const       { return source == 0 ? sampleRate : swapSources[(size_t) source - 1].sampleRate; }
     int numSources() const noexcept              { return 1 + (int) swapSources.size(); }
+
+    /** The MicSource::source for a folder, adding it if it's new. */
+    int addSource (const juce::File& audio, double rate);
 };
+
+/** Where a kit's modeled strokes are, if it has any: "Extended Articulations/<kit
+    folder>/strokes.json" beside the kit's folder, so in its content pack. They
+    stay out of the kit itself, which is as its library made it, and come and go
+    without touching it. Parsing a kit adds them to its pieces (after the
+    recorded articulations). See docs/packs.md. */
+juce::File modeledStrokesFile (const juce::File& kitFolder);
 
 /** What the kit menus and the Library page show, read without loading any audio. */
 struct KitSummary

@@ -76,6 +76,74 @@ A damaged download is deleted so the next try fetches it afresh. A failed or
 canceled install keeps what it downloaded, so trying again doesn't start
 over. Two Lithium Drums processes never install the same pack at once.
 
+## The Extended Articulations expansion
+
+Most kits were recorded without some strokes a drummer expects: MuldjordKit's
+snare has no rimshot or sidestick in any published version, and hardly any
+library has tom rimshots. The Extended Articulations expansion adds rimshots,
+sidesticks and edge hits to the snares and toms of 15 kits. Nothing is
+downloaded: each user's own copy of Lithium Drums makes them from the kit's
+recordings (`src/importer/ModeledStrokes.h`), only when asked for, with Add on
+the kit's page in the Library or on the expansion's own page, under Expansions.
+That takes from a few seconds to about a minute for a kit.
+
+They aren't recordings, so they're kept apart from the kit:
+
+```
+MuldjordKit/                      the pack
+  MuldjordKit/kit.json, audio/    the kit, never changed
+  Extended Articulations/MuldjordKit/
+                                  strokes.json, LICENSE.txt and the audio
+```
+
+When a kit is loaded, `strokes.json` is laid over its `kit.json`: its
+articulations, named "(modeled)", go after the piece's recorded ones, and its
+notes replace those of the kit's own MIDI map. Pieces swapped into another kit
+bring theirs along. A kit preset gets each stroke whose `from` it plays, even if
+it lists its articulations, and its notes where the preset's own map has the
+same as the kit's. If a file is missing or damaged, the kit loads
+without them, with a warning. Remove deletes the folder, and
+the kit is as it was. Factory presets can't rely on these strokes, since most
+users won't have them.
+
+`assets/import-maps/ModeledStrokes.json` says what to make for which kit:
+
+```json
+{ "kit": "muldjordkit", "name": "MuldjordKit", "pack": "drumgizmo-muldjordkit", "version": 2, "diskMB": 303,
+  "pieces": [
+    { "piece": "snare", "name": "Snare", "from": "center", "closeMic": "snare_top", "roundRobins": 4,
+      "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "sidestick", "name": "Sidestick" } ],
+      "notes": { "37": "sidestick", "39": "rest", "40": "rimshot" } },
+    { "piece": "tom1", "name": "Tom 1", "from": "center", "closeMic": "tom1", "tom": true, "roundRobins": 3,
+      "strokes": [ { "id": "rimshot", "name": "Rimshot" }, { "id": "edge", "name": "Edge" } ],
+      "notes": { "21": "rimshot", "26": "edge" } } ] }
+```
+
+The model learns two things from the hits of `from` (up to 64 of them, more
+than a kit usually has): how the sound at `closeMic` reaches each of the other
+mics, and which frequencies the drum rings at. `closeMic` can be a stereo mic,
+for kits without close ones; the louder side is used.
+
+- A **rimshot** is a recorded hit reshaped, with the rim's ring and crack added.
+- An **edge** hit is a recorded hit with less of the drum's lowest note (about
+  10 dB on a tom, 4 dB on a snare) and more ring from the ones above it. The
+  amounts were measured on kits recorded both ways.
+- A **sidestick** (snares only) is a stick click and the drum's damped
+  overtones, with the wires of the kit's quiet hits.
+
+All of them play on every mic, in the velocity zones of `from` (at most 8:
+neighbors are joined), with up to `roundRobins` hits each. They're 24-bit FLAC,
+in several files where a kit has more channels than FLAC's 8. A stroke the kit
+already has is never modeled. Raise `version` when a kit's strokes should be
+made again; the Library then offers an update.
+
+From a terminal:
+
+```
+LithiumImport --model-strokes <kit folder>
+LithiumImport --remove-strokes <kit folder>
+```
+
 ## Dependencies
 
 On Linux, JUCE downloads over HTTPS through libcurl
