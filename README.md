@@ -30,6 +30,8 @@ Pick a kit and its presets are right beside it. Click a drum in the picture to h
 
 The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it (the closer to its top you click, the harder the hit), then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, EDM, Lo-Fi and more). The synth drums aren't a drum kit, so they get a drum machine in a home studio instead, with a key for each sound.
 
+![The Kit page with the synth drums loaded: a drum machine between two studio monitors, with a colored key for each sound and the kick selected](docs/images/machine.jpg)
+
 ### Build your own kit
 
 ![The Pieces view: a grid of 24 piece slots, each with a picture of the drum, its level and its source kit](docs/images/slots.png)
