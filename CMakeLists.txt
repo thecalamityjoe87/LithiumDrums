@@ -230,7 +230,8 @@ juce_add_binary_data(LithiumAssets
         assets/irs/dark-plate.flac
         assets/irs/gated.flac
         assets/irs/reverse.flac
-        assets/irs/spring.flac)
+        assets/irs/spring.flac
+        assets/irs/flutter-spring.flac)
 
 # The importer's built-in mappings for known kits.
 juce_add_binary_data(LithiumImportMaps
@@ -446,6 +447,7 @@ if(LITHIUM_BUILD_TESTS)
     target_include_directories(LithiumDrumsTests PRIVATE src)
     target_compile_definitions(LithiumDrumsTests PRIVATE
         LITHIUM_FACTORY_PRESETS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/assets/presets"
+        LITHIUM_IRS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/assets/irs"
         LITHIUM_TEST_KIT_DIR="${LITHIUM_TEST_KIT_DIR}"
         LITHIUM_TEST_KITS_FOLDER="${LITHIUM_TEST_KITS_FOLDER}")
     target_link_libraries(LithiumDrumsTests PRIVATE LithiumDrums)

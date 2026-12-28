@@ -15,7 +15,8 @@ namespace lithium
 
 /** A picture of any kit, loaded or not, from the same renders as the Kit
     tab's stage: each piece in the finish of the kit it was recorded from, and
-    the spots without a piece faded, as there. Clicking a drum reports its slot.
+    the spots without a piece faded, as there. Clicking a drum reports its slot
+    and how hard the click hits it, as on the stage.
     While it shows the loaded kit, pieces flash as they're hit. */
 class KitPicture final : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
@@ -33,8 +34,8 @@ public:
     /** `loaded` is the loaded kit, if that's the one shown. */
     void show (const Look&, std::shared_ptr<const KitInfo> loaded);
 
-    /** A drum was clicked. */
-    std::function<void (StageSlot)> onStrike;
+    /** A drum was clicked: its slot and the hit's velocity. */
+    std::function<void (StageSlot, int velocity)> onStrike;
 
     void paint (juce::Graphics&) override;
     void resized() override;

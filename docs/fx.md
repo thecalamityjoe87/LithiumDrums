@@ -124,7 +124,7 @@ longer than its tail lasts, doesn't run at all.
 | Hall | Synthesized | CC0 |
 | Plate | Synthesized | CC0 |
 | Booth, Wood Room, Chamber, Cathedral | Synthesized | CC0 |
-| Dark Plate, Gated, Reverse, Spring | Synthesized | CC0 |
+| Dark Plate, Gated, Reverse, Spring, Flutter Spring | Synthesized | CC0 |
 
 The Seminar Room is two microphones of the dataset's linear array (0 and 33,
 symmetric about source S1) made into a stereo pair, trimmed, level-matched,
@@ -132,7 +132,9 @@ with its direct sound lowered by 9 dB. The About dialog credits it, with
 those changes. The synthesized IRs are image-source early reflections in a
 shoebox room plus a noise tail that decays at its own rate in four bands.
 The plates are the tail alone; Gated holds it and then cuts it, and Reverse
-swells up to the cut. Spring is a pulse going back and forth on two springs
-per side, smeared by all-pass filters on every trip.
+swells up to the cut. Spring starts with a chirp down two springs per
+side, smeared by all-pass filters, and scatters into a dense tail.
+Flutter Spring repeats its chirp on every trip instead, about 25 times a
+second, for a jittery ring.
 `tools/irgen` makes them, converts measured IRs, and `--info` measures them.
 The list and credits are in `assets/irs/irs.json`.

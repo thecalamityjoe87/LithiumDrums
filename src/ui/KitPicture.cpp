@@ -207,7 +207,13 @@ void KitPicture::mouseMove (const juce::MouseEvent& e)
 void KitPicture::mouseDown (const juce::MouseEvent& e)
 {
     if (const auto slot = getSlotAt (e.position); slot.has_value() && onStrike)
-        onStrike (*slot);
+        for (const auto& l : layers)
+            if (l.slot == slot)
+            {
+                // Last: what it calls may show another kit here, with other layers.
+                onStrike (*slot, kitart::strikeVelocity (l.image, l.bounds, e.position.y));
+                return;
+            }
 }
 
 std::uint32_t KitPicture::hitsOf (const Layer& l) const

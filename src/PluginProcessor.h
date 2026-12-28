@@ -148,9 +148,10 @@ public:
 
     /** Plays a piece of any installed kit once, as it was recorded, without
         swapping it in (see PiecePreview). */
-    void previewPiece (const juce::File& folder, const juce::String& pieceId, const juce::String& articulationId = {})
+    void previewPiece (const juce::File& folder, const juce::String& pieceId, const juce::String& articulationId = {},
+                       int velocity = PiecePreview::velocity)
     {
-        piecePreview.play (folder, pieceId, articulationId);
+        piecePreview.play (folder, pieceId, articulationId, velocity);
     }
 
     //==============================================================================

@@ -475,6 +475,66 @@ public:
             expect (loader.getStatus().error.isNotEmpty());
         }
 
+        beginTest ("The spring reverb's tail doesn't flutter");
+        {
+            // A spring made of evenly repeated echoes rings at their rate on
+            // every drum. So the tail's level, against its smooth decay, must
+            // not come back to the same shape a trip (32 to 48 ms) later.
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (juce::File (LITHIUM_IRS_SOURCE).getChildFile ("spring.flac")));
+            expect (reader != nullptr);
+            const auto length = (int) (0.6 * reader->sampleRate), step = (int) (0.004 * reader->sampleRate);
+            juce::AudioBuffer<float> ir ((int) reader->numChannels, length);
+            reader->read (&ir, 0, length, 0, true, true);
+
+            for (int ch = 0; ch < ir.getNumChannels(); ++ch)
+            {
+                juce::IIRFilter low, high;
+                low.setCoefficients (juce::IIRCoefficients::makeLowPass (reader->sampleRate, 2000.0));
+                high.setCoefficients (juce::IIRCoefficients::makeHighPass (reader->sampleRate, 700.0));
+                low.processSamples (ir.getWritePointer (ch), length);
+                high.processSamples (ir.getWritePointer (ch), length);
+
+                // The level in 4 ms steps, less a straight line through it (the decay).
+                std::vector<double> level;
+
+                for (int i = 5 * step; i + step <= length; i += step)
+                    level.push_back (juce::Decibels::gainToDecibels ((double) ir.getRMSLevel (ch, i, step), -120.0));
+
+                const auto n = (double) level.size();
+                const auto mean = std::accumulate (level.begin(), level.end(), 0.0) / n;
+                double slope = 0.0, spread = 0.0;
+
+                for (size_t i = 0; i < level.size(); ++i)
+                {
+                    const auto x = (double) i - (n - 1.0) / 2.0;
+                    slope += x * (level[i] - mean);
+                    spread += x * x;
+                }
+
+                double energy = 0.0;
+
+                for (size_t i = 0; i < level.size(); ++i)
+                {
+                    level[i] -= mean + slope / spread * ((double) i - (n - 1.0) / 2.0);
+                    energy += level[i] * level[i];
+                }
+
+                expectLessThan (std::sqrt (energy / n), 4.0, "the level wobbles");
+
+                for (size_t lag = 8; lag <= 12; ++lag)
+                {
+                    double match = 0.0;
+
+                    for (size_t i = lag; i < level.size(); ++i)
+                        match += level[i] * level[i - lag];
+
+                    expectLessThan (match / energy, 0.3, "the level repeats every " + juce::String (lag * 4) + " ms");
+                }
+            }
+        }
+
         beginTest ("The room convolution matches juce::dsp::Convolution, at any block size");
         {
             // A 44.1 kHz IR, so it's resampled on the way in too.

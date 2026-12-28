@@ -243,7 +243,8 @@ it, what it played at (`vel 100 → 87`).
 **Which hits.** Only notes that arrive as MIDI: from the e-kit or the host,
 and a click on the MIDI panel's keyboard, which stands in for a pad. The
 Grooves page's preview, a groove dragged out as MIDI, and clicks on a piece on
-the Kit or Edit page keep their own velocities: the settings live in the
+the Kit or Edit page keep their own velocities (harder the
+closer to the top of the piece's picture you click): the settings live in the
 MIDI panel, and a player on the Grooves page wouldn't know to look there. A
 dragged groove does go through the curves when the host plays it back into
 Lithium, like any other MIDI.

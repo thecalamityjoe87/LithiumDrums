@@ -284,6 +284,16 @@ std::optional<int> KitStage::getPieceAt (juce::Point<float> position) const
     return std::nullopt;
 }
 
+std::optional<int> KitStage::getVelocityAt (juce::Point<float> position) const
+{
+    if (getPieceAt (position).has_value())
+        for (const auto& l : layers)
+            if (l.slot == getSlotAt (position))
+                return kitart::strikeVelocity (l.image, l.bounds, position.y);
+
+    return std::nullopt;
+}
+
 void KitStage::mouseMove (const juce::MouseEvent& e)
 {
     setMouseCursor (getPieceAt (e.position).has_value() ? juce::MouseCursor::PointingHandCursor
@@ -295,7 +305,7 @@ void KitStage::mouseDown (const juce::MouseEvent& e)
     if (const auto piece = getPieceAt (e.position))
     {
         processor.getSelection().select (*piece);
-        processor.audition (*piece, LithiumDrumsProcessor::auditionVelocity);
+        processor.audition (*piece, getVelocityAt (e.position).value_or (LithiumDrumsProcessor::auditionVelocity));
         startFlash (*piece);   // immediate feedback, even before the audio thread reports the hit
     }
 }

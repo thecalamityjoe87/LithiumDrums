@@ -39,8 +39,9 @@ public:
     std::function<void (int micSlot)> onOpenMic;
 
     /** A click on a drum in the picture (the drum view's drum, or one on the
-        mic view's kit): the Edit page plays it, as Strike does. */
-    std::function<void (int piece)> onStrike;
+        mic view's kit), and how hard it hits (see kitart::strikeVelocity()):
+        the Edit page plays it. */
+    std::function<void (int piece, int velocity)> onStrike;
 
     /** Shows a drum's or an overhead/room mic's channel of this kit. The
         module keeps the KitInfo alive (it's shared, and the Mixer may swap
@@ -64,6 +65,9 @@ public:
 private:
     /** The drum drawn at a point (in this component), or -1 for none. */
     int drumAt (juce::Point<float>) const;
+
+    /** How hard a click at that height hits a drum the card shows. */
+    int velocityAt (int piece, float y) const;
 
     /** One knob and what it draws: a mic role in the drum view, or a drum in
         the mic view. */

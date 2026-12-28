@@ -19,9 +19,9 @@
     <PARAM id="delay_sync" value="1.0"/>
     <PARAM id="delay_time" value="375.0"/>
     <PARAM id="fx_bypass" value="0.0"/>
-    <PARAM id="master_air" value="40.0"/>
+    <PARAM id="master_air" value="25.0"/>
     <PARAM id="master_comp_attack" value="25.0000057220459"/>
-    <PARAM id="master_comp_makeup" value="3.100000143051147"/>
+    <PARAM id="master_comp_makeup" value="3.299999952316284"/>
     <PARAM id="master_comp_mix" value="100.0"/>
     <PARAM id="master_comp_on" value="1.0"/>
     <PARAM id="master_comp_ratio" value="2.0"/>
@@ -61,7 +61,7 @@
     <PARAM id="master_trans_attack" value="0.0"/>
     <PARAM id="master_trans_on" value="0.0"/>
     <PARAM id="master_trans_sustain" value="0.0"/>
-    <PARAM id="master_volume" value="3.700000762939453"/>
+    <PARAM id="master_volume" value="4.0"/>
     <PARAM id="mic10_comp_attack" value="10.00000190734863"/>
     <PARAM id="mic10_comp_makeup" value="0.0"/>
     <PARAM id="mic10_comp_mix" value="100.0"/>
@@ -1803,7 +1803,7 @@
     <PARAM id="piece3_trans_on" value="0.0"/>
     <PARAM id="piece3_trans_sustain" value="0.0"/>
     <PARAM id="piece3_tune" value="0.0"/>
-    <PARAM id="piece3_volume" value="-2.0"/>
+    <PARAM id="piece3_volume" value="-6.5"/>
     <PARAM id="piece3_width" value="100.0"/>
     <PARAM id="piece4_attack" value="0.1000000014901161"/>
     <PARAM id="piece4_choke_note" value="-1.0"/>

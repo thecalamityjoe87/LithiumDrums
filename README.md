@@ -28,7 +28,7 @@ Pick a kit and its presets are right beside it. Click a drum in the picture to h
 
 ### Play a kit
 
-The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it, then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, Vintage, Lo-Fi and more).
+The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it (the closer to its top you click, the harder the hit), then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, Vintage, Lo-Fi and more).
 
 ### Build your own kit
 
@@ -54,7 +54,7 @@ Every drum gets its own channel, plus the overhead and room mics, three effect r
 
 ![The FX page: Room, Plate and Delay returns on top, the master bus chain below, and the master EQ in detail](docs/images/fx.png)
 
-Three effect returns every channel can send to: Room, a convolution reverb with 13 spaces (rooms from a booth to a cathedral, two plates, a gated and a reverse reverb, and a spring); Plate, an algorithmic reverb; and a Delay that syncs to your project's tempo. Each return can duck out of the way while the drums play. The master bus has an EQ, glue and crush compressors, saturation, a transient shaper, Heat & Air for the lows and highs, and a limiter. The glue has four styles and the saturation five, and the saturation can be focused on one range.
+Three effect returns every channel can send to: Room, a convolution reverb with 14 spaces (rooms from a booth to a cathedral, two plates, a gated and a reverse reverb, and two springs); Plate, an algorithmic reverb; and a Delay that syncs to your project's tempo. Each return can duck out of the way while the drums play. The master bus has an EQ, glue and crush compressors, saturation, a transient shaper, Heat & Air for the lows and highs, and a limiter. The glue has four styles and the saturation five, and the saturation can be focused on one range.
 
 ### Play grooves
 

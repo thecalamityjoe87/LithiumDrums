@@ -73,7 +73,7 @@ private:
     void chooseRow (const Row&);
     void loadPreset (const juce::File&);
     void loadKit (const LibraryIndex::Kit&);
-    void strike (StageSlot);
+    void strike (StageSlot, int velocity);
     void step (int delta);
     void mainAction();
     void removeShown();
@@ -106,6 +106,7 @@ private:
     {
         juce::File kit;
         StageSlot slot;
+        int velocity;
     };
 
     std::optional<PendingStrike> pendingStrike;  // a drum clicked on a kit that has to load first

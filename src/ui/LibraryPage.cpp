@@ -415,7 +415,7 @@ LibraryPage::LibraryPage (LithiumDrumsProcessor& p)
         l->addKeyListener (this);
     }
 
-    picture.onStrike = [this] (StageSlot slot) { strike (slot); };
+    picture.onStrike = [this] (StageSlot slot, int velocity) { strike (slot, velocity); };
     addAndMakeVisible (picture);
 
     details->onMain = [this] { mainAction(); };
@@ -860,7 +860,7 @@ void LibraryPage::loadKit (const LibraryIndex::Kit& kit)
     updateMiddle();
 }
 
-void LibraryPage::strike (StageSlot slot)
+void LibraryPage::strike (StageSlot slot, int velocity)
 {
     const auto* shelf = shownShelf();
     const auto* kit = shownKit();
@@ -875,7 +875,7 @@ void LibraryPage::strike (StageSlot slot)
         if (const auto piece = info->slotPiece[(size_t) index (slot)]; piece >= 0)
         {
             processor.getSelection().select (piece);
-            processor.audition (piece, LithiumDrumsProcessor::auditionVelocity);
+            processor.audition (piece, velocity);
         }
 
         return;
@@ -884,7 +884,7 @@ void LibraryPage::strike (StageSlot slot)
     // Not loaded yet: load it, and play the drum as soon as it's ready.
     const auto folder = kit->folder;
     loadKit (*kit);
-    pendingStrike = PendingStrike { folder, slot };
+    pendingStrike = PendingStrike { folder, slot, velocity };
 }
 
 void LibraryPage::mainAction()
@@ -1231,7 +1231,7 @@ void LibraryPage::changeListenerCallback (juce::ChangeBroadcaster* source)
 
         if (info != nullptr && info->folder == waiting.kit)
             if (const auto piece = info->slotPiece[(size_t) index (waiting.slot)]; piece >= 0)
-                processor.audition (piece, LithiumDrumsProcessor::auditionVelocity);
+                processor.audition (piece, waiting.velocity);
     }
 
     if (! isVisible())

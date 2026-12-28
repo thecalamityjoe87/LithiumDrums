@@ -139,18 +139,18 @@ private:
 //==============================================================================
 /** The drum's picture in the piece card, in a well edged in its group's
     colour. Like a piece on the stage or a slot card, clicking it plays it
-    (the articulation shown), and it lights up briefly when the drum is hit. */
+    (the articulation shown), harder the closer to its top, and it lights up briefly when the drum is hit. */
 class EditPage::PiecePicture final : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
-    std::function<void()> onClick;
+    std::function<void (int velocity)> onClick;
 
     void setPiece (juce::Image picture, juce::Colour groupColour, const juce::String& name)
     {
         image = std::move (picture);
         colour = groupColour;
         setTitle (name);   // for screen readers
-        setTooltip (name + ": click to play");
+        setTooltip (name + ": click to play, harder toward the top");
         repaint();
     }
 
@@ -181,13 +181,13 @@ public:
         g.setColour (juce::Colours::black);
 
         if (image.isValid())
-            g.drawImage (image, getLocalBounds().reduced (8).toFloat(), juce::RectanglePlacement::centred);
+            g.drawImage (image, getPictureBounds(), juce::RectanglePlacement::centred);
     }
 
-    void mouseDown (const juce::MouseEvent&) override
+    void mouseDown (const juce::MouseEvent& e) override
     {
         if (onClick)
-            onClick();
+            onClick (kitart::strikeVelocity (image, getPictureBounds(), e.position.y));
 
         flash();   // at once, before the audio thread reports the hit
     }
@@ -196,6 +196,12 @@ public:
     void mouseExit (const juce::MouseEvent&) override    { repaint(); }
 
 private:
+    juce::Rectangle<float> getPictureBounds() const
+    {
+        return juce::RectanglePlacement (juce::RectanglePlacement::centred)
+                   .appliedTo (image.getBounds().toFloat(), getLocalBounds().reduced (8).toFloat());
+    }
+
     void timerCallback() override
     {
         repaint();
@@ -243,24 +249,25 @@ EditPage::EditPage (LithiumDrumsProcessor& p)
             processor.getSelection().select (id - 1);
     };
 
-    // The picture and Strike do the same: play the articulation shown.
-    auto playShown = [this]
+    // The picture and Strike both play the articulation shown; the picture as
+    // hard as where it's clicked says.
+    auto playShown = [this] (int velocity)
     {
         if (piece >= 0)
-            processor.audition (piece, LithiumDrumsProcessor::auditionVelocity, articulation);
+            processor.audition (piece, velocity, articulation);
     };
 
     strike.setTooltip ("Strike this articulation at velocity " + juce::String (LithiumDrumsProcessor::auditionVelocity));
-    strike.onClick = playShown;
+    strike.onClick = [playShown] { playShown (LithiumDrumsProcessor::auditionVelocity); };
     picture->onClick = playShown;
-    // The Mics card: its drum is the one shown, so it plays as Strike does;
+    // The Mics card: its drum is the one shown, so it plays as its picture does;
     // another drum on the kit (overheads and room views) plays as on the stage.
-    mics.onStrike = [this, playShown] (int drum)
+    mics.onStrike = [this, playShown] (int drum, int velocity)
     {
         if (drum == piece)
-            playShown();
+            playShown (velocity);
         else
-            processor.audition (drum, LithiumDrumsProcessor::auditionVelocity);
+            processor.audition (drum, velocity);
     };
     picture->setMouseCursor (juce::MouseCursor::PointingHandCursor);
 

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="basalt-amber" kitPath="" kitName="Amber"
-               description="Party pop with the windows open: a bouncing kick, a bright snare and a spring of reverb behind the claps."
+               description="Party pop with the windows open: a bouncing kick, a bright snare and a short plate reverb behind the claps."
                tags="Bright, Punchy, Warm">
   <swaps/>
-  <LithiumDrums roomIrId="spring" emulatedRoomId="studio">
+  <LithiumDrums roomIrId="plate" emulatedRoomId="studio">
     <PARAM id="delay_duck" value="0.0"/>
     <PARAM id="delay_feedback" value="35.0"/>
     <PARAM id="delay_highcut" value="6000.0"/>
@@ -55,13 +55,13 @@
     <PARAM id="master_tape_focus_high" value="20000.0"/>
     <PARAM id="master_tape_focus_low" value="20.0"/>
     <PARAM id="master_tape_on" value="1.0"/>
-    <PARAM id="master_tape_output" value="5.30000114440918"/>
+    <PARAM id="master_tape_output" value="4.100000381469727"/>
     <PARAM id="master_tape_style" value="0.0"/>
     <PARAM id="master_tape_tone" value="10.0"/>
     <PARAM id="master_trans_attack" value="0.0"/>
     <PARAM id="master_trans_on" value="0.0"/>
     <PARAM id="master_trans_sustain" value="0.0"/>
-    <PARAM id="master_volume" value="-2.399997711181641"/>
+    <PARAM id="master_volume" value="-1.0"/>
     <PARAM id="mic10_comp_attack" value="10.00000190734863"/>
     <PARAM id="mic10_comp_makeup" value="0.0"/>
     <PARAM id="mic10_comp_mix" value="100.0"/>
@@ -1418,7 +1418,7 @@
     <PARAM id="piece1_delay_send" value="-60.0"/>
     <PARAM id="piece1_dynamics" value="0.0"/>
     <PARAM id="piece1_eq_high_freq" value="8000.0"/>
-    <PARAM id="piece1_eq_high_gain" value="0.0"/>
+    <PARAM id="piece1_eq_high_gain" value="4.0"/>
     <PARAM id="piece1_eq_hpf" value="30.0"/>
     <PARAM id="piece1_eq_low_freq" value="59.99999237060547"/>
     <PARAM id="piece1_eq_low_gain" value="2.0"/>
@@ -1426,7 +1426,7 @@
     <PARAM id="piece1_eq_mid1_gain" value="-4.0"/>
     <PARAM id="piece1_eq_mid1_q" value="1.0"/>
     <PARAM id="piece1_eq_mid2_freq" value="3000.000244140625"/>
-    <PARAM id="piece1_eq_mid2_gain" value="4.0"/>
+    <PARAM id="piece1_eq_mid2_gain" value="9.0"/>
     <PARAM id="piece1_eq_mid2_q" value="0.800000011920929"/>
     <PARAM id="piece1_eq_on" value="1.0"/>
     <PARAM id="piece1_exclude_open" value="0.0"/>
@@ -1707,14 +1707,14 @@
     <PARAM id="piece24_width" value="100.0"/>
     <PARAM id="piece2_attack" value="0.1000000014901161"/>
     <PARAM id="piece2_choke_note" value="-1.0"/>
-    <PARAM id="piece2_comp_attack" value="10.00000190734863"/>
+    <PARAM id="piece2_comp_attack" value="4.000000476837158"/>
     <PARAM id="piece2_comp_makeup" value="2.0"/>
     <PARAM id="piece2_comp_mix" value="100.0"/>
     <PARAM id="piece2_comp_on" value="1.0"/>
     <PARAM id="piece2_comp_ratio" value="3.499999761581421"/>
     <PARAM id="piece2_comp_release" value="100.0"/>
-    <PARAM id="piece2_comp_threshold" value="-16.5"/>
-    <PARAM id="piece2_decay" value="100.0"/>
+    <PARAM id="piece2_comp_threshold" value="-12.5"/>
+    <PARAM id="piece2_decay" value="65.0"/>
     <PARAM id="piece2_delay_send" value="-60.0"/>
     <PARAM id="piece2_dynamics" value="0.0"/>
     <PARAM id="piece2_eq_high_freq" value="10000.0"/>
@@ -1722,9 +1722,9 @@
     <PARAM id="piece2_eq_hpf" value="120.0"/>
     <PARAM id="piece2_eq_low_freq" value="230.0000152587891"/>
     <PARAM id="piece2_eq_low_gain" value="-2.0"/>
-    <PARAM id="piece2_eq_mid1_freq" value="600.0"/>
-    <PARAM id="piece2_eq_mid1_gain" value="-2.0"/>
-    <PARAM id="piece2_eq_mid1_q" value="1.0"/>
+    <PARAM id="piece2_eq_mid1_freq" value="422.9999389648438"/>
+    <PARAM id="piece2_eq_mid1_gain" value="-6.0"/>
+    <PARAM id="piece2_eq_mid1_q" value="3.999998569488525"/>
     <PARAM id="piece2_eq_mid2_freq" value="5000.0009765625"/>
     <PARAM id="piece2_eq_mid2_gain" value="4.0"/>
     <PARAM id="piece2_eq_mid2_q" value="0.699999988079071"/>
@@ -1738,7 +1738,7 @@
     <PARAM id="piece2_pitch_env" value="0.0"/>
     <PARAM id="piece2_pitch_env_time" value="60.0"/>
     <PARAM id="piece2_reverb_send" value="-60.0"/>
-    <PARAM id="piece2_room_send" value="-10.0"/>
+    <PARAM id="piece2_room_send" value="-7.0"/>
     <PARAM id="piece2_sat_drive" value="6.0"/>
     <PARAM id="piece2_sat_mix" value="100.0"/>
     <PARAM id="piece2_sat_on" value="0.0"/>
@@ -1750,7 +1750,7 @@
     <PARAM id="piece2_tone_hp" value="20.0"/>
     <PARAM id="piece2_tone_lp" value="20000.0"/>
     <PARAM id="piece2_trans_attack" value="15.0"/>
-    <PARAM id="piece2_trans_on" value="1.0"/>
+    <PARAM id="piece2_trans_on" value="0.0"/>
     <PARAM id="piece2_trans_sustain" value="0.0"/>
     <PARAM id="piece2_tune" value="2.0"/>
     <PARAM id="piece2_volume" value="8.200004577636719"/>
@@ -2117,17 +2117,17 @@
     <PARAM id="reverb_return" value="0.0"/>
     <PARAM id="reverb_size" value="50.0"/>
     <PARAM id="reverb_width" value="100.0"/>
-    <PARAM id="room_decay" value="100.0"/>
+    <PARAM id="room_decay" value="50.0"/>
     <PARAM id="room_duck" value="0.0"/>
     <PARAM id="room_highcut" value="8000.0"/>
-    <PARAM id="room_ir" value="12.0"/>
+    <PARAM id="room_ir" value="4.0"/>
     <PARAM id="room_lowcut" value="300.0"/>
     <PARAM id="room_mix" value="100.0"/>
     <PARAM id="room_mute" value="0.0"/>
     <PARAM id="room_output" value="0.0"/>
     <PARAM id="room_pan" value="0.0"/>
     <PARAM id="room_predelay" value="0.0"/>
-    <PARAM id="room_return" value="-2.0"/>
+    <PARAM id="room_return" value="4.0"/>
     <PARAM id="room_width" value="100.0"/>
     <PARAM id="velocity_crossfade" value="1.0"/>
   </LithiumDrums>

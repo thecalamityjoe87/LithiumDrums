@@ -11,7 +11,8 @@
 namespace lithium
 {
 
-/** The pre-rendered drum kit: click a piece to select and audition it.
+/** The pre-rendered drum kit: click a piece to select and audition it,
+    harder the closer to its top.
 
     Each of the nine stage slots is its own transparent PNG (see
     assets/renders/stage), drawn back to front over a picture of the room the kit
@@ -36,6 +37,10 @@ public:
 
     /** The kit piece (index) shown at a point, if any. Dimmed slots don't count. */
     std::optional<int> getPieceAt (juce::Point<float>) const;
+
+    /** How hard a click at a point hits the piece there (see
+        kitart::strikeVelocity()), or nothing if there's no piece. */
+    std::optional<int> getVelocityAt (juce::Point<float>) const;
 
     /** Where a slot's piece is drawn, in this component's coordinates. */
     std::optional<juce::Rectangle<float>> getSlotBounds (StageSlot) const;

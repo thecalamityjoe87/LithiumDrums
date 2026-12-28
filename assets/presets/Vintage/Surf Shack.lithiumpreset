@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <LithiumPreset formatVersion="3" kitId="salamander" kitPath="" kitName="Salamander Drumkit"
-               description="A surf band and its amplifier: a snare and toms splashing in a spring tank, a small dry kick and busy hats, through a tube."
+               description="A surf band and its amplifier: a snare and toms splashing in a bright plate reverb, a small dry kick and busy hats, through a tube."
                tags="Bright, Raw, Roomy">
   <swaps/>
-  <LithiumDrums roomIrId="spring" emulatedRoomId="studio">
+  <LithiumDrums roomIrId="plate" emulatedRoomId="studio">
     <PARAM id="delay_duck" value="0.0"/>
     <PARAM id="delay_feedback" value="35.0"/>
     <PARAM id="delay_highcut" value="6000.0"/>
@@ -55,7 +55,7 @@
     <PARAM id="master_tape_focus_high" value="20000.0"/>
     <PARAM id="master_tape_focus_low" value="20.0"/>
     <PARAM id="master_tape_on" value="1.0"/>
-    <PARAM id="master_tape_output" value="3.699999809265137"/>
+    <PARAM id="master_tape_output" value="3.90000057220459"/>
     <PARAM id="master_tape_style" value="2.0"/>
     <PARAM id="master_tape_tone" value="10.0"/>
     <PARAM id="master_trans_attack" value="0.0"/>
@@ -953,7 +953,7 @@
     <PARAM id="piece10_trans_on" value="0.0"/>
     <PARAM id="piece10_trans_sustain" value="0.0"/>
     <PARAM id="piece10_tune" value="0.0"/>
-    <PARAM id="piece10_volume" value="-1.0"/>
+    <PARAM id="piece10_volume" value="-0.7000007629394531"/>
     <PARAM id="piece10_width" value="100.0"/>
     <PARAM id="piece11_attack" value="0.1000000014901161"/>
     <PARAM id="piece11_choke_note" value="88.0"/>
@@ -1003,7 +1003,7 @@
     <PARAM id="piece11_trans_on" value="0.0"/>
     <PARAM id="piece11_trans_sustain" value="0.0"/>
     <PARAM id="piece11_tune" value="0.0"/>
-    <PARAM id="piece11_volume" value="-1.0"/>
+    <PARAM id="piece11_volume" value="-0.7000007629394531"/>
     <PARAM id="piece11_width" value="100.0"/>
     <PARAM id="piece12_attack" value="0.1000000014901161"/>
     <PARAM id="piece12_choke_note" value="90.0"/>
@@ -1053,7 +1053,7 @@
     <PARAM id="piece12_trans_on" value="0.0"/>
     <PARAM id="piece12_trans_sustain" value="0.0"/>
     <PARAM id="piece12_tune" value="0.0"/>
-    <PARAM id="piece12_volume" value="-1.0"/>
+    <PARAM id="piece12_volume" value="-0.7000007629394531"/>
     <PARAM id="piece12_width" value="100.0"/>
     <PARAM id="piece13_attack" value="0.1000000014901161"/>
     <PARAM id="piece13_choke_note" value="-1.0"/>
@@ -1103,7 +1103,7 @@
     <PARAM id="piece13_trans_on" value="0.0"/>
     <PARAM id="piece13_trans_sustain" value="0.0"/>
     <PARAM id="piece13_tune" value="2.0"/>
-    <PARAM id="piece13_volume" value="-1.5"/>
+    <PARAM id="piece13_volume" value="-1.200000762939453"/>
     <PARAM id="piece13_width" value="100.0"/>
     <PARAM id="piece14_attack" value="0.1000000014901161"/>
     <PARAM id="piece14_choke_note" value="89.0"/>
@@ -1153,7 +1153,7 @@
     <PARAM id="piece14_trans_on" value="0.0"/>
     <PARAM id="piece14_trans_sustain" value="0.0"/>
     <PARAM id="piece14_tune" value="0.0"/>
-    <PARAM id="piece14_volume" value="-1.0"/>
+    <PARAM id="piece14_volume" value="-0.7000007629394531"/>
     <PARAM id="piece14_width" value="100.0"/>
     <PARAM id="piece15_attack" value="0.1000000014901161"/>
     <PARAM id="piece15_choke_note" value="91.0"/>
@@ -1203,7 +1203,7 @@
     <PARAM id="piece15_trans_on" value="0.0"/>
     <PARAM id="piece15_trans_sustain" value="0.0"/>
     <PARAM id="piece15_tune" value="0.0"/>
-    <PARAM id="piece15_volume" value="-1.0"/>
+    <PARAM id="piece15_volume" value="-0.7000007629394531"/>
     <PARAM id="piece15_width" value="100.0"/>
     <PARAM id="piece16_attack" value="0.1000000014901161"/>
     <PARAM id="piece16_choke_note" value="-1.0"/>
@@ -1253,7 +1253,7 @@
     <PARAM id="piece16_trans_on" value="0.0"/>
     <PARAM id="piece16_trans_sustain" value="0.0"/>
     <PARAM id="piece16_tune" value="0.0"/>
-    <PARAM id="piece16_volume" value="-4.0"/>
+    <PARAM id="piece16_volume" value="-3.700000762939453"/>
     <PARAM id="piece16_width" value="100.0"/>
     <PARAM id="piece17_attack" value="0.1000000014901161"/>
     <PARAM id="piece17_choke_note" value="-1.0"/>
@@ -1303,7 +1303,7 @@
     <PARAM id="piece17_trans_on" value="0.0"/>
     <PARAM id="piece17_trans_sustain" value="0.0"/>
     <PARAM id="piece17_tune" value="0.0"/>
-    <PARAM id="piece17_volume" value="-4.0"/>
+    <PARAM id="piece17_volume" value="-3.700000762939453"/>
     <PARAM id="piece17_width" value="100.0"/>
     <PARAM id="piece18_attack" value="0.1000000014901161"/>
     <PARAM id="piece18_choke_note" value="-1.0"/>
@@ -1453,7 +1453,7 @@
     <PARAM id="piece1_trans_on" value="0.0"/>
     <PARAM id="piece1_trans_sustain" value="0.0"/>
     <PARAM id="piece1_tune" value="2.0"/>
-    <PARAM id="piece1_volume" value="-1.5"/>
+    <PARAM id="piece1_volume" value="-1.200000762939453"/>
     <PARAM id="piece1_width" value="100.0"/>
     <PARAM id="piece20_attack" value="0.1000000014901161"/>
     <PARAM id="piece20_choke_note" value="-1.0"/>
@@ -1722,9 +1722,9 @@
     <PARAM id="piece2_eq_hpf" value="130.0"/>
     <PARAM id="piece2_eq_low_freq" value="220.0000152587891"/>
     <PARAM id="piece2_eq_low_gain" value="-2.0"/>
-    <PARAM id="piece2_eq_mid1_freq" value="899.9999389648438"/>
-    <PARAM id="piece2_eq_mid1_gain" value="2.0"/>
-    <PARAM id="piece2_eq_mid1_q" value="0.800000011920929"/>
+    <PARAM id="piece2_eq_mid1_freq" value="907.0000610351562"/>
+    <PARAM id="piece2_eq_mid1_gain" value="-4.0"/>
+    <PARAM id="piece2_eq_mid1_q" value="3.999998569488525"/>
     <PARAM id="piece2_eq_mid2_freq" value="3999.999267578125"/>
     <PARAM id="piece2_eq_mid2_gain" value="4.0"/>
     <PARAM id="piece2_eq_mid2_q" value="0.699999988079071"/>
@@ -1753,7 +1753,7 @@
     <PARAM id="piece2_trans_on" value="1.0"/>
     <PARAM id="piece2_trans_sustain" value="0.0"/>
     <PARAM id="piece2_tune" value="2.5"/>
-    <PARAM id="piece2_volume" value="0.5"/>
+    <PARAM id="piece2_volume" value="0.7999992370605469"/>
     <PARAM id="piece2_width" value="100.0"/>
     <PARAM id="piece3_attack" value="0.1000000014901161"/>
     <PARAM id="piece3_choke_note" value="-1.0"/>
@@ -1772,9 +1772,9 @@
     <PARAM id="piece3_eq_hpf" value="130.0"/>
     <PARAM id="piece3_eq_low_freq" value="220.0000152587891"/>
     <PARAM id="piece3_eq_low_gain" value="-2.0"/>
-    <PARAM id="piece3_eq_mid1_freq" value="899.9999389648438"/>
-    <PARAM id="piece3_eq_mid1_gain" value="2.0"/>
-    <PARAM id="piece3_eq_mid1_q" value="0.800000011920929"/>
+    <PARAM id="piece3_eq_mid1_freq" value="907.0000610351562"/>
+    <PARAM id="piece3_eq_mid1_gain" value="-4.0"/>
+    <PARAM id="piece3_eq_mid1_q" value="3.999998569488525"/>
     <PARAM id="piece3_eq_mid2_freq" value="3999.999267578125"/>
     <PARAM id="piece3_eq_mid2_gain" value="4.0"/>
     <PARAM id="piece3_eq_mid2_q" value="0.699999988079071"/>
@@ -1803,7 +1803,7 @@
     <PARAM id="piece3_trans_on" value="1.0"/>
     <PARAM id="piece3_trans_sustain" value="0.0"/>
     <PARAM id="piece3_tune" value="2.5"/>
-    <PARAM id="piece3_volume" value="0.5"/>
+    <PARAM id="piece3_volume" value="0.7999992370605469"/>
     <PARAM id="piece3_width" value="100.0"/>
     <PARAM id="piece4_attack" value="0.1000000014901161"/>
     <PARAM id="piece4_choke_note" value="-1.0"/>
@@ -1853,7 +1853,7 @@
     <PARAM id="piece4_trans_on" value="0.0"/>
     <PARAM id="piece4_trans_sustain" value="0.0"/>
     <PARAM id="piece4_tune" value="0.0"/>
-    <PARAM id="piece4_volume" value="0.0"/>
+    <PARAM id="piece4_volume" value="0.2999992370605469"/>
     <PARAM id="piece4_width" value="100.0"/>
     <PARAM id="piece5_attack" value="0.1000000014901161"/>
     <PARAM id="piece5_choke_note" value="-1.0"/>
@@ -1903,7 +1903,7 @@
     <PARAM id="piece5_trans_on" value="1.0"/>
     <PARAM id="piece5_trans_sustain" value="0.0"/>
     <PARAM id="piece5_tune" value="2.0"/>
-    <PARAM id="piece5_volume" value="-6.0"/>
+    <PARAM id="piece5_volume" value="-5.700000762939453"/>
     <PARAM id="piece5_width" value="100.0"/>
     <PARAM id="piece6_attack" value="0.1000000014901161"/>
     <PARAM id="piece6_choke_note" value="-1.0"/>
@@ -1953,7 +1953,7 @@
     <PARAM id="piece6_trans_on" value="1.0"/>
     <PARAM id="piece6_trans_sustain" value="0.0"/>
     <PARAM id="piece6_tune" value="2.0"/>
-    <PARAM id="piece6_volume" value="-6.0"/>
+    <PARAM id="piece6_volume" value="-5.700000762939453"/>
     <PARAM id="piece6_width" value="100.0"/>
     <PARAM id="piece7_attack" value="0.1000000014901161"/>
     <PARAM id="piece7_choke_note" value="85.0"/>
@@ -2003,7 +2003,7 @@
     <PARAM id="piece7_trans_on" value="0.0"/>
     <PARAM id="piece7_trans_sustain" value="0.0"/>
     <PARAM id="piece7_tune" value="0.0"/>
-    <PARAM id="piece7_volume" value="-1.0"/>
+    <PARAM id="piece7_volume" value="-0.7000007629394531"/>
     <PARAM id="piece7_width" value="100.0"/>
     <PARAM id="piece8_attack" value="0.1000000014901161"/>
     <PARAM id="piece8_choke_note" value="86.0"/>
@@ -2053,7 +2053,7 @@
     <PARAM id="piece8_trans_on" value="0.0"/>
     <PARAM id="piece8_trans_sustain" value="0.0"/>
     <PARAM id="piece8_tune" value="0.0"/>
-    <PARAM id="piece8_volume" value="-1.0"/>
+    <PARAM id="piece8_volume" value="-0.7000007629394531"/>
     <PARAM id="piece8_width" value="100.0"/>
     <PARAM id="piece9_attack" value="0.1000000014901161"/>
     <PARAM id="piece9_choke_note" value="87.0"/>
@@ -2103,7 +2103,7 @@
     <PARAM id="piece9_trans_on" value="0.0"/>
     <PARAM id="piece9_trans_sustain" value="0.0"/>
     <PARAM id="piece9_tune" value="0.0"/>
-    <PARAM id="piece9_volume" value="-1.0"/>
+    <PARAM id="piece9_volume" value="-0.7000007629394531"/>
     <PARAM id="piece9_width" value="100.0"/>
     <PARAM id="reverb_damping" value="6999.99951171875"/>
     <PARAM id="reverb_decay" value="1.399999856948853"/>
@@ -2117,17 +2117,17 @@
     <PARAM id="reverb_return" value="0.0"/>
     <PARAM id="reverb_size" value="50.0"/>
     <PARAM id="reverb_width" value="100.0"/>
-    <PARAM id="room_decay" value="100.0"/>
+    <PARAM id="room_decay" value="80.0"/>
     <PARAM id="room_duck" value="0.0"/>
     <PARAM id="room_highcut" value="6000.0"/>
-    <PARAM id="room_ir" value="12.0"/>
+    <PARAM id="room_ir" value="4.0"/>
     <PARAM id="room_lowcut" value="250.0000152587891"/>
     <PARAM id="room_mix" value="100.0"/>
     <PARAM id="room_mute" value="0.0"/>
     <PARAM id="room_output" value="0.0"/>
     <PARAM id="room_pan" value="0.0"/>
     <PARAM id="room_predelay" value="0.0"/>
-    <PARAM id="room_return" value="4.0"/>
+    <PARAM id="room_return" value="6.0"/>
     <PARAM id="room_width" value="100.0"/>
     <PARAM id="velocity_crossfade" value="1.0"/>
   </LithiumDrums>

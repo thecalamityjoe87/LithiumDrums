@@ -1410,6 +1410,20 @@ int MicsModule::drumAt (juce::Point<float> p) const
     return -1;
 }
 
+int MicsModule::velocityAt (int piece, float y) const
+{
+    if (view == View::drum)
+        return kitart::strikeVelocity (drumPicture.scaled, drumPicture.area, y);
+
+    const auto scale = kitPicture.area.getWidth() / (float) kitPicture.full.getWidth();
+
+    for (const auto& l : kitPicture.hitLayers)
+        if (l.slot && l.piece == piece)
+            return kitart::strikeVelocity (l.image, l.rect.toFloat() * scale + kitPicture.area.getPosition(), y);
+
+    return LithiumDrumsProcessor::auditionVelocity;
+}
+
 void MicsModule::mouseDown (const juce::MouseEvent& e)
 {
     // The knobs send us their mouse events too (for the hover line): only a
@@ -1419,7 +1433,7 @@ void MicsModule::mouseDown (const juce::MouseEvent& e)
 
     if (const auto piece = drumAt (e.position); piece >= 0)
     {
-        onStrike (piece);
+        onStrike (piece, velocityAt (piece, e.position.y));
         flash (piece);
     }
 }

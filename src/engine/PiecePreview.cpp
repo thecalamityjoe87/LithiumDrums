@@ -29,11 +29,11 @@ PiecePreview::~PiecePreview()
     delete fading;
 }
 
-void PiecePreview::play (const juce::File& folder, const juce::String& pieceId, const juce::String& articulationId)
+void PiecePreview::play (const juce::File& folder, const juce::String& pieceId, const juce::String& articulationId, int hitVelocity)
 {
     {
         const std::scoped_lock lock (mutex);
-        request = Request { folder, pieceId, articulationId };
+        request = Request { folder, pieceId, articulationId, hitVelocity };
     }
 
     // Started by the first use: most instances never need it.
@@ -88,7 +88,7 @@ void PiecePreview::run()
 
         auto sound = std::make_unique<Sound>();
 
-        if (const auto r = render (*kit, next->pieceId, velocity, numPlayed++, sampleRate, sound->audio, next->articulationId); r.failed())
+        if (const auto r = render (*kit, next->pieceId, next->hitVelocity, numPlayed++, sampleRate, sound->audio, next->articulationId); r.failed())
         {
             juce::Logger::writeToLog ("Piece preview: " + r.getErrorMessage());
             continue;

@@ -7,6 +7,7 @@
 #include "KitLibrary.h"
 #include "importer/DrumGizmoImporter.h"
 #include "importer/SfzImporter.h"
+#include "ui/KitArt.h"
 #include "ui/KitStage.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -2825,6 +2826,26 @@ public:
         expect (stage.getSlotAt (at (676.7f, 407.3f) * 1.5f) == StageSlot::kick);
         stage.setBounds (0, 0, 1280, 744);
 
+        beginTest ("A click near a piece's top hits harder than one near its bottom");
+        {
+            // A 40-wide drum in rows 40 to 79, with a thin rod above and a clamp below.
+            juce::Image drum (juce::Image::ARGB, 40, 100, true);
+            drum.clear ({ 0, 40, 40, 40 }, juce::Colours::white);
+            drum.clear ({ 19, 0, 2, 40 }, juce::Colours::white);
+            drum.clear ({ 18, 80, 4, 20 }, juce::Colours::white);
+            const juce::Rectangle<float> drawnAt (10.0f, 200.0f, 80.0f, 200.0f);   // at twice its size
+            auto velocityAt = [&] (float row) { return kitart::strikeVelocity (drum, drawnAt, 200.0f + row * 2.0f); };
+
+            expectEquals (velocityAt (10.0f), kitart::hardestStrike);    // the rod
+            expectEquals (velocityAt (41.0f), kitart::hardestStrike);
+            expectEquals (velocityAt (79.5f), kitart::softestStrike);
+            expectEquals (velocityAt (90.0f), kitart::softestStrike);    // the clamp
+            expectWithinAbsoluteError (velocityAt (62.0f), (kitart::hardestStrike + kitart::softestStrike) / 2, 1);
+
+            for (int row = 41; row < 80; ++row)
+                expect (velocityAt ((float) row) <= velocityAt ((float) row - 1.0f));
+        }
+
         beginTest ("Slots map to the kit's pieces; empty slots can't be clicked");
 
         // A DRSKit-shaped kit: no second rack tom and no china.
@@ -2849,6 +2870,13 @@ public:
         expect (stage.getPieceAt (at (511.3f, 332.0f)) == 4);
         expect (! stage.getPieceAt (at (620.7f, 242.0f)).has_value());   // tom2 slot: dimmed
         expect (! stage.getPieceAt (at (376.0f, 91.3f)).has_value());    // china slot: dimmed
+
+        // Down the floor tom, from its head to the bottom of its shell.
+        const auto high = stage.getVelocityAt (at (511.3f, 275.0f)), middle = stage.getVelocityAt (at (511.3f, 332.0f)),
+                   low = stage.getVelocityAt (at (511.3f, 395.0f));
+        expect (high.has_value() && middle.has_value() && low.has_value());
+        expect (high > middle && middle > low);
+        expect (! stage.getVelocityAt (at (620.7f, 242.0f)).has_value());
     }
 };
 

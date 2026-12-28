@@ -27,7 +27,7 @@
     <PARAM id="master_comp_ratio" value="2.500000238418579"/>
     <PARAM id="master_comp_release" value="150.0"/>
     <PARAM id="master_comp_style" value="1.0"/>
-    <PARAM id="master_comp_threshold" value="-16.0"/>
+    <PARAM id="master_comp_threshold" value="-14.0"/>
     <PARAM id="master_crush_attack" value="3.000000238418579"/>
     <PARAM id="master_crush_blend" value="30.00000190734863"/>
     <PARAM id="master_crush_drive" value="12.0"/>
@@ -55,7 +55,7 @@
     <PARAM id="master_tape_focus_high" value="20000.0"/>
     <PARAM id="master_tape_focus_low" value="20.0"/>
     <PARAM id="master_tape_on" value="1.0"/>
-    <PARAM id="master_tape_output" value="4.30000114440918"/>
+    <PARAM id="master_tape_output" value="3.800000190734863"/>
     <PARAM id="master_tape_style" value="0.0"/>
     <PARAM id="master_tape_tone" value="0.0"/>
     <PARAM id="master_trans_attack" value="0.0"/>

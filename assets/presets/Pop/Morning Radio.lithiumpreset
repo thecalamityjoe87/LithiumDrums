@@ -61,7 +61,7 @@
     <PARAM id="master_trans_attack" value="0.0"/>
     <PARAM id="master_trans_on" value="0.0"/>
     <PARAM id="master_trans_sustain" value="0.0"/>
-    <PARAM id="master_volume" value="2.600002288818359"/>
+    <PARAM id="master_volume" value="2.700000762939453"/>
     <PARAM id="mic10_comp_attack" value="10.00000190734863"/>
     <PARAM id="mic10_comp_makeup" value="0.0"/>
     <PARAM id="mic10_comp_mix" value="100.0"/>
@@ -1723,7 +1723,7 @@
     <PARAM id="piece2_eq_low_freq" value="100.0"/>
     <PARAM id="piece2_eq_low_gain" value="0.0"/>
     <PARAM id="piece2_eq_mid1_freq" value="450.0000305175781"/>
-    <PARAM id="piece2_eq_mid1_gain" value="-2.0"/>
+    <PARAM id="piece2_eq_mid1_gain" value="-4.0"/>
     <PARAM id="piece2_eq_mid1_q" value="1.0"/>
     <PARAM id="piece2_eq_mid2_freq" value="5000.0009765625"/>
     <PARAM id="piece2_eq_mid2_gain" value="2.0"/>

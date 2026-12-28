@@ -14,7 +14,7 @@ namespace lithium
     hits, to hear it.
 
     Clicking a piece chooses it and plays it as it was recorded (see
-    PiecePreview); the loaded kit doesn't change until OK, which swaps it into
+    PiecePreview), harder the closer to the top of its picture; the loaded kit doesn't change until OK, which swaps it into
     the slot (see engine/PieceSwap.h). A double-click only plays it twice, so
     trying pieces out never swaps one in by accident. Left and right go through
     the pieces, up and down through the shelves; Return is OK and Escape is
@@ -59,11 +59,11 @@ private:
 
     void findChoices (const kitlibrary::Library&);
     void fillShelves();
-    void select (int index, bool play);
+    void select (int index, bool play, int velocity = PiecePreview::velocity);
     void step (int delta);
     void stepShelf (int delta);
     std::pair<int, int> findSelected() const;   // its kit's part of the shelves and its place there, or -1s
-    void hear (const juce::String& articulationId);
+    void hear (const juce::String& articulationId, int velocity = PiecePreview::velocity);
     void use();
 
     juce::String swapKey() const;

@@ -1,5 +1,6 @@
 #include "PieceBrowser.h"
 
+#include "KitArt.h"
 #include "SlotGrid.h"
 #include "Theme.h"
 #include "engine/PieceSwap.h"
@@ -13,11 +14,12 @@ namespace
 {
     constexpr int windowWidth = 1160, windowHeight = 690;
     constexpr int titleHeight = 68, chosenWidth = 304;
-    constexpr int kitNameHeight = 34, kitPadding = 8, shelfHeight = kitNameHeight + 111, shelfGap = 10;
+    constexpr int kitNameHeight = 34, kitPadding = 8, tileHeight = 165, shelfGap = 10;
+    constexpr int shelfHeight = kitNameHeight + tileHeight + kitPadding;
     constexpr int arrowWidth = 26;
     constexpr int pictureHeight = 168, nameHeight = 26, detailHeight = 19, numDetails = 3;
     constexpr int kitGap = 12;                      // between kits that share a shelf
-    constexpr int columns = 5, tileGap = 6;         // the pieces side by side on a shelf
+    constexpr int columns = 4, tileGap = 6;         // the pieces side by side on a shelf
     constexpr int hitColumns = 2, hitsHeadingHeight = 32;
 
     /** A card like the Edit and Mixer pages' (see Module). */
@@ -48,7 +50,18 @@ public:
         setWantsKeyboardFocus (false);
         setMouseClickGrabsKeyboardFocus (false);
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        setTooltip (choice.name() + ", " + choice.kitName + (current ? "\nIn this slot now." : "") + "\nClick to hear it, then OK to use it.");
+        setTooltip (choice.name() + ", " + choice.kitName + (current ? "\nIn this slot now." : "") + "\nClick to hear it (harder toward the top), then OK to use it.");
+    }
+
+    /** How hard the last click hit the piece: an ordinary hit on its name. */
+    int getVelocity() const noexcept    { return velocity; }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        velocity = picture.isValid() && getPictureArea().contains (e.position)
+                     ? kitart::strikeVelocity (picture, getPictureBounds(), e.position.y)
+                     : PiecePreview::velocity;
+        juce::Button::mouseDown (e);
     }
 
     void setChosen (bool c)
@@ -73,13 +86,13 @@ public:
             g.drawRoundedRectangle (bounds, cornerRadius, chosen ? 1.5f : 1.0f);
         }
 
-        auto area = getLocalBounds().reduced (space::sm, 7);
+        auto area = getContentArea();
         g.setColour (colours::textMuted);
         g.setFont (body (type::small));
-        g.drawText (choice.kitName, area.removeFromBottom (16), juce::Justification::centred, true);
+        g.drawText (choice.kitName, area.removeFromBottom (kitLineHeight), juce::Justification::centred, true);
         g.setColour (colours::text);
         g.setFont (body (13.5f, Weight::medium));
-        g.drawText (choice.name(), area.removeFromBottom (18), juce::Justification::centred, true);
+        g.drawText (choice.name(), area.removeFromBottom (nameLineHeight), juce::Justification::centred, true);
 
         // Read when it's first seen: an Extra slot lists every piece there is.
         if (std::exchange (pictureRead, true) == false)
@@ -88,7 +101,7 @@ public:
         if (picture.isValid())
         {
             g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            g.drawImage (picture, area.toFloat().reduced (4.0f), juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
+            g.drawImage (picture, getPictureBounds(), juce::RectanglePlacement::centred);
         }
 
         // The one in the slot now has a dot, as in the drop-down.
@@ -102,10 +115,27 @@ public:
     const int index;                    // into PieceBrowser::choices
 
 private:
+    static constexpr int nameLineHeight = 18, kitLineHeight = 16;
+
+    juce::Rectangle<int> getContentArea() const     { return getLocalBounds().reduced (theme::space::sm, 7); }
+
+    /** The room above the names, and where the picture is drawn in it. */
+    juce::Rectangle<float> getPictureArea() const
+    {
+        return getContentArea().withTrimmedBottom (nameLineHeight + kitLineHeight).toFloat().reduced (4.0f);
+    }
+
+    juce::Rectangle<float> getPictureBounds() const
+    {
+        return juce::RectanglePlacement (juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize)
+                   .appliedTo (picture.getBounds().toFloat(), getPictureArea());
+    }
+
     const Choice& choice;               // PieceBrowser clears its tiles before its choices
     const bool current;
     bool chosen = false, pictureRead = false;
     juce::Image picture;
+    int velocity = PiecePreview::velocity;
 };
 
 //==============================================================================
@@ -414,7 +444,7 @@ void PieceBrowser::fillShelves()
         }
 
         auto tile = std::make_unique<Tile> (c, i, i == current);
-        tile->onClick = [this, i] { select (i, true); };
+        tile->onClick = [this, i, t = tile.get()] { select (i, true, t->getVelocity()); };
         tile->setChosen (i == selected);
         shelves[at]->add (std::move (tile));
     }
@@ -438,7 +468,7 @@ std::pair<int, int> PieceBrowser::findSelected() const
     return { -1, -1 };
 }
 
-void PieceBrowser::select (int index, bool play)
+void PieceBrowser::select (int index, bool play, int velocity)
 {
     if (index != selected || hits.empty())
     {
@@ -479,13 +509,13 @@ void PieceBrowser::select (int index, bool play)
         grabKeyboardFocus();
 
     if (play)
-        hear ({});
+        hear ({}, velocity);
 }
 
-void PieceBrowser::hear (const juce::String& articulationId)
+void PieceBrowser::hear (const juce::String& articulationId, int velocity)
 {
     if (selected >= 0)
-        processor.previewPiece (choices[(size_t) selected].folder, choices[(size_t) selected].piece.id, articulationId);
+        processor.previewPiece (choices[(size_t) selected].folder, choices[(size_t) selected].piece.id, articulationId, velocity);
 }
 
 void PieceBrowser::step (int delta)

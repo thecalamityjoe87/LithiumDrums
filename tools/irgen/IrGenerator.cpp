@@ -22,9 +22,10 @@
 // The plate has no room: just a dense, bright tail that builds within a
 // couple of milliseconds, like a steel sheet. The tiled room adds a flutter
 // echo between its two hard parallel walls. The gated and reverse spaces are
-// plates whose tail is given another shape. The spring is a pulse going up
-// and down two springs, each trip smearing it further, as a real spring
-// carries highs slower than lows.
+// plates whose tail is given another shape. The spring starts with a
+// chirp down each of two springs, as a real spring carries highs slower than
+// lows, and scatters into a dense, dark tail. The flutter spring's pulse
+// repeats on every trip instead, so its tail flutters.
 //
 // --convert takes a measured IR (a multichannel WAV) and two of its channels
 // as left and right. It trims the silence before the first arrival, matches
@@ -68,7 +69,7 @@ struct Space
     double highPassHz = 30.0;
     juce::uint32 seed = 1;
 
-    enum class Shape { decaying, gated, reversed, spring };
+    enum class Shape { decaying, gated, reversed, spring, flutterSpring };
     Shape shape = Shape::decaying;
     double holdSeconds = 0.0;                // gated and reversed: when it stops
 };
@@ -280,8 +281,83 @@ bool writeFlac (const juce::File& file, const std::array<std::vector<double>, 2>
 }
 
 //==============================================================================
-/** One side of a spring tank: a pulse going back and forth on two springs. */
+/** One side of a spring tank: the first chirps down its two springs, then a
+    dense metallic tail. A pulse simply repeated on every trip would flutter:
+    a real tank's coils, couplings and transducers scatter it more each time,
+    until nothing is left of the separate echoes. */
 std::vector<double> springs (const Space& s, int length, int side)
+{
+    std::vector<double> out ((size_t) length, 0.0);
+
+    // All-pass filters stretched over five samples delay what's near 4.8 kHz
+    // the most, as a spring carries highs slower than lows: a chirp. The low
+    // pass is where a spring stops carrying anything.
+    auto chirp = [length] (int stages, int trips)
+    {
+        constexpr double a = 0.6;
+        constexpr size_t stretch = 5;
+        std::vector<double> pulse ((size_t) length, 0.0);
+        pulse[0] = 1.0;
+
+        for (int stage = 0; stage < stages; ++stage)
+        {
+            std::array<double, stretch> x1 {}, y1 {};
+
+            for (size_t i = 0; i < pulse.size(); ++i)
+            {
+                const auto k = i % stretch;
+                const auto y = a * pulse[i] + x1[k] - a * y1[k];
+                x1[k] = pulse[i];
+                y1[k] = y;
+                pulse[i] = y;
+            }
+        }
+
+        for (int trip = 0; trip < trips; ++trip)
+        {
+            auto low1 = Biquad::make (false, 4300.0), low2 = low1;
+
+            for (auto& v : pulse)
+                v = low2.process (low1.process (v));
+        }
+
+        return pulse;
+    };
+
+    const auto first = chirp (60, 1), second = chirp (110, 2);
+    constexpr double secondGain = 0.25;
+
+    for (const auto periodMs : side == 0 ? std::array { 37.0, 44.3 } : std::array { 38.6, 42.1 })
+    {
+        const auto period = (size_t) (periodMs * 0.001 * sampleRate);
+
+        for (size_t i = 0; i < out.size(); ++i)
+            out[i] += first[i] + (i >= period ? secondGain * second[i - period] : 0.0);
+    }
+
+    // The scattered rest, fading in behind the first chirps.
+    auto late = tail (s, length, 0.0, s.seed * 2 + (juce::uint32) side);
+    auto low1 = Biquad::make (false, 4300.0), low2 = low1;
+
+    for (auto& v : late)
+        v = low2.process (low1.process (v));
+
+    constexpr double chirpLevel = 2.0;       // against the tail
+    const auto chirpGain = chirpLevel / rms (out, 0, (size_t) (0.03 * sampleRate));
+    const auto tailGain = 1.0 / rms (late, (size_t) (0.03 * sampleRate), (size_t) (0.1 * sampleRate));
+
+    for (size_t i = 0; i < out.size(); ++i)
+        out[i] = out[i] * chirpGain + late[i] * tailGain;
+
+    highPass (out, s.highPassHz);
+    fadeOut (out, (int) (0.2 * sampleRate));
+    return out;
+}
+
+/** One side of a simpler spring tank, whose pulse keeps going back and forth on
+    two springs without scattering. It flutters at the springs' rate (about 25
+    times a second), which is the sound it's for. */
+std::vector<double> flutteringSprings (const Space& s, int length, int side)
 {
     std::vector<double> out ((size_t) length, 0.0);
 
@@ -352,6 +428,9 @@ std::array<std::vector<double>, 2> synthesize (const Space& s)
 
     if (s.shape == Space::Shape::spring)
         return { springs (s, length, 0), springs (s, length, 1) };
+
+    if (s.shape == Space::Shape::flutterSpring)
+        return { flutteringSprings (s, length, 0), flutteringSprings (s, length, 1) };
 
     for (int side = 0; side < 2; ++side)
     {
@@ -627,10 +706,23 @@ int synthesizeAll (const juce::File& folder)
         Space s;
         s.file = "spring.flac";
         s.lengthSeconds = 2.2;
-        s.rt60 = { 1.7, 1.7, 1.7, 1.7 };
+        s.rt60 = { 1.6, 1.5, 1.2, 0.8 };
         s.room = { 0.0, 0.0, 0.0 };
+        s.buildUpMs = 60.0;
+        s.seed = 131;
         s.highPassHz = 120.0;
         s.shape = Space::Shape::spring;
+        spaces.push_back (s);
+    }
+
+    // A spring tank that flutters, for a jittery ring on a snare.
+    {
+        Space s;
+        s.file = "flutter-spring.flac";
+        s.lengthSeconds = 2.2;
+        s.room = { 0.0, 0.0, 0.0 };
+        s.highPassHz = 120.0;
+        s.shape = Space::Shape::flutterSpring;
         spaces.push_back (s);
     }
 

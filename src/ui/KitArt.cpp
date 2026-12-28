@@ -3,9 +3,11 @@
 #include "LithiumAssets.h"
 #include "Theme.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
+#include <vector>
 
 namespace lithium::kitart
 {
@@ -165,6 +167,40 @@ juce::Image makeFlashImage (const juce::Image& src)
     }
 
     return out;
+}
+
+int strikeVelocity (const juce::Image& image, juce::Rectangle<float> drawnAt, float y)
+{
+    if (! image.isValid() || drawnAt.isEmpty())
+        return hardestStrike;
+
+    // The rows the drum or cymbal itself takes up: those with a good part of
+    // the widest row's pixels. A rod or a clamp is much narrower.
+    constexpr juce::uint8 visibleAlpha = 48;
+    constexpr int widthDivisor = 4;
+    const juce::Image::BitmapData data (image, juce::Image::BitmapData::readOnly);
+    std::vector<int> widths ((size_t) data.height);
+
+    for (int row = 0; row < data.height; ++row)
+        for (int x = 0; x < data.width; ++x)
+            widths[(size_t) row] += data.getPixelColour (x, row).getAlpha() >= visibleAlpha ? 1 : 0;
+
+    const auto widest = *std::max_element (widths.begin(), widths.end());
+    const auto isBody = [widest] (int width) { return width > 0 && width * widthDivisor >= widest; };
+    const auto first = std::find_if (widths.begin(), widths.end(), isBody);
+
+    if (first == widths.end())
+        return hardestStrike;           // nothing visible
+
+    const auto top = (float) (first - widths.begin());
+    const auto bottom = (float) (widths.rend() - std::find_if (widths.rbegin(), widths.rend(), isBody));
+
+    // Both ends have some room, so full strength and the softest hit don't
+    // need a click on the very edge.
+    constexpr float hardestUntil = 0.15f, softestFrom = 0.95f;
+    const auto row = (y - drawnAt.getY()) / drawnAt.getHeight() * (float) data.height;
+    const auto down = juce::jlimit (hardestUntil, softestFrom, (row - top) / (bottom - top));
+    return juce::roundToInt (juce::jmap (down, hardestUntil, softestFrom, (float) hardestStrike, (float) softestStrike));
 }
 
 } // namespace lithium::kitart

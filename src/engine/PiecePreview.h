@@ -37,7 +37,8 @@ public:
     /** Plays a hit as soon as it's read. A newer call replaces one that's
         still being read, and fades out one that's playing. Without an
         articulation, it's the piece's first, as a click on a drum plays. */
-    void play (const juce::File& kitFolder, const juce::String& pieceId, const juce::String& articulationId = {});
+    void play (const juce::File& kitFolder, const juce::String& pieceId, const juce::String& articulationId = {},
+               int hitVelocity = velocity);
 
     /** Adds what's playing to the output. Audio thread. */
     void process (float* left, float* right, int numSamples, float gain) noexcept;
@@ -47,7 +48,7 @@ public:
     static juce::Result render (const KitManifest&, const juce::String& pieceId, int velocity, int roundRobin,
                                 double sampleRate, juce::AudioBuffer<float>& result, const juce::String& articulationId = {});
 
-    static constexpr int velocity = 90;             // the same as a click on a drum
+    static constexpr int velocity = 90;             // an ordinary hit, as from the play buttons
     static constexpr double maxSeconds = 6.0;       // a cymbal is faded out by then
 
 private:
@@ -55,6 +56,7 @@ private:
     {
         juce::File folder;
         juce::String pieceId, articulationId;
+        int hitVelocity = velocity;
     };
 
     struct Sound

@@ -48,4 +48,13 @@ juce::Image slotPicture (const juce::String& kitId, const juce::String& name);
 juce::Image makeFlashImage (const juce::Image&);
 inline constexpr double flashDurationMs = 240.0;
 
+/** How hard a click on a piece's picture hits it: full strength at the top of
+    the piece (a drum's head), softer the further down. Measured on the drum or
+    cymbal itself: thin parts of the picture above or below it (a hi-hat's rod,
+    a snare stand's clamp) count as its top or bottom edge.
+    `drawnAt` is where the whole picture is drawn, and y is the click's, in the
+    same coordinates. */
+int strikeVelocity (const juce::Image&, juce::Rectangle<float> drawnAt, float y);
+inline constexpr int softestStrike = 30, hardestStrike = 127;
+
 } // namespace lithium::kitart

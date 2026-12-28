@@ -200,7 +200,7 @@ public:
 
         setTitle (name);   // for screen readers
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        setTooltip (name + ": click to play");
+        setTooltip (name + ": click to play, harder toward the top");
     }
 
     std::function<void()> onBrowse;
@@ -235,7 +235,7 @@ public:
         return active;
     }
 
-    void mouseDown (const juce::MouseEvent&) override
+    void mouseDown (const juce::MouseEvent& e) override
     {
         if (piece < 0)
         {
@@ -243,10 +243,14 @@ public:
             return;
         }
 
-        // Like a piece on the stage: a click selects it and plays it. (The
-        // card's own controls take their clicks before they get here.)
+        // Like a piece on the stage: a click selects it and plays it, harder
+        // the closer to its top. Beside the picture (on the name, say) it's an
+        // ordinary hit. (The card's own controls take their clicks before they
+        // get here.)
+        const auto onPicture = picture.isValid() && getIconArea().toFloat().contains (e.position);
         processor.getSelection().select (piece);
-        processor.audition (piece, LithiumDrumsProcessor::auditionVelocity);
+        processor.audition (piece, onPicture ? kitart::strikeVelocity (picture, getPictureBounds(), e.position.y)
+                                              : LithiumDrumsProcessor::auditionVelocity);
         flash();   // at once, before the audio thread reports the hit
     }
 
@@ -284,27 +288,10 @@ public:
         drawTrackedText (g, name.toUpperCase(), label (13.5f, Weight::semibold), 0.1f,
                          area.removeFromTop (labelHeight).reduced (browseSize - space::sm, 0).toFloat(), juce::Justification::centred);
 
-        // The piece's render, scaled down to fit (never up, so it stays sharp).
         if (picture.isValid())
         {
             g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            const auto iconArea = getIconArea().toFloat().reduced (2.0f);
-
-            // Cymbals are all drawn at the scale that fits a crash, so they
-            // keep their real sizes: a splash looks smaller than a crash, a
-            // ride a little bigger (clamped to the card). Everything else
-            // fills the picture area.
-            if (const auto crash = kitart::load ("slot-crash.webp"); isCymbal (role) && crash.isValid())
-            {
-                const auto scale = std::min (iconArea.getWidth() / (float) crash.getWidth(), iconArea.getHeight() / (float) crash.getHeight());
-                const auto size = juce::Rectangle<float> ((float) picture.getWidth() * scale, (float) picture.getHeight() * scale);
-                g.drawImage (picture, size.withCentre (iconArea.getCentre()).constrainedWithin (iconArea).withCentre (iconArea.getCentre()),
-                             juce::RectanglePlacement::centred);
-            }
-            else
-            {
-                g.drawImage (picture, iconArea, juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
-            }
+            g.drawImage (picture, getPictureBounds(), juce::RectanglePlacement::centred);
         }
 
         // The volume's value, written like the Mixer's fader readouts
@@ -361,6 +348,27 @@ public:
 private:
     /** Between the label and the controls, clear of the fader on either side. */
     juce::Rectangle<int> getIconArea() const    { return pictureArea; }
+
+    /** Where the piece's render is drawn: scaled down to fit (never up, so it stays sharp). */
+    juce::Rectangle<float> getPictureBounds() const
+    {
+        const auto iconArea = getIconArea().toFloat().reduced (2.0f);
+
+        // Cymbals are all drawn at the scale that fits a crash, so they
+        // keep their real sizes: a splash looks smaller than a crash, a
+        // ride a little bigger (clamped to the card). Everything else
+        // fills the picture area.
+        if (const auto crash = kitart::load ("slot-crash.webp"); isCymbal (role) && crash.isValid())
+        {
+            const auto scale = std::min (iconArea.getWidth() / (float) crash.getWidth(), iconArea.getHeight() / (float) crash.getHeight());
+            const auto size = juce::Rectangle<float> ((float) picture.getWidth() * scale, (float) picture.getHeight() * scale);
+            const auto fitted = size.withCentre (iconArea.getCentre()).constrainedWithin (iconArea).withCentre (iconArea.getCentre());
+            return juce::RectanglePlacement (juce::RectanglePlacement::centred).appliedTo (picture.getBounds().toFloat(), fitted);
+        }
+
+        return juce::RectanglePlacement (juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize)
+                   .appliedTo (picture.getBounds().toFloat(), iconArea);
+    }
 
     void paintEmpty (juce::Graphics& g, juce::Rectangle<float> bounds)
     {

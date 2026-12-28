@@ -833,13 +833,13 @@
                    "comp_release": 110, "comp_makeup": 2, "trans_on": true, "trans_attack": 15, "trans_sustain": 15, "reverb_send": -9, "room_send": -18 },
         "toms": { "tune": 1.5, "volume": -4, "decay": 45, "eq_hpf": 70, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 4000, "eq_mid2_gain": 3, "eq_mid2_q": 0.8,
                   "reverb_send": -16 },
-        "hihat": { "volume": 3, "eq_hpf": 350, "eq_high_gain": 1 },
+        "hihat": { "volume": -1.5, "eq_hpf": 350, "eq_high_gain": 1 },
         "cymbals": { "volume": -1, "eq_hpf": 300, "reverb_send": -20 }
       },
       "fx": { "room_ir": "Booth", "room_return": -6, "room_predelay": 0, "room_lowcut": 150, "room_highcut": 12000, "room_duck": 0, "room_decay": 100, "reverb_return": -3,
               "reverb_size": 55, "reverb_decay": 1.4, "reverb_predelay": 25, "reverb_damping": 9000, "reverb_lowcut": 300, "reverb_duck": 45, "master_comp_on": true,
               "master_comp_threshold": -16, "master_comp_ratio": 2, "master_comp_attack": 25, "master_comp_release": 160, "master_comp_mix": 100, "master_comp_style": "Gentle",
-              "master_heatair_on": true, "master_heat": 10, "master_air": 40, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_heatair_on": true, "master_heat": 10, "master_air": 25, "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
     {
       "name": "Night March",
@@ -895,9 +895,9 @@
       "description": "The eighties in one hit: snare and toms burst into a gated reverb that stops dead, over a clicky kick and tidy cymbals.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "volume": 0, "eq_hpf": 35, "eq_low_freq": 65, "eq_low_gain": 2, "eq_mid1_freq": 300, "eq_mid1_gain": -5, "eq_mid1_q": 1.0, "eq_mid2_freq": 4000, "eq_mid2_gain": 8,
+        "kick": { "volume": 0, "eq_hpf": 35, "eq_low_freq": 65, "eq_low_gain": 4, "eq_mid1_freq": 300, "eq_mid1_gain": -5, "eq_mid1_q": 1.0, "eq_mid2_freq": 4000, "eq_mid2_gain": 8,
                   "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 3, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 15, "comp_release": 80, "comp_makeup": 2,
-                  "trans_on": true, "trans_attack": 25, "trans_sustain": 0 },
+                  "trans_on": true, "trans_attack": 25, "trans_sustain": 40 },
         "snare": { "tune": -1, "volume": 4, "eq_hpf": 90, "eq_low_freq": 190, "eq_low_gain": 2, "eq_mid1_freq": 500, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 4500,
                    "eq_mid2_gain": 5, "eq_mid2_q": 0.7, "eq_high_freq": 9000, "eq_high_gain": 5, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 10,
                    "comp_release": 100, "comp_makeup": 3, "trans_on": true, "trans_attack": 15, "trans_sustain": 0, "room_send": 4 },
@@ -920,13 +920,13 @@
       "group": "Vintage",
       "tags": "Bright, Raw, Roomy",
       "kit": "salamander",
-      "description": "A surf band and its amplifier: a snare and toms splashing in a spring tank, a small dry kick and busy hats, through a tube.",
+      "description": "A surf band and its amplifier: a snare and toms splashing in a bright plate reverb, a small dry kick and busy hats, through a tube.",
       "makeup": "master_tape_output",
       "pieces": {
         "kick": { "tune": 2, "decay": 50, "volume": 2.5, "eq_hpf": 45, "eq_low_freq": 90, "eq_low_gain": 1, "eq_mid1_freq": 350, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500,
                   "eq_mid2_gain": 3, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -20, "comp_ratio": 5, "comp_attack": 3, "comp_release": 90, "comp_makeup": 2, "sat_on": true,
                   "sat_drive": 8, "sat_mix": 100 },
-        "snare": { "tune": 2.5, "volume": 4.5, "eq_hpf": 130, "eq_low_freq": 220, "eq_low_gain": -2, "eq_mid1_freq": 900, "eq_mid1_gain": 2, "eq_mid1_q": 0.8, "eq_mid2_freq": 4000,
+        "snare": { "tune": 2.5, "volume": 4.5, "eq_hpf": 130, "eq_low_freq": 220, "eq_low_gain": -2, "eq_mid1_freq": 907, "eq_mid1_gain": -4, "eq_mid1_q": 4, "eq_mid2_freq": 4000,
                    "eq_mid2_gain": 4, "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 2, "comp_on": true, "comp_threshold": -18, "comp_ratio": 3, "comp_attack": 1, "comp_release": 120,
                    "comp_makeup": 2, "room_send": 2, "trans_on": true, "trans_attack": -30, "trans_sustain": 0, "sat_on": true, "sat_drive": 8, "sat_mix": 100 },
         "toms": { "tune": 2, "volume": -2, "decay": 45, "eq_hpf": 80, "eq_low_freq": 130, "eq_low_gain": -3, "eq_mid1_freq": 450, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000,
@@ -935,7 +935,7 @@
         "hihat": { "volume": 4, "eq_hpf": 300 },
         "cymbals": { "volume": 3, "eq_hpf": 250 }
       },
-      "fx": { "room_ir": "Spring", "room_return": 4, "room_predelay": 0, "room_lowcut": 250, "room_highcut": 6000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
+      "fx": { "room_ir": "Plate", "room_return": 6, "room_predelay": 0, "room_lowcut": 250, "room_highcut": 6000, "room_duck": 0, "room_decay": 80, "master_comp_on": true,
               "master_comp_threshold": -14, "master_comp_ratio": 3, "master_comp_attack": 10, "master_comp_release": 120, "master_comp_mix": 100, "master_comp_style": "Clean",
               "master_tape_on": true, "master_tape_drive": 5, "master_tape_tone": 10, "master_tape_style": "Tube", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_limit_on": true, "master_limit_ceiling": -0.5 }
@@ -975,21 +975,21 @@
       "description": "Trip-hop after midnight: slowed-down, clipped drums with a heavy kick, a dusty snare, and a dark plate and echo that breathe in the gaps.",
       "makeup": "master_tape_output",
       "pieces": {
-        "all": { "tone_lp": 9000 },
+        "all": { "tone_lp": 5500 },
         "kick": { "tune": -2.5, "volume": 1, "eq_hpf": 28, "eq_low_freq": 60, "eq_low_gain": 4, "eq_mid1_freq": 300, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500,
-                  "eq_mid2_gain": 3, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18, "comp_ratio": 3, "comp_attack": 20, "comp_release": 120, "comp_makeup": 2 },
+                  "eq_mid2_gain": 3, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18, "comp_ratio": 3, "comp_attack": 20, "comp_release": 120, "comp_makeup": 2, "decay": 60 },
         "snare": { "tune": -2, "volume": 8, "eq_hpf": 90, "eq_low_freq": 180, "eq_low_gain": 3, "eq_mid1_freq": 700, "eq_mid1_gain": 1, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500,
                    "eq_mid2_gain": 2, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -17, "comp_ratio": 3, "comp_attack": 12, "comp_release": 120, "comp_makeup": 3, "room_send": -5,
-                   "delay_send": -12 },
+                   "delay_send": -12, "decay": 65 },
         "toms": { "tune": -2, "volume": 1, "eq_hpf": 50, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "room_send": -8 },
-        "hihat": { "volume": 5, "eq_hpf": 350, "delay_send": -22 },
-        "cymbals": { "volume": 2, "eq_hpf": 250 }
+        "hihat": { "volume": -1, "eq_hpf": 350, "delay_send": -22 },
+        "cymbals": { "volume": -4, "eq_hpf": 250 }
       },
-      "fx": { "room_ir": "Dark Plate", "room_return": 1, "room_predelay": 20, "room_lowcut": 250, "room_highcut": 5000, "room_duck": 55, "room_decay": 100, "delay_note": "1/8 dotted",
-              "delay_feedback": 35, "delay_return": -3, "delay_highcut": 2500, "delay_lowcut": 300, "delay_duck": 60, "master_comp_on": true, "master_comp_threshold": -18,
+      "fx": { "room_ir": "Dark Plate", "room_return": -5, "room_predelay": 20, "room_lowcut": 250, "room_highcut": 5000, "room_duck": 55, "room_decay": 100, "delay_note": "1/8 dotted",
+              "delay_feedback": 35, "delay_return": -8, "delay_highcut": 2500, "delay_lowcut": 300, "delay_duck": 60, "master_comp_on": true, "master_comp_threshold": -18,
               "master_comp_ratio": 4, "master_comp_attack": 20, "master_comp_release": 160, "master_comp_mix": 100, "master_comp_style": "Punch", "master_tape_on": true,
-              "master_tape_drive": 9, "master_tape_tone": -25, "master_tape_style": "Digital", "master_tape_focus_low": 20, "master_tape_focus_high": 20000, "master_heatair_on": true,
-              "master_heat": 30, "master_air": 0, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_tape_drive": 9, "master_tape_tone": -40, "master_tape_style": "Digital", "master_tape_focus_low": 20, "master_tape_focus_high": 20000, "master_heatair_on": true,
+              "master_heat": 30, "master_air": 0, "master_limit_on": true, "master_limit_ceiling": -0.5, "master_crush_on": true, "master_crush_drive": 18, "master_crush_blend": 40 }
     },
     {
       "name": "Tar Pit",
@@ -1732,14 +1732,14 @@
       "description": "Sweet and quick: a high snare, a neat little kick and glossy hats with a short bright plate.",
       "makeup": "master_comp_makeup",
       "pieces": {
-        "kick": { "decay": 55, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 1, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
+        "kick": { "decay": 55, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 4, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
                   "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -19.5, "comp_ratio": 4, "comp_attack": 3.3, "comp_release": 70, "comp_makeup": 2, "tune": 2, "trans_on": true,
-                  "trans_attack": 5, "trans_sustain": -30 },
-        "snare": { "tune": 3.5, "eq_hpf": 120, "eq_low_freq": 230, "eq_low_gain": -2, "eq_mid1_freq": 600, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 4,
-                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 4, "comp_on": true, "comp_threshold": -14.2, "comp_ratio": 4, "comp_attack": 3.3, "comp_release": 100,
+                  "trans_attack": 5, "trans_sustain": -15 },
+        "snare": { "tune": 3.5, "eq_hpf": 120, "eq_low_freq": 230, "eq_low_gain": -2, "eq_mid1_freq": 600, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 3,
+                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 1.5, "comp_on": true, "comp_threshold": -14.2, "comp_ratio": 4, "comp_attack": 3.3, "comp_release": 100,
                    "comp_makeup": 2, "decay": 75, "reverb_send": -9, "volume": 3.7, "trans_on": true, "trans_attack": 8, "trans_sustain": 0 },
         "toms": { "decay": 40, "eq_hpf": 65, "eq_low_freq": 110, "eq_low_gain": -1, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500, "eq_mid2_gain": 4,
-                  "eq_mid2_q": 0.8, "tune": 3, "reverb_send": -14, "comp_on": true, "comp_threshold": -21.5, "comp_ratio": 4, "comp_attack": 1.3, "comp_release": 80, "comp_makeup": 1 },
+                  "eq_mid2_q": 0.8, "tune": 3, "reverb_send": -14, "comp_on": true, "comp_threshold": -15, "comp_ratio": 4, "comp_attack": 1.3, "comp_release": 80, "comp_makeup": 1 },
         "hihat": { "eq_hpf": 400, "eq_high_freq": 10000, "eq_high_gain": 2, "volume": -5.8 },
         "cymbals": { "eq_hpf": 350 },
         "crash": { "volume": -8.2 },
@@ -1748,7 +1748,7 @@
       },
       "fx": { "reverb_return": -1, "reverb_size": 35, "reverb_decay": 1, "reverb_predelay": 10, "reverb_damping": 12000, "reverb_lowcut": 350, "reverb_duck": 40, "master_comp_on": true,
               "master_comp_threshold": -16, "master_comp_ratio": 2.5, "master_comp_attack": 12.0, "master_comp_release": 110, "master_comp_mix": 100, "master_comp_style": "Gentle",
-              "master_heatair_on": true, "master_heat": 0, "master_air": 50, "master_limit_on": true, "master_limit_ceiling": -0.5, "master_tape_on": true, "master_tape_drive": 4,
+              "master_heatair_on": true, "master_heat": 0, "master_air": 30, "master_limit_on": true, "master_limit_ceiling": -0.5, "master_tape_on": true, "master_tape_drive": 4,
               "master_tape_style": "Console" }
     },
     {
@@ -1788,11 +1788,11 @@
       "description": "A ballad kit: a pillow of a kick, a low wide snare and a long dark plate that waits its turn.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "eq_hpf": 30, "eq_low_freq": 70, "eq_low_gain": 3, "eq_mid1_freq": 350, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 2200, "eq_mid2_gain": 1, "eq_mid2_q": 0.8,
-                  "comp_on": true, "comp_threshold": -22, "comp_ratio": 2, "comp_attack": 25, "comp_release": 150, "comp_makeup": 1 },
+        "kick": { "eq_hpf": 30, "eq_low_freq": 60, "eq_low_gain": 8, "eq_mid1_freq": 280, "eq_mid1_gain": -8, "eq_mid1_q": 1.0, "eq_mid2_freq": 2200, "eq_mid2_gain": 1, "eq_mid2_q": 0.8,
+                  "comp_on": true, "comp_threshold": -22, "comp_ratio": 2, "comp_attack": 8, "comp_release": 150, "comp_makeup": 1, "decay": 75 },
         "snare": { "tune": -2, "eq_hpf": 70, "eq_low_freq": 170, "eq_low_gain": 4, "eq_mid1_freq": 550, "eq_mid1_gain": -4, "eq_mid1_q": 0.9, "eq_mid2_freq": 3500, "eq_mid2_gain": 3,
-                   "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 1, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 15, "comp_release": 140, "comp_makeup": 2,
-                   "room_send": -5.0, "volume": 3.4 },
+                   "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 1, "comp_on": true, "comp_threshold": -16, "comp_ratio": 4, "comp_attack": 12, "comp_release": 140, "comp_makeup": 2,
+                   "room_send": -5.0, "volume": 2 },
         "toms": { "decay": 65, "eq_hpf": 50, "eq_low_freq": 100, "eq_low_gain": 1, "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 2,
                   "eq_mid2_q": 0.8, "tune": -1, "room_send": -0.9 },
         "hihat": { "eq_hpf": 280 },
@@ -1801,7 +1801,7 @@
         "china": { "volume": 2.4 }
       },
       "fx": { "room_ir": "Dark Plate", "room_return": 6, "room_predelay": 40, "room_lowcut": 200, "room_highcut": 6000, "room_duck": 50, "room_decay": 100, "master_comp_on": true,
-              "master_comp_threshold": -18, "master_comp_ratio": 2.5, "master_comp_attack": 30, "master_comp_release": 220, "master_comp_mix": 100, "master_comp_style": "Gentle",
+              "master_comp_threshold": -15, "master_comp_ratio": 2.5, "master_comp_attack": 8, "master_comp_release": 220, "master_comp_mix": 100, "master_comp_style": "Gentle",
               "master_tape_on": true, "master_tape_drive": 4, "master_tape_tone": -10, "master_tape_style": "Tube", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_heatair_on": true, "master_heat": 15, "master_air": 15, "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
@@ -1815,7 +1815,7 @@
       "pieces": {
         "kick": { "eq_hpf": 28, "eq_mid1_freq": 350, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 2, "eq_mid2_q": 0.8, "tune": 1, "comp_on": true,
                   "comp_threshold": -11, "comp_ratio": 3, "comp_attack": 1.3, "comp_release": 80, "comp_makeup": 1, "volume": 2.5 },
-        "snare": { "eq_hpf": 80, "eq_mid1_freq": 450, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 2, "eq_mid2_q": 0.7, "comp_on": true, "comp_threshold": -15,
+        "snare": { "eq_hpf": 80, "eq_mid1_freq": 450, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 2, "eq_mid2_q": 0.7, "comp_on": true, "comp_threshold": -15,
                    "comp_ratio": 3, "comp_attack": 6.7, "comp_release": 120, "comp_makeup": 1, "tune": 1.5, "room_send": -9.0, "volume": 2.9 },
         "toms": { "decay": 65, "eq_hpf": 50, "eq_low_freq": 100, "eq_low_gain": 1, "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 2,
                   "eq_mid2_q": 0.8, "tune": 1, "room_send": -8.0, "comp_on": true, "comp_threshold": -17, "comp_ratio": 3, "comp_attack": 1.3, "comp_release": 80, "comp_makeup": 1 },
@@ -1837,14 +1837,14 @@
       "group": "Pop",
       "tags": "Bright, Punchy, Warm",
       "kit": "basalt-amber",
-      "description": "Party pop with the windows open: a bouncing kick, a bright snare and a spring of reverb behind the claps.",
+      "description": "Party pop with the windows open: a bouncing kick, a bright snare and a short plate reverb behind the claps.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "eq_hpf": 30, "eq_low_freq": 60, "eq_low_gain": 2, "eq_mid1_freq": 320, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 4, "eq_mid2_q": 0.8,
-                  "comp_on": true, "comp_threshold": -18, "comp_ratio": 3.5, "comp_attack": 18, "comp_release": 90, "comp_makeup": 2, "tune": 1, "decay": 60 },
-        "snare": { "tune": 2, "eq_hpf": 120, "eq_low_freq": 230, "eq_low_gain": -2, "eq_mid1_freq": 600, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 4,
-                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 4, "comp_on": true, "comp_threshold": -16.5, "comp_ratio": 3.5, "comp_attack": 10, "comp_release": 100,
-                   "comp_makeup": 2, "room_send": -10, "volume": 10.9, "trans_on": true, "trans_attack": 15, "trans_sustain": 0 },
+        "kick": { "eq_hpf": 30, "eq_low_freq": 60, "eq_low_gain": 2, "eq_mid1_freq": 320, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 9, "eq_mid2_q": 0.8,
+                  "comp_on": true, "comp_threshold": -18, "comp_ratio": 3.5, "comp_attack": 18, "comp_release": 90, "comp_makeup": 2, "tune": 1, "decay": 60, "eq_high_freq": 8000, "eq_high_gain": 4 },
+        "snare": { "tune": 2, "eq_hpf": 120, "eq_low_freq": 230, "eq_low_gain": -2, "eq_mid1_freq": 423, "eq_mid1_gain": -6, "eq_mid1_q": 4, "eq_mid2_freq": 5000, "eq_mid2_gain": 4,
+                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 4, "comp_on": true, "comp_threshold": -12.5, "comp_ratio": 3.5, "comp_attack": 4, "comp_release": 100,
+                   "comp_makeup": 2, "room_send": -7, "volume": 10.9, "trans_on": false, "trans_attack": 15, "trans_sustain": 0, "decay": 65 },
         "toms": { "decay": 40, "eq_hpf": 65, "eq_low_freq": 110, "eq_low_gain": -1, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500, "eq_mid2_gain": 4,
                   "eq_mid2_q": 0.8, "tune": 2, "room_send": -10.5 },
         "hihat": { "eq_hpf": 380, "volume": -6.4 },
@@ -1854,7 +1854,7 @@
         "china": { "volume": -3.2 },
         "ride": { "volume": 3.1 }
       },
-      "fx": { "room_ir": "Spring", "room_return": -2, "room_predelay": 0, "room_lowcut": 300, "room_highcut": 8000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
+      "fx": { "room_ir": "Plate", "room_return": 4, "room_predelay": 0, "room_lowcut": 300, "room_highcut": 8000, "room_duck": 0, "room_decay": 50, "master_comp_on": true,
               "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 12, "master_comp_release": 110, "master_comp_mix": 100, "master_comp_style": "Punch",
               "master_tape_on": true, "master_tape_drive": 6, "master_tape_tone": 10, "master_tape_style": "Tape", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_heatair_on": true, "master_heat": 5, "master_air": 25, "master_limit_on": true, "master_limit_ceiling": -0.5 }
@@ -2002,7 +2002,7 @@
       "description": "Pocket first: a dry kick, a snare that speaks on every ghost note and hats up where the groove lives.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "decay": 55, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 1, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
+        "kick": { "decay": 55, "eq_hpf": 32, "eq_low_freq": 65, "eq_low_gain": 8, "eq_mid1_freq": 260, "eq_mid1_gain": -8, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
                   "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 10, "comp_release": 70, "comp_makeup": 2, "trans_on": true, "trans_attack": 10,
                   "trans_sustain": -30 },
         "snare": { "decay": 65, "eq_hpf": 110, "eq_low_freq": 210, "eq_low_gain": -1, "eq_mid1_freq": 500, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500, "eq_mid2_gain": 4,
@@ -2014,7 +2014,7 @@
         "cymbals": { "eq_hpf": 280 }
       },
       "fx": { "room_ir": "Booth", "room_return": -2, "room_predelay": 0, "room_lowcut": 150, "room_highcut": 12000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
-              "master_comp_threshold": -17, "master_comp_ratio": 3, "master_comp_attack": 15, "master_comp_release": 110, "master_comp_mix": 100, "master_comp_style": "Punch",
+              "master_comp_threshold": -14.5, "master_comp_ratio": 3, "master_comp_attack": 15, "master_comp_release": 110, "master_comp_mix": 100, "master_comp_style": "Punch",
               "master_tape_on": true, "master_tape_drive": 5, "master_tape_tone": 0, "master_tape_style": "Console", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
@@ -2043,7 +2043,7 @@
         "tom": { "volume": 4.6 }
       },
       "fx": { "room_ir": "Studio", "room_return": 2.3, "room_predelay": 0, "room_lowcut": 200, "room_highcut": 11000, "room_duck": 0, "room_decay": 60, "master_comp_on": true,
-              "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 12, "master_comp_release": 90, "master_comp_mix": 100, "master_comp_style": "Punch",
+              "master_comp_threshold": -14, "master_comp_ratio": 3, "master_comp_attack": 12, "master_comp_release": 90, "master_comp_mix": 100, "master_comp_style": "Punch",
               "master_tape_on": true, "master_tape_drive": 4, "master_tape_tone": 10, "master_tape_style": "Console", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_heatair_on": true, "master_heat": 0, "master_air": 25, "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
@@ -2058,7 +2058,7 @@
         "kick": { "decay": 50, "eq_hpf": 38, "eq_low_freq": 90, "eq_low_gain": 3, "eq_mid1_freq": 420, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 1800, "eq_mid2_gain": 3,
                   "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 8, "comp_release": 90, "comp_makeup": 2 },
         "snare": { "eq_hpf": 100, "eq_low_freq": 220, "eq_low_gain": 1, "eq_mid1_freq": 900, "eq_mid1_gain": 3, "eq_mid1_q": 0.9, "eq_mid2_freq": 4000, "eq_mid2_gain": 2, "eq_mid2_q": 0.7,
-                   "comp_on": true, "comp_threshold": -19.2, "comp_ratio": 3, "comp_attack": 10, "comp_release": 110, "comp_makeup": 1.5, "decay": 55, "volume": 7.2 },
+                   "comp_on": true, "comp_threshold": -16, "comp_ratio": 3, "comp_attack": 4, "comp_release": 110, "comp_makeup": 1.5, "decay": 55, "volume": 7.2 },
         "toms": { "decay": 30, "eq_hpf": 65, "eq_low_freq": 110, "eq_low_gain": -1, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500, "eq_mid2_gain": 4,
                   "eq_mid2_q": 0.8 },
         "hihat": { "eq_hpf": 300, "volume": 5.4 },
@@ -2066,7 +2066,7 @@
         "tom": { "volume": -3.6 },
         "ride": { "volume": 6.0 }
       },
-      "fx": { "master_comp_on": true, "master_comp_threshold": -12.6, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 120, "master_comp_mix": 100,
+      "fx": { "master_comp_on": true, "master_comp_threshold": -10, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 120, "master_comp_mix": 100,
               "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 11, "master_tape_tone": -5, "master_tape_style": "Tube", "master_tape_focus_low": 20,
               "master_tape_focus_high": 20000, "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
@@ -2090,7 +2090,7 @@
         "china": { "volume": -7.2 }
       },
       "fx": { "room_ir": "Wood Room", "room_return": 0, "room_predelay": 5, "room_lowcut": 150, "room_highcut": 9000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
-              "master_comp_threshold": -16, "master_comp_ratio": 2.5, "master_comp_attack": 20, "master_comp_release": 150, "master_comp_mix": 100, "master_comp_style": "Gentle",
+              "master_comp_threshold": -14, "master_comp_ratio": 2.5, "master_comp_attack": 20, "master_comp_release": 150, "master_comp_mix": 100, "master_comp_style": "Gentle",
               "master_tape_on": true, "master_tape_drive": 5, "master_tape_tone": 0, "master_tape_style": "Tape", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
               "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
@@ -2288,15 +2288,15 @@
       "group": "Americana",
       "tags": "Warm, Roomy, Dark",
       "kit": "tchimera-open-kick",
-      "description": "Desert noir: an open kick, a low lonesome snare in a spring tank and a tremble of slow echo.",
+      "description": "Desert noir: an open kick, a low, lonesome snare in a spring reverb and dark, roomy toms.",
       "makeup": "master_tape_output",
       "pieces": {
         "kick": { "eq_hpf": 28, "eq_mid1_freq": 350, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 2, "eq_mid2_q": 0.8, "tune": -1 },
         "snare": { "tune": -2, "eq_hpf": 70, "eq_low_freq": 170, "eq_low_gain": 4, "eq_mid1_freq": 550, "eq_mid1_gain": -4, "eq_mid1_q": 0.9, "eq_mid2_freq": 3500, "eq_mid2_gain": 3,
                    "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 1, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 15, "comp_release": 140, "comp_makeup": 2,
-                   "room_send": -6, "delay_send": -14, "volume": 1.6 },
+                   "room_send": -6, "delay_send": -60, "volume": 1.6 },
         "toms": { "decay": 80, "eq_hpf": 50, "eq_low_freq": 100, "eq_low_gain": 1, "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 2,
-                  "eq_mid2_q": 0.8, "tune": -2, "room_send": 2.3, "delay_send": -16 },
+                  "eq_mid2_q": 0.8, "tune": -2, "room_send": 2.3, "delay_send": -60 },
         "hihat": { "eq_hpf": 260, "volume": 2.8 },
         "cymbals": { "eq_hpf": 240, "room_send": -14 },
         "tom": { "volume": -2.8 },
@@ -2569,16 +2569,16 @@
                    "sat_mix": 100, "tune": 2, "volume": 7.4 },
         "toms": { "decay": 60, "tone_lp": 5000, "eq_hpf": 70, "eq_low_freq": 120, "eq_low_gain": 2, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "sat_on": true, "sat_drive": 8,
                   "sat_mix": 100 },
-        "hihat": { "eq_hpf": 500, "tone_lp": 8000, "volume": -10.2 },
+        "hihat": { "eq_hpf": 500, "tone_lp": 8000, "volume": -15 },
         "cymbals": { "eq_hpf": 400, "tone_lp": 8000 },
-        "tom": { "volume": -8.3 },
-        "floor_tom": { "volume": -8.5 },
-        "crash": { "volume": -16.8 },
-        "china": { "volume": -16.8 }
+        "tom": { "volume": -11 },
+        "floor_tom": { "volume": -11 },
+        "crash": { "volume": -23 },
+        "china": { "volume": -23 }
       },
       "fx": { "master_comp_on": true, "master_comp_threshold": -13.3, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 120, "master_comp_mix": 100,
               "master_comp_style": "Clean", "master_tape_on": true, "master_tape_drive": 12, "master_tape_tone": -15, "master_tape_style": "4-Track", "master_tape_focus_low": 20,
-              "master_tape_focus_high": 20000, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_tape_focus_high": 20000, "master_limit_on": true, "master_limit_ceiling": -0.5, "master_crush_on": true, "master_crush_drive": 18, "master_crush_blend": 40 }
     },
     {
       "name": "Hot Rods",
@@ -2662,25 +2662,25 @@
       "group": "Reggae",
       "tags": "Dark, Roomy, Driven",
       "kit": "salamander-alt",
-      "description": "Dub on the mixing desk: the snare thrown into a dotted echo that feeds on itself, with the kick holding still.",
+      "description": "Seventies dub: a cracking snare with a fluttering spring reverb ringing on its tail, over a deep, dry kick.",
       "makeup": "master_tape_output",
       "pieces": {
         "kick": { "eq_hpf": 25, "eq_low_freq": 50, "eq_low_gain": 4, "eq_mid1_freq": 280, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "eq_mid2_q": 0.8,
                   "comp_on": true, "comp_threshold": -20, "comp_ratio": 3, "comp_attack": 25, "comp_release": 130, "comp_makeup": 2, "decay": 65, "volume": 2 },
         "snare": { "tune": 2, "eq_hpf": 100, "eq_mid1_freq": 650, "eq_mid1_gain": 3, "eq_mid1_q": 1.5, "eq_mid2_freq": 5000, "eq_mid2_gain": 3, "eq_mid2_q": 0.7, "comp_on": true,
-                   "comp_threshold": -22, "comp_ratio": 4, "comp_attack": 8, "comp_release": 160, "comp_makeup": 2, "trans_on": true, "trans_attack": 0, "trans_sustain": 30, "decay": 65,
-                   "room_send": -8.0, "delay_send": -8, "volume": 3.9 },
+                   "comp_threshold": -22, "comp_ratio": 4, "comp_attack": 8, "comp_release": 160, "comp_makeup": 2, "trans_on": true, "trans_attack": 6, "trans_sustain": 0, "decay": 65,
+                   "room_send": -5, "delay_send": -60, "volume": 3.9 },
         "toms": { "decay": 50, "eq_hpf": 50, "eq_low_freq": 100, "eq_low_gain": 1, "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 2,
-                  "eq_mid2_q": 0.8, "tune": 1, "room_send": 5.0, "delay_send": -11 },
+                  "eq_mid2_q": 0.8, "tune": 1, "room_send": -60, "delay_send": -60 },
         "hihat": { "eq_hpf": 350, "volume": 5.5 },
-        "cymbals": { "eq_hpf": 300, "delay_send": -22 },
+        "cymbals": { "eq_hpf": 300, "delay_send": -60 },
         "tom": { "volume": -5.7 },
         "floor_tom": { "volume": -2.2 },
         "crash": { "volume": 2.4 },
         "china": { "volume": 2.4 },
         "ride": { "volume": 4.2 }
       },
-      "fx": { "room_ir": "Spring", "room_return": -5.5, "room_predelay": 0, "room_lowcut": 300, "room_highcut": 4500, "room_duck": 0, "room_decay": 100, "delay_note": "1/8 dotted",
+      "fx": { "room_ir": "Flutter Spring", "room_return": -2, "room_predelay": 0, "room_lowcut": 300, "room_highcut": 2800, "room_duck": 0, "room_decay": 100, "delay_note": "1/8 dotted",
               "delay_feedback": 58, "delay_return": 0, "delay_highcut": 2200, "delay_lowcut": 350, "delay_duck": 30, "delay_pingpong": true, "master_comp_on": true,
               "master_comp_threshold": -14.7, "master_comp_ratio": 3, "master_comp_attack": 15, "master_comp_release": 150, "master_comp_mix": 100, "master_comp_style": "Clean",
               "master_tape_on": true, "master_tape_drive": 8, "master_tape_tone": -15, "master_tape_style": "Tape", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
@@ -2833,8 +2833,8 @@
                    "sat_mix": 100, "decay": 65, "room_send": -11.0, "volume": 6.7 },
         "toms": { "decay": 45, "tone_lp": 5000, "eq_hpf": 70, "eq_low_freq": 120, "eq_low_gain": 2, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "sat_on": true, "sat_drive": 8,
                   "sat_mix": 100 },
-        "hihat": { "eq_hpf": 300, "tone_lp": 6500, "volume": 7.9 },
-        "cymbals": { "eq_hpf": 250, "tone_lp": 6500 },
+        "hihat": { "eq_hpf": 300, "tone_lp": 5000, "volume": 4 },
+        "cymbals": { "eq_hpf": 250, "tone_lp": 5000 },
         "floor_tom": { "volume": 2.0 },
         "ride": { "volume": 11.2 },
         "crash": { "volume": 2.5 },
@@ -2843,7 +2843,7 @@
       "fx": { "room_ir": "Dark Plate", "room_return": 3.8, "room_predelay": 0, "room_lowcut": 250, "room_highcut": 4000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
               "master_comp_threshold": -16.1, "master_comp_ratio": 3, "master_comp_attack": 15, "master_comp_release": 180, "master_comp_mix": 100, "master_comp_style": "Gentle",
               "master_tape_on": true, "master_tape_drive": 8, "master_tape_tone": -30, "master_tape_style": "Tape", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
-              "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_limit_on": true, "master_limit_ceiling": -0.5, "master_crush_on": true, "master_crush_drive": 12, "master_crush_blend": 25 }
     },
     {
       "name": "Answering Machine",
@@ -2854,7 +2854,7 @@
       "makeup": "master_tape_output",
       "pieces": {
         "kick": { "eq_hpf": 28, "eq_mid1_freq": 350, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 2, "eq_mid2_q": 0.8, "volume": 11.0, "eq_low_freq": 120,
-                  "eq_low_gain": 7 },
+                  "eq_low_gain": 7, "decay": 50 },
         "snare": { "eq_hpf": 80, "eq_mid1_freq": 450, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": -3, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -20,
                    "comp_ratio": 2, "comp_attack": 20, "comp_release": 120, "comp_makeup": 1, "volume": 2.4 },
         "toms": { "decay": 80, "eq_hpf": 50, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 4000, "eq_mid2_gain": 2, "eq_mid2_q": 0.8, "eq_low_freq": 110,
@@ -2880,26 +2880,26 @@
       "description": "Worn-out tape: a dull, short kick, a muffled snare in a small room and dark cymbals, the drums tuned down a little and warmly distorted.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "decay": 60, "tone_lp": 5000, "eq_hpf": 40, "eq_low_freq": 85, "eq_low_gain": 3, "eq_mid1_freq": 300, "eq_mid1_gain": -1, "eq_mid1_q": 1.0, "eq_mid2_freq": 2200,
+        "kick": { "decay": 40, "tone_lp": 5000, "eq_hpf": 40, "eq_low_freq": 70, "eq_low_gain": 9, "eq_mid1_freq": 260, "eq_mid1_gain": -9, "eq_mid1_q": 1.0, "eq_mid2_freq": 2200,
                   "eq_mid2_gain": 3, "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 6, "comp_release": 100, "comp_makeup": 2, "sat_on": true,
                   "sat_drive": 8, "sat_mix": 100, "tune": -1 },
         "snare": { "tone_lp": 7000, "eq_hpf": 110, "eq_low_freq": 200, "eq_low_gain": 3, "eq_mid1_freq": 800, "eq_mid1_gain": 2, "eq_mid1_q": 1.0, "eq_mid2_freq": 3000, "eq_mid2_gain": 2,
                    "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18.2, "comp_ratio": 5, "comp_attack": 5, "comp_release": 120, "comp_makeup": 2, "sat_on": true, "sat_drive": 10,
-                   "sat_mix": 100, "tune": -1, "room_send": -7.0, "volume": -6.3 },
+                   "sat_mix": 100, "tune": -1, "room_send": -7.0, "volume": -6.3, "decay": 60 },
         "toms": { "decay": 45, "tone_lp": 5000, "eq_hpf": 70, "eq_low_freq": 120, "eq_low_gain": 2, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "sat_on": true, "sat_drive": 8,
                   "sat_mix": 100, "tune": -1, "room_send": -9 },
-        "hihat": { "eq_hpf": 280, "tone_lp": 7000 },
+        "hihat": { "eq_hpf": 280, "tone_lp": 5500, "volume": -6 },
         "cymbals": { "eq_hpf": 250, "tone_lp": 6500 },
-        "tom": { "volume": -6.6 },
+        "tom": { "volume": -9 },
         "floor_tom": { "volume": -4.4 },
-        "crash": { "volume": -4.7 },
-        "china": { "volume": -4.7 },
-        "ride": { "volume": -5.2 }
+        "crash": { "volume": -12 },
+        "china": { "volume": -12 },
+        "ride": { "volume": -12.5 }
       },
       "fx": { "room_ir": "Seminar Room", "room_return": 4.5, "room_predelay": 0, "room_lowcut": 200, "room_highcut": 4500, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
               "master_comp_threshold": -13.5, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 200, "master_comp_mix": 100, "master_comp_style": "Clean",
               "master_tape_on": true, "master_tape_drive": 11, "master_tape_tone": -20, "master_tape_style": "4-Track", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
-              "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_limit_on": true, "master_limit_ceiling": -0.5, "master_crush_on": true, "master_crush_drive": 18, "master_crush_blend": 40 }
     },
     {
       "name": "Vector Drive",
@@ -3070,16 +3070,16 @@
       "description": "Leg warmers on: a bright clicky kick, a tight gated snare and splashy hats, sixteen to the bar.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "eq_hpf": 32, "eq_low_freq": 62, "eq_low_gain": 2, "eq_mid1_freq": 340, "eq_mid1_gain": -6, "eq_mid1_q": 0.9, "eq_mid2_freq": 4500, "eq_mid2_gain": 8, "eq_mid2_q": 0.7,
-                  "eq_high_freq": 8000, "eq_high_gain": 3, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 12, "comp_release": 70, "comp_makeup": 2, "trans_on": true,
-                  "trans_attack": 25, "trans_sustain": -20, "tune": 2, "decay": 50 },
+        "kick": { "eq_hpf": 32, "eq_low_freq": 62, "eq_low_gain": 6, "eq_mid1_freq": 340, "eq_mid1_gain": -6, "eq_mid1_q": 0.9, "eq_mid2_freq": 4500, "eq_mid2_gain": 5, "eq_mid2_q": 0.7,
+                  "eq_high_freq": 8000, "eq_high_gain": 0, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 12, "comp_release": 70, "comp_makeup": 2, "trans_on": true,
+                  "trans_attack": 25, "trans_sustain": -20, "tune": 2, "decay": 65 },
         "snare": { "tune": 1, "eq_hpf": 120, "eq_low_freq": 230, "eq_low_gain": -2, "eq_mid1_freq": 600, "eq_mid1_gain": -2, "eq_mid1_q": 1.0, "eq_mid2_freq": 5000, "eq_mid2_gain": 4,
-                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 4, "comp_on": true, "comp_threshold": -20, "comp_ratio": 3.5, "comp_attack": 10, "comp_release": 100,
+                   "eq_mid2_q": 0.7, "eq_high_freq": 10000, "eq_high_gain": 2, "comp_on": true, "comp_threshold": -20, "comp_ratio": 3.5, "comp_attack": 10, "comp_release": 100,
                    "comp_makeup": 2, "trans_on": true, "trans_attack": 15, "trans_sustain": 0, "room_send": -1.5 },
         "toms": { "decay": 45, "eq_hpf": 60, "eq_low_freq": 90, "eq_low_gain": 1, "eq_mid1_freq": 380, "eq_mid1_gain": -7, "eq_mid1_q": 0.9, "eq_mid2_freq": 4500, "eq_mid2_gain": 8,
                   "eq_mid2_q": 0.7, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 12, "comp_release": 90, "comp_makeup": 2, "trans_on": true, "trans_attack": 20,
                   "trans_sustain": -20, "tune": 2, "pitch_env": 3, "pitch_env_time": 70, "room_send": -6 },
-        "hihat": { "eq_hpf": 450, "eq_high_freq": 9000, "eq_high_gain": 3 },
+        "hihat": { "eq_hpf": 450, "eq_high_freq": 9000, "eq_high_gain": 1, "volume": -2 },
         "cymbals": { "eq_hpf": 380 },
         "crash": { "volume": -7.4 },
         "china": { "volume": -7.4 }
@@ -3087,7 +3087,7 @@
       "fx": { "room_ir": "Gated", "room_return": 6, "room_predelay": 0, "room_lowcut": 300, "room_highcut": 12000, "room_duck": 0, "room_decay": 100, "master_comp_on": true,
               "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 10, "master_comp_release": 90, "master_comp_mix": 100, "master_comp_style": "Punch",
               "master_tape_on": true, "master_tape_drive": 3, "master_tape_tone": 20, "master_tape_style": "Console", "master_tape_focus_low": 20, "master_tape_focus_high": 20000,
-              "master_heatair_on": true, "master_heat": 0, "master_air": 40, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+              "master_heatair_on": true, "master_heat": 0, "master_air": 20, "master_limit_on": true, "master_limit_ceiling": -0.5 }
     },
     {
       "name": "Cold Wave",
@@ -3097,9 +3097,9 @@
       "description": "Black coats and drum machines: a stiff short kick, a flat snare with an icy tail and no smile anywhere.",
       "makeup": "master_tape_output",
       "pieces": {
-        "kick": { "decay": 55, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 1, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
+        "kick": { "decay": 80, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 1, "eq_mid1_freq": 350, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2800, "eq_mid2_gain": 4,
                   "eq_mid2_q": 0.8, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 10, "comp_release": 70, "comp_makeup": 2, "trans_on": true, "trans_attack": 10,
-                  "trans_sustain": -30, "dynamics": -50 },
+                  "trans_sustain": 10, "dynamics": -50 },
         "snare": { "decay": 50, "eq_hpf": 110, "eq_low_freq": 210, "eq_low_gain": -1, "eq_mid1_freq": 500, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 3500, "eq_mid2_gain": 4,
                    "eq_mid2_q": 0.7, "comp_on": true, "comp_threshold": -20, "comp_ratio": 4, "comp_attack": 8, "comp_release": 80, "comp_makeup": 2, "trans_on": true, "trans_attack": 10,
                    "trans_sustain": -40, "tune": 1, "dynamics": -50, "room_send": -2.1, "volume": 3.0 },
@@ -3471,17 +3471,17 @@
       "group": "Experimental",
       "tags": "Dark, Roomy, Soft",
       "kit": "open-source-drumkit",
-      "description": "Underwater drums: the highs filtered away, everything tuned far down, with slow echoes and a long, dark cathedral behind soft hits.",
+      "description": "Underwater drums: the highs filtered away, everything tuned far down, with a long, dark cathedral behind soft hits.",
       "makeup": "master_tape_output",
       "pieces": {
         "kick": { "eq_hpf": 25, "eq_low_freq": 50, "eq_low_gain": 4, "eq_mid1_freq": 280, "eq_mid1_gain": -4, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "eq_mid2_q": 0.8,
                   "comp_on": true, "comp_threshold": -20, "comp_ratio": 3, "comp_attack": 25, "comp_release": 130, "comp_makeup": 2, "tune": -4, "tone_lp": 2500, "room_send": -12 },
         "snare": { "dynamics": -20, "eq_hpf": 80, "eq_low_freq": 190, "eq_low_gain": 1, "eq_mid1_freq": 500, "eq_mid1_gain": -1, "eq_mid1_q": 1.0, "eq_mid2_freq": 4500, "eq_mid2_gain": 2,
                    "eq_mid2_q": 0.7, "comp_on": true, "comp_threshold": -24, "comp_ratio": 2.5, "comp_attack": 20, "comp_release": 160, "comp_makeup": 1.5, "tune": -5, "tone_lp": 2500,
-                   "room_send": -5.0, "delay_send": -10, "volume": 5.1 },
+                   "room_send": -5.0, "delay_send": -60, "volume": 5.1 },
         "toms": { "decay": 65, "eq_hpf": 50, "eq_low_freq": 100, "eq_low_gain": 1, "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid1_q": 1.0, "eq_mid2_freq": 2500, "eq_mid2_gain": 2,
-                  "eq_mid2_q": 0.8, "tune": -5, "tone_lp": 2500, "room_send": -8.7, "delay_send": -10 },
-        "hihat": { "eq_hpf": 200, "tune": -4, "tone_lp": 3500, "delay_send": -14, "volume": 3.5 },
+                  "eq_mid2_q": 0.8, "tune": -5, "tone_lp": 2500, "room_send": -8.7, "delay_send": -60 },
+        "hihat": { "eq_hpf": 200, "tune": -4, "tone_lp": 3500, "delay_send": -60, "volume": 3.5 },
         "cymbals": { "eq_hpf": 150, "tune": -6, "tone_lp": 3500, "room_send": -9 },
         "tom": { "volume": 1.6 },
         "floor_tom": { "volume": 1.9 },
