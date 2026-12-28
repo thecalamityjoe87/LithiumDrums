@@ -461,7 +461,7 @@ public:
                 expect (status.error.isEmpty(), status.error);
                 expectEquals (status.name, irs::builtIn()[i].name);
                 expect (status.seconds > 0.2f && status.rt60 > 0.02f, irs::builtIn()[i].name);   // the reverse one stops dead
-                expect (irs::builtIn()[i].licenseName.isNotEmpty(), "every IR has its licence");
+                expect (irs::builtIn()[i].licenseName.isNotEmpty(), "every IR has its license");
             }
 
             // Decay shortens it.

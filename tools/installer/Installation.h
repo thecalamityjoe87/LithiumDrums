@@ -53,7 +53,7 @@ class Installation
 {
 public:
     /** `payload` is the folder of files to install (next to the installer:
-        plugins/, standalone/, tools/, presets/, icons/, and the licence
+        plugins/, standalone/, tools/, presets/, icons/, and the license
         files). `version` is the version being installed. */
     Installation (juce::File payload, juce::String version);
 

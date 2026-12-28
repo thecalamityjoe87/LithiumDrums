@@ -13,7 +13,7 @@ namespace lithium::packs
 
 namespace
 {
-    const juce::String cancelled { "Cancelled" };
+    const juce::String cancelled { "Canceled" };
     constexpr int chunkSize = 1 << 20;
 
     // The LZMA SDK's allocator: plain malloc and free.

@@ -13,7 +13,7 @@
     "shareAlike": false,
     "files": ["README.md"]
   },
-  "licenseNote": "Real Music Media released the samples into the public domain on KVR in 2010: \"The samples and the mappings are completely in the public domain... You can do whatever you want to do with them.\" (The GPL licence in the GitHub repository covers its HISE plugin project, not the samples.)",
+  "licenseNote": "Real Music Media released the samples into the public domain on KVR in 2010: \"The samples and the mappings are completely in the public domain... You can do whatever you want to do with them.\" (The GPL license in the GitHub repository covers its HISE plugin project, not the samples.)",
   "credits": "The Open Source Drum Kit, recorded and released into the public domain by Real Music Media (realmusicmedia.net). Kept on GitHub by s1m0n-github.",
   "description": "An acoustic kit recorded at 96 kHz, in a stereo mix of each hit: kick, snare with rimshots, side-sticks, butt-end hits and snares off, three toms, hi-hat, crash, ride, and a gong.",
   "tags": ["acoustic", "rock", "stereo", "gong"],

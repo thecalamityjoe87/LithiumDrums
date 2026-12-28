@@ -935,7 +935,7 @@ juce::Result importDrumGizmo (const Options& options, std::vector<ImportedKit>& 
         pack.conversionNote = "The audio itself is unchanged. The velocity zones were derived from DrumGizmo's\n"
                               "per-sample power values, and the mics and pieces were renamed and regrouped.";
 
-        // Without a mapping, take the usual licence notices and recognise the licence in them.
+        // Without a mapping, take the usual license notices and recognize the license in them.
         if (pack.licenseFiles.isEmpty())
             for (const auto& f : first.root.findChildFiles (juce::File::findFiles, false))
                 if (f.getFileName().startsWithIgnoreCase ("license") || f.getFileName().startsWithIgnoreCase ("copying")
@@ -956,7 +956,7 @@ juce::Result importDrumGizmo (const Options& options, std::vector<ImportedKit>& 
         }
 
         if (pack.licenseName.isEmpty())
-            pack.warnings.add ("No licence found. Check the kit's terms before using or sharing it.");
+            pack.warnings.add ("No license found. Check the kit's terms before using or sharing it.");
 
         pack.shareAlike = mapping["license"]["shareAlike"].isVoid() ? pack.licenseName.containsIgnoreCase ("-SA")
                                                                     : (bool) mapping["license"]["shareAlike"];

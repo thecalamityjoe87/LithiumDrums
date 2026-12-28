@@ -12,7 +12,7 @@ dynamics, ghost notes and hi-hat pedal work included.
 
 ## Getting them
 
-With no grooves installed, the Grooves tab shows the dataset greyed out with
+With no grooves installed, the Grooves tab shows the dataset grayed out with
 a Download button (3 MB), which downloads, converts and installs it (see
 [packs.md](packs.md)); `LithiumImport --install groove-midi-dataset` does the
 same from a terminal. To convert a copy you downloaded yourself, unzip
@@ -99,7 +99,7 @@ Nothing is known about the files beyond what they say, so:
   are read.
 
 The imported pack is only on your computer. Whether you can share it depends
-on the licence of the files you imported.
+on the license of the files you imported.
 
 ## How the dataset becomes grooves
 
@@ -187,7 +187,7 @@ on their exact samples, interleaved with the host's MIDI.
 ## The groove pack format
 
 A groove pack is a folder in the grooves folder holding `grooves.json`, the
-MIDI files and the licence:
+MIDI files and the license:
 
 ```json
 {

@@ -23,6 +23,7 @@ public:
 
     std::function<void()> onEditPiece;
     std::function<void()> onOpenGrooves;
+    std::function<void (int slot)> onBrowsePieces;    // a slot's browse button
 
     /** The page whose groove selection the stage's groove card plays. */
     void setGroovesPage (GroovesPage&);

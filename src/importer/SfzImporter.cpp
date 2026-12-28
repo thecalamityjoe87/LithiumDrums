@@ -1034,7 +1034,7 @@ juce::Result importSfz (const Options& options, std::vector<ImportedKit>& result
         }
 
         if (pack.licenseName.isEmpty())
-            pack.warnings.add ("No licence found. Check the kit's terms before using or sharing it.");
+            pack.warnings.add ("No license found. Check the kit's terms before using or sharing it.");
 
         pack.shareAlike = mapping["license"]["shareAlike"].isVoid() ? pack.licenseName.containsIgnoreCase ("-SA")
                                                                     : (bool) mapping["license"]["shareAlike"];

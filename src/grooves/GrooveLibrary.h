@@ -10,7 +10,7 @@
 // Like kits, grooves live outside the source tree, in the user's grooves
 // folder (Settings::getGroovesFolder()), as groove packs: a folder with a
 // grooves.json manifest, the performances as standard MIDI files and the
-// licence. The importer makes one from a downloaded library (the Groove
+// license. The importer makes one from a downloaded library (the Groove
 // MIDI Dataset; see GrooveImporter.h). The format is in docs/grooves.md.
 //
 // A groove is one take, often minutes long. The page shows it as phrases of

@@ -21,7 +21,7 @@ namespace lithium::packs
 {
 
 /** Called now and then with how far it has got, 0..1. Returning false
-    cancels, and extract() fails with "Cancelled". */
+    cancels, and extract() fails with "Canceled". */
 using Progress = std::function<bool (double)>;
 
 /** Unpacks an archive into a folder (created if needed), going by its

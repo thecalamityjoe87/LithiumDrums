@@ -64,6 +64,9 @@ public:
     /** Shows a request. MainView makes it visible and gives it the focus. */
     void show (Request);
 
+    /** Passes the focus on to the text field, if there is one, to type at once. */
+    void focusGained (FocusChangeType) override;
+
     void paint (juce::Graphics&) override;
     bool keyPressed (const juce::KeyPress&) override;
 
@@ -81,11 +84,11 @@ private:
 };
 
 /** About Lithium Drums: a brand block on top (the app icon, name, version,
-    who made it, links to the project and the licence), then two tabs.
-    About says what it is, its licence (the copyright and no-warranty notice
+    who made it, links to the project and the license), then two tabs.
+    About says what it is, its license (the copyright and no-warranty notice
     the AGPL asks interactive programs to show) and what it's built with.
-    Credits lists the attribution and licence of every installed kit pack,
-    groove pack and built-in reverb IR, which their CC BY licences require. */
+    Credits lists the attribution and license of every installed kit pack,
+    groove pack and built-in reverb IR, which their CC BY licenses require. */
 class AboutPanel final : public OverlayPanel
 {
 public:
@@ -110,7 +113,7 @@ private:
     juce::Image icon;   // the app icon, rendered once at twice its drawn size
 
     std::unique_ptr<TabButton> aboutTabButton, creditsTabButton;
-    juce::TextButton websiteButton { "GitHub" }, licenseButton { "Licence" };
+    juce::TextButton websiteButton { "GitHub" }, licenseButton { "License" };
 
     std::unique_ptr<AboutTab> aboutTab;
     juce::Viewport creditsView;          // the Credits tab: a scrolling list

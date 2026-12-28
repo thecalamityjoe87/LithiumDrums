@@ -6,6 +6,8 @@
 //                                     [--mixer-channel piece:<n> | mic:<n> | fx:<module>]   (module: 0 Room .. 8 Limiter)
 //                                     [--swap <piece or slot-id>=<kit id>/<piece id>,...] [--midi-activity] [--preset <file>]
 //                                     [--import-folder <dir>]   (the groove import card for that folder; --click Import imports it)
+//                                     [--library library:<pack id> | style:<name> | yours | favorites | collection:<name>]
+//                                                               (the Library page, with that chosen on the left)
 //                                     render the editor to an image (needs a display, e.g. xvfb-run)
 //   LithiumDrumsTests --preset-sync <preset file>,... [--kit <folder>] [--image f.png]
 //                                     open the editor, load each preset in turn and check that every mixer
@@ -70,6 +72,7 @@
 #include "ui/Theme.h"
 #include "ui/GroovesPage.h"
 #include "ui/HeaderBar.h"
+#include "ui/LibraryPage.h"
 #include "ui/MixerPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -144,6 +147,7 @@ void operator delete[] (void* p, std::size_t) noexcept    { std::free (p); }
 
 //==============================================================================
 static bool recordTake = false, finishTake = false;   // --record and --record-done, with --snapshot
+static juce::String libraryScope;                     // --library, with --snapshot
 
 // Runs the real message loop (so the kit loader's result reaches the UI),
 // then renders the editor into a PNG and quits.
@@ -242,6 +246,16 @@ private:
             if (importFolder != juce::File())
                 if (auto* page = findComponent<lithium::GroovesPage> (*editor); page != nullptr && page->onImportFolder)
                     page->onImportFolder (importFolder);
+
+            // --library: the Library page with this chosen in its left column.
+            if (libraryScope.isNotEmpty())
+                if (auto* page = findComponent<lithium::LibraryPage> (*editor))
+                {
+                    if (auto* tab = findButton (*editor, "Library"))
+                        tab->setToggleState (true, juce::sendNotificationSync);
+
+                    page->showScope (libraryScope);
+                }
 
             // Several buttons may be given, comma-separated, and are clicked
             // in order. The header menu's items ("MIDI mapping", "Settings",
@@ -1344,7 +1358,7 @@ static int midiAudit (const juce::StringArray& args)
 
 /** The preset menu's panel on its own, as a picture: its call-out closes at
     once when the program isn't in front, so --click can't open it.
-      --preset-panel f.png [--scale 2] [--scope favorites] [--tags Dry,Tight] [--preset <file>] */
+      --preset-panel f.png [--scale 2] [--preset <file>] */
 static int writePresetPanel (const juce::StringArray& args)
 {
     using namespace lithium;
@@ -1357,16 +1371,9 @@ static int writePresetPanel (const juce::StringArray& args)
     if (const auto preset = option ("--preset"); preset.isNotEmpty())
         processor.setPresetFile (juce::File::getCurrentWorkingDirectory().getChildFile (preset));
 
-    const auto library = kitlibrary::scan (processor.getKitsFolder());
-    auto view = std::make_shared<PresetPanel::View>();
-    view->tags = presets::parseTags (option ("--tags"));
-
-    if (option ("--scope").isNotEmpty())
-        view->scope = option ("--scope");
-
     auto written = false;
     {
-        PresetPanel panel (processor, library, {}, view);
+        PresetPanel panel (processor, {});
         const auto image = panel.createComponentSnapshot (panel.getLocalBounds(), true, args.contains ("--scale") ? option ("--scale").getFloatValue() : 1.0f);
 
         // The call-out draws the panel's background.
@@ -2274,6 +2281,7 @@ int main (int argc, char* argv[])
 
     finishTake = args.contains ("--record-done");
     recordTake = finishTake || args.contains ("--record");
+    libraryScope = args.contains ("--library") ? args[args.indexOf ("--library") + 1] : juce::String();
 
     if (args.contains ("--snapshot"))
         return writeSnapshot (args);

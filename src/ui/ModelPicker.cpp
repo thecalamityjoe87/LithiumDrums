@@ -10,6 +10,9 @@ namespace lithium
 namespace
 {
     const juce::String dot (juce::CharPointer_UTF8 (" \xc2\xb7 "));   // a middle dot, in UTF-8
+
+    // A row's columns: the current one's dot, then the play button, up to playRight.
+    constexpr float dotWidth = 15.0f, playWidth = 20.0f, playRight = 10.0f + dotWidth + playWidth;
 }
 
 juce::String modelText (const KitInfo& kit, const KitPieceInfo& piece)
@@ -214,7 +217,7 @@ void ModelPicker::rebuild()
     rows.push_back ({ true, "This kit", {}, {} });
 
     if (owner.id.isNotEmpty())
-        rows.push_back ({ false, info->credits.name + dot + owner.name, {}, {} });
+        rows.push_back ({ false, info->credits.name + dot + owner.name, {}, {}, false, info->folder, owner.id });
 
     rows.push_back ({ false, "Empty", {}, {}, true });
 
@@ -243,7 +246,7 @@ void ModelPicker::rebuild()
                 headed = true;
             }
 
-            rows.push_back ({ false, p.name.isNotEmpty() ? p.name : p.id, kit.summary.id, p.id });
+            rows.push_back ({ false, p.name.isNotEmpty() ? p.name : p.id, kit.summary.id, p.id, false, kit.folder, p.id });
             ++models;
         }
     }
@@ -256,7 +259,7 @@ void ModelPicker::rebuild()
         notes = "This slot is empty. Choose a piece from any installed kit to fill it.";
 
     if (models == 0)
-        notes = "No other installed kit has a piece for this slot. Download more kits from Browse in the header.";
+        notes = "No other installed kit has a piece for this slot. Download more kits in the Library.";
 
     if (processor.isKitLoading())
         notes = "Loading...";
@@ -377,7 +380,19 @@ void ModelPicker::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bo
     }
     else
     {
-        text.removeFromLeft (15.0f);
+        text.removeFromLeft (dotWidth);
+    }
+
+    // The play button: lit under the mouse, and on the piece it played last.
+    const auto play = text.removeFromLeft (playWidth).withTrimmedRight (6.0f).getCentre();
+
+    if (r.canPlay())
+    {
+        const auto lit = heard == std::pair (r.folder, r.heardAs) || (hover && (float) list.getMouseXYRelative().x < playRight);
+        juce::Path triangle;
+        triangle.addTriangle (play.x - 3.5f, play.y - 5.0f, play.x - 3.5f, play.y + 5.0f, play.x + 5.0f, play.y);
+        g.setColour (lit ? colours::accent : colours::textMuted.withAlpha (hover ? 1.0f : 0.7f));
+        g.fillPath (triangle);
     }
 
     g.setColour (current ? colours::text : colours::text.withAlpha (0.85f));
@@ -385,8 +400,17 @@ void ModelPicker::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bo
     g.drawText (r.text, text, juce::Justification::centredLeft, true);
 }
 
-void ModelPicker::listBoxItemClicked (int row, const juce::MouseEvent&)
+void ModelPicker::listBoxItemClicked (int row, const juce::MouseEvent& e)
 {
+    if (juce::isPositiveAndBelow (row, (int) rows.size()) && rows[(size_t) row].canPlay() && (float) e.x < playRight)
+    {
+        const auto& r = rows[(size_t) row];
+        heard = { r.folder, r.heardAs };
+        processor.previewPiece (r.folder, r.heardAs);
+        list.repaint();
+        return;
+    }
+
     choose (row);
 }
 

@@ -1,5 +1,5 @@
 {
-  "comment": "Import mapping for the AVL Drumkits (SFZ versions), converted as the Basalt Kits pack. The AVL licence asks that a modified version of the library be distributed under a different name, so the pack and its kits are renamed; the credits and licence stay Glen MacArthur's. Each kit is one mono recording per piece, panned in the SFZ, so every piece gets a mic (mixer channel) of its own, panned to match. SFZ pans are from the drummer's seat; they are flipped to the audience's view of the kit stage. The hi-hat and cymbal chokes come from the SFZ's group/off_by settings.",
+  "comment": "Import mapping for the AVL Drumkits (SFZ versions), converted as the Basalt Kits pack. The AVL license asks that a modified version of the library be distributed under a different name, so the pack and its kits are renamed; the credits and license stay Glen MacArthur's. Each kit is one mono recording per piece, panned in the SFZ, so every piece gets a mic (mixer channel) of its own, panned to match. SFZ pans are from the drummer's seat; they are flipped to the audience's view of the kit stage. The hi-hat and cymbal chokes come from the SFZ's group/off_by settings.",
   "format": "sfz",
   "matches": [
     "Black_Pearl_2023_repack.sfz",
@@ -22,8 +22,8 @@
       "AVL-Drumkits CC-BY-SA License.pdf"
     ]
   },
-  "licenseNote": "From the AVL-Drumkits licence: \"The by-sa condition is imperative if you modify the samples themselves or create new sample libraries with this licensed product. However, produced music and other non-sample-library works can be licensed freely. Attribution means keeping all authors information and this readme-file or its content in the release. If you want to create a fork, a modified version, of this sample library you have to release and distribute it under a different name.\"",
-  "credits": "Based on AVL Drumkits, created by Glen MacArthur, 2015 (bandshed.net/avldrumkits). Renamed for this conversion, as the AVL licence asks of modified versions.",
+  "licenseNote": "From the AVL-Drumkits license: \"The by-sa condition is imperative if you modify the samples themselves or create new sample libraries with this licensed product. However, produced music and other non-sample-library works can be licensed freely. Attribution means keeping all authors information and this readme-file or its content in the release. If you want to create a fork, a modified version, of this sample library you have to release and distribute it under a different name.\"",
+  "credits": "Based on AVL Drumkits, created by Glen MacArthur, 2015 (bandshed.net/avldrumkits). Renamed for this conversion, as the AVL license asks of modified versions.",
   "description": "Compact, characterful acoustic kits converted from Glen MacArthur's AVL Drumkits: one mono recording per piece at five velocities.",
   "mics": "perPiece",
   "audienceView": true,

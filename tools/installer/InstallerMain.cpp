@@ -518,7 +518,7 @@ namespace
 
         Installation installation;
         juce::OwnedArray<ComponentRow> rows;
-        juce::HyperlinkButton licenseLink { "View licence", {} };
+        juce::HyperlinkButton licenseLink { "View license", {} };
         juce::TextButton installButton { "Install" }, removeButton { "Remove" }, openButton { "Open Lithium Drums" }, closeButton { "Close" };
 
         ConfirmOverlay confirm;

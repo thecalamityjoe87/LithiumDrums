@@ -81,7 +81,7 @@ private:
     juce::Rectangle<int> pieceCardArea;
     ModelButton model;
     StrikeButton strike;
-    ParamToggle crossfade { "Crossfade", "Crossfade between neighbouring velocity zones, so there's no step between them" };
+    ParamToggle crossfade { "Crossfade", "Crossfade between neighboring velocity zones, so there's no step between them" };
     ParamToggle mute { "M", "Mute this drum" }, solo { "S", "Solo this drum" };
     juce::Label chokeLabel { {}, "CHOKE" };
     ParamCombo choke;

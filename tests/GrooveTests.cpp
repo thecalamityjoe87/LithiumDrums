@@ -339,7 +339,7 @@ public:
             expectEquals (notes, (int) clip.hits.size(), "without a kit, every recorded note is written as it was");
         }
 
-        beginTest ("The Groove MIDI Dataset importer: names, bars, fills and licence");
+        beginTest ("The Groove MIDI Dataset importer: names, bars, fills and license");
         {
             const auto source = root.getChildFile ("gmd").getChildFile ("groove");
             source.createDirectory();

@@ -6,7 +6,7 @@
 
 ![The Kit page: a drum kit on stage in a studio room, with the selected piece and the groove player in the corners](docs/images/kit.jpg)
 
-VST3, CLAP, AU and a standalone app · Linux, Windows and macOS · Version 1.0.0 · Free software, [GNU AGPLv3](LICENSE)
+VST3, CLAP, AU and a standalone app · Linux, Windows and macOS · Version 1.1.0 · Free software, [GNU AGPLv3](LICENSE)
 
 By Isaac Joseph ([Calamity Audio](https://github.com/thecalamityjoe87)).
 
@@ -20,6 +20,12 @@ It's early software. Everything below works, but expect rough edges, and expect 
 
 ## What it can do
 
+### Start in the Library
+
+![The Library page: kit libraries and styles on the left, a picture of the chosen kit with its description and credits in the middle, and its sound presets on the right](docs/images/library.png)
+
+Pick a kit and its presets are right beside it. Click a drum in the picture to hear the kit, or a preset to load it, and keep trying others with the arrow keys while a groove plays. You can also look by style (every Jazz or Metal preset, whichever kit it plays), or search everything at once. Libraries you haven't downloaded yet are there too, with the presets they come with and a Download button, so you know what you'll get.
+
 ### Play a kit
 
 The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear it and select it, then set its level or jump to its settings from the card in the corner. The groove card in the other corner plays a groove through the kit without leaving the page. Sixteen kits come from the libraries, plus eighteen kit presets that reuse their recordings with other pieces, tunings or mics, and sound presets grouped by style (Rock, Jazz, Funk, Metal, Vintage, Lo-Fi and more).
@@ -29,6 +35,8 @@ The Kit page shows the loaded kit on a stage. Click any drum or cymbal to hear i
 ![The Slots view: a grid of 24 piece slots, each with a picture of the drum, its level and its source kit](docs/images/slots.png)
 
 Switch the Kit page to Slots and every kit becomes the same grid of 24 slots. Swap any piece for the same kind of piece from any kit you have installed (a different snare, a bigger floor tom, another ride), fill the empty slots with extra toms, cymbals or percussion, and save the result as a preset. "Ambience follows piece" brings the swapped piece's own overhead and room sound along with it.
+
+In each slot's list, the play button beside a piece lets you hear it before you change anything. The button in the slot's corner opens the piece browser: a window with a picture of every piece your kits have for that slot, where you can play each of its hits (a snare's center, rimshot and side stick, a hi-hat's open and closed) and use the one you like.
 
 ### Shape every drum
 
@@ -64,12 +72,6 @@ Every kit plays from the same MIDI map, so switching kits never changes what you
 
 For electronic kits, the hi-hat follows the pedal continuously, with chicks and foot splashes, and snare, ride and tom hits follow positional sensing. The E-Drums view calibrates the pedal and pads, with a monitor of the MIDI coming in.
 
-### Find and download kits
-
-![The kit browser: content packs on the left, kit and kit preset cards in the middle, and the selected kit's details and credits on the right](docs/images/browse.png)
-
-The kit browser shows every kit and kit preset, searchable by name, style or tag, with each one's credits. Libraries you haven't downloaded yet are there too, greyed out, with a Download button.
-
 ## Install
 
 Download the installer for your system from the [Releases](../../releases) page:
@@ -80,15 +82,15 @@ Download the installer for your system from the [Releases](../../releases) page:
 
 Each installer lets you pick the standalone app and the plugin formats. The installers aren't signed yet, so Windows may show a SmartScreen warning ("More info", then "Run anyway") and macOS may refuse to open it as coming from an unidentified developer (allow it under System Settings › Privacy & Security, Open Anyway). Signing for Windows is coming; see the [Code signing policy](#code-signing-policy).
 
-Then open Lithium Drums (in your DAW, rescan plugins and add it to an instrument track), press **Browse** in the header and download a kit. For rock, start with CrocellKit or Naked Drums.
+Then open Lithium Drums (in your DAW, rescan plugins and add it to an instrument track), and download a kit in the **Library** (the button beside the preset box; it opens there the first time). The Basalt Kits are a good start: 90 MB, with 22 presets. For rock and metal, get CrocellKit or Naked Drums.
 
 To play the standalone app from an electronic kit or MIDI keyboard, choose your audio output and MIDI input under Options › Audio/MIDI Settings. On Linux it can use ALSA or JACK (including PipeWire's JACK support); on Windows, WASAPI, DirectSound or ASIO (your interface's own ASIO driver, or ASIO4ALL) for the lowest latency; on macOS, Core Audio.
 
 ## The kits
 
-The kits and grooves aren't in this repository; they're free libraries by other people, and Lithium Drums downloads them for you. Open the kit browser (Browse, in the header): every library that isn't installed yet is there, greyed out, with a Download button. It fetches the library from its authors' site, converts it and deletes the download again, so there's nothing to unzip or keep around. The Grooves tab does the same for the grooves. From a terminal, `LithiumImport --list-packs` lists them and `LithiumImport --install <id>` (or `all`) installs one. How it works is in [docs/packs.md](docs/packs.md).
+The kits and grooves aren't in this repository; they're free libraries by other people, and Lithium Drums downloads them for you. The Library page lists every one that isn't installed yet under Get more, with a Download button. It fetches the library from its authors' site, converts it and deletes the download again, so there's nothing to unzip or keep around. The Grooves tab does the same for the grooves. From a terminal, `LithiumImport --list-packs` lists them and `LithiumImport --install <id>` (or `all`) installs one. How it works is in [docs/packs.md](docs/packs.md).
 
-| Library | Download | Licence |
+| Library | Download | License |
 |---|---|---|
 | DRSKit 2.1 (DrumGizmo) | 2.8 GB | CC BY 4.0 |
 | MuldjordKit 3 (DrumGizmo) | 2.5 GB | CC BY 4.0 |
@@ -96,7 +98,7 @@ The kits and grooves aren't in this repository; they're free libraries by other 
 | Naked Drums (Wilkinson Audio), metal and hard rock | 2.5 GB | CC BY 4.0 |
 | Virtuosity Drums 0.925 | 1.2 GB | CC0 |
 | Big Rusty Drums 1.100 (Karoryfer) | 620 MB | CC0 |
-| SM Drums 1.2 | 2.4 GB | free to use in your productions; no licence text |
+| SM Drums 1.2 | 2.4 GB | free to use in your productions; no license text |
 | The Open Source Drum Kit (Real Music Media), with a gong | 530 MB | public domain |
 | AVL Drumkits, as the Basalt Kits | 90 MB | CC BY-SA 3.0 |
 | Salamander Drumkit | 360 MB | CC BY-SA 3.0 |
@@ -107,29 +109,29 @@ Kits go into your kits folder: `~/.local/share/Lithium Drums/Kits` on Linux, `~/
 
 If you've downloaded a library yourself, `LithiumImport <folder>` converts it from the unpacked folder (for CrocellKit, the `CrocellKit` folder inside the zip; for The Open Source Drum Kit, the `the-open-source-drumkit-master` folder). On the same drive, the audio is hard-linked rather than copied, so the kits take no extra space, and deleting the download afterwards is fine.
 
-The kits' authors ask to be credited when you publish music made with them; the About dialog (About and credits, in the menu at the top right) shows the credits of every installed pack. SM Drums has no licence beyond its author's "use it in your productions", so don't pass that converted kit on. The Basalt Kits (from the AVL Drumkits), the Salamander kits and the Tchimera Drum Kit are share-alike: music you make with them is yours to license, but the converted kits themselves may only be passed on under the same licence, which is why each library is kept in a pack of its own.
+The kits' authors ask to be credited when you publish music made with them; the About dialog (About and credits, in the menu at the top right) shows the credits of every installed pack. SM Drums has no license beyond its author's "use it in your productions", so don't pass that converted kit on. The Basalt Kits (from the AVL Drumkits), the Salamander kits and the Tchimera Drum Kit are share-alike: music you make with them is yours to license, but the converted kits themselves may only be passed on under the same license, which is why each library is kept in a pack of its own.
 
 ## Using it
 
-The box in the middle of the header is the preset menu: your presets, the factory presets, and under "Start from a kit" every installed kit. The arrows either side step through them, and an asterisk shows when the sound has changed since it was saved. The two buttons to its left undo and redo changes to the sound: controls, kits, presets and swapped pieces, up to 100 steps (also Ctrl+Z and Ctrl+Shift+Z, or Cmd on a Mac, when the plugin has the keyboard; in a DAW the host often keeps those keys). Save your own with Save as...; presets go in a `Presets` folder next to the kits folder, one `.lithiumpreset` file each. In a DAW, the factory presets are also in the host's own preset (program) list, as "Rock: Arena Thunder" and so on, after "Custom", which stands for any other sound.
+The Library page is where to choose a sound: a kit library, a style, your own presets, favorites or collections on the left, and the presets for it on the right. The box in the middle of the header is a quick way to switch from any page: pick one of your kits, then load it as it comes or with one of its presets. It has your favorites and your own presets too. The arrows either side step through them, the crossing arrows in the box load one at random from the kits you have, and an asterisk shows when the sound has changed since it was saved. The two buttons to its left undo and redo changes to the sound: controls, kits, presets and swapped pieces, up to 100 steps (also Ctrl+Z and Ctrl+Shift+Z, or Cmd on a Mac, when the plugin has the keyboard; in a DAW the host often keeps those keys). Save your own with Save as...; presets go in a `Presets` folder next to the kits folder, one `.lithiumpreset` file each. In a DAW, the factory presets are also in the host's own preset (program) list, as "Rock: Arena Thunder" and so on, after "Custom", which stands for any other sound.
 
-In the preset menu, the left column picks what's listed: everything, your own presets, your favorites, a style, or a collection you've made ("Live set", "My album"). The tags under the search field narrow the list down by sound, such as Dry, Punchy or Warm. The up and down arrow keys load presets one after another with the menu still open, so you can compare them while a groove plays, and the die loads one at random from the ones listed. A star marks a favorite; right-click a preset to put it in a collection, or a collection to pin, rename or delete it. Tags... describes your own presets.
+On the Library page, the search looks through every preset and kit, and the tags under it narrow the list down by sound, such as Dry, Punchy or Warm. The up and down arrow keys load presets one after another, so you can compare them while a groove plays (the drop-down does this too). Click the ? beside a preset to read what it sounds like, its style and the kit it plays. The star next to it marks a favorite. Right-click a preset to put it in a collection ("Live set", "My album") or, for your own presets, to rename, tag or delete it; right-click a collection to pin, rename or delete it.
 
 Every kit plays from the same MIDI map, Lithium Standard: General MIDI plus a fixed note for every other kind of hit. Cymbals are choked by notes 85-92, also the same on every kit. The MIDI panel (MIDI mapping, in the menu at the top right of the header; the menu button flashes as notes arrive) also offers each library's own map, General MIDI and the e-kit maps. Learn remaps any articulation; Save as keeps the map for other projects, and Set as default starts every new instance with it. E-kit settings belong to the MIDI map, not to presets, so loading a preset never changes your hardware setup.
 
-On the Grooves page, pick a style and a groove, then click any phrase or fill tile to hear it. The die beside the search field plays a random one from the grooves listed. With the tempo on Host it follows your project's tempo and stays in step while the project plays. Drag a tile (or the Drag MIDI handle) onto a track to get its MIDI, written in the notes of whichever MIDI map you use. Rec records your own playing, with a count-in and a click, and keeps each take under My Takes with the other grooves. Import, next to Rescan, adds a folder of your own MIDI grooves (or a pack from elsewhere) to the page, styled by its folders ([docs/grooves.md](docs/grooves.md)).
+On the Grooves page, pick a style and a groove, then click any phrase or fill tile to hear it. The crossing arrows beside the search field play a random one from the grooves listed. With the tempo on Host it follows your project's tempo and stays in step while the project plays. Drag a tile (or the Drag MIDI handle) onto a track to get its MIDI, written in the notes of whichever MIDI map you use. Rec records your own playing, with a count-in and a click, and keeps each take under My Takes with the other grooves. Import, next to Rescan, adds a folder of your own MIDI grooves (or a pack from elsewhere) to the page, styled by its folders ([docs/grooves.md](docs/grooves.md)).
 
 For mixing in a DAW, enable the plugin's sixteen stereo aux outs in the host, then pick an output for each channel in the Mixer; several can share one, such as all the toms on Aux 4. The plugin adds no latency unless you switch on the limiter's lookahead on the FX page, which adds 2 ms and tells the host.
 
 Kits over 512 MB stream from disk. The first time one streams, its audio is decoded into a stream cache (`~/.cache/Lithium Drums/Stream Cache` on Linux, `~/Library/Caches/...` on macOS, `%LOCALAPPDATA%\Lithium Drums\Stream Cache` on Windows), which takes a few seconds and about as much disk space as the kit takes in RAM. The header says "Caching" while that happens; after that the kit loads in a fraction of a second. Settings (in the menu at the top right of the header) has the streaming mode, the preload size, a button to clear the cache, and the kits folder. Muting a mic for a couple of seconds unloads it from memory.
 
-## Licence and credits
+## License and credits
 
 Lithium Drums is Copyright (C) 2026 Isaac Joseph. It is free software: you can redistribute it and change it under the terms of the GNU Affero General Public License, version 3, in [LICENSE](LICENSE). It comes with no warranty.
 
-The packages also carry `THIRD-PARTY-NOTICES.txt`, the copyright notices and licences of the code built into the program (JUCE and the libraries it includes, the VST3 SDK, CLAP, the LZMA SDK) and of the fonts. `scripts/third-party-notices.py` writes it from the licence files of the downloaded dependencies, so it follows their versions.
+The packages also carry `THIRD-PARTY-NOTICES.txt`, the copyright notices and licenses of the code built into the program (JUCE and the libraries it includes, the VST3 SDK, CLAP, the LZMA SDK) and of the fonts. `scripts/third-party-notices.py` writes it from the license files of the downloaded dependencies, so it follows their versions.
 
-The grooves are the Groove MIDI Dataset's drummers', under CC BY 4.0; the About dialog credits them. The Room reverb's Seminar Room IR is from the HOMULA-RIR dataset (Politecnico di Milano, CC BY 4.0); its other IRs are synthesized by `tools/irgen` and are CC0. The fonts (Barlow, Barlow Condensed, IBM Plex Mono) are under the SIL Open Font License; see `assets/fonts/`. JUCE is dual-licensed under the AGPLv3 and a commercial licence. The kits are their authors', under the licences in the table above.
+The grooves are the Groove MIDI Dataset's drummers', under CC BY 4.0; the About dialog credits them. The Room reverb's Seminar Room IR is from the HOMULA-RIR dataset (Politecnico di Milano, CC BY 4.0); its other IRs are synthesized by `tools/irgen` and are CC0. The fonts (Barlow, Barlow Condensed, IBM Plex Mono) are under the SIL Open Font License; see `assets/fonts/`. JUCE is dual-licensed under the AGPLv3 and a commercial license. The kits are their authors', under the licenses in the table above.
 
 ## Code signing policy
 
@@ -142,7 +144,7 @@ Team roles:
 - Committers and reviewers: [Isaac Joseph](https://github.com/thecalamityjoe87)
 - Approvers: [Isaac Joseph](https://github.com/thecalamityjoe87)
 
-Privacy: Lithium Drums sends no information about you or your use of it. It connects to the internet only when you ask it to: to download a kit or groove library from its authors' site (Browse, then Download, or `LithiumImport --install`), and to open a link in your web browser.
+Privacy: Lithium Drums sends no information about you or your use of it. It connects to the internet only when you ask it to: to download a kit or groove library from its authors' site (Download, in the Library, or `LithiumImport --install`), and to open a link in your web browser.
 
 ## Development
 
@@ -216,14 +218,14 @@ The pictures of the kit live in two trees with the same folders: `assets/render-
 
 | Folder | What's in it |
 |---|---|
-| `stage/` | the stage's layers (one per piece, plus `base` for stands and floor), the studio room behind them, and `layout.json` (where each layer sits) |
+| `stage/` | the stage's layers (one per piece, plus `base` for stands and floor), the rooms behind them (`room` is the studio, `room-<name>` the others), and `layout.json` (where each layer sits) |
 | `finishes/<kit id>/` | a kit's own finish of its drums, cropped to the same rectangles as the stage layers |
 | `slots/` | every slot card's picture: `slot-<piece>` in the default finish and `finish-<kit id>-slot-<piece>` in each kit's finish |
 | `mics/` | the mic renders for the Edit page's Mics card, and `mics.json` |
 
 The embedded resources are found by file name alone, so every name has to be unique across the folders (hence the `slot-` and `finish-<kit id>-` prefixes). After changing anything in `render-sources/`, run `scripts/make-webp.sh` (needs ImageMagick) to update `renders/`; both trees are committed, so the build needs neither Blender nor ImageMagick.
 
-`assets/blender-kit.py` built the stage layers and the slot pictures. To render the kit in another finish (the `finish` argument is the shell colour in linear RGB), run it with Blender in both modes, then crop the results into place and make the WebP copies:
+`assets/blender-kit.py` built the stage layers and the slot pictures. To render the kit in another finish (the `finish` argument is the shell color in linear RGB), run it with Blender in both modes, then crop the results into place and make the WebP copies:
 
 ```
 blender -b -P assets/blender-kit.py -- mode=layers scale=0.75 samples=128 finish=0.05,0.1,0.3
@@ -240,5 +242,12 @@ The studio room behind the kit doesn't need Blender. `tools/roomgen/RoomGenerato
 
 ```
 build/release/LithiumRoomGen_artefacts/Release/LithiumRoomGen assets/render-sources/stage --preview room-preview.jpg
+scripts/make-webp.sh
+```
+
+The other rooms (garage, club, warehouse and attic) are Blender scenes with the same camera, in `assets/blender-rooms.py`. `rooms` in `assets/kit-finishes.json` says which kit stands in which; the rest are in the studio. `roomLight` there gives each room's light, which the plugin puts on the kit, as its layers are all rendered in the same white light. To render one again:
+
+```
+blender -b -P assets/blender-rooms.py -- room=garage scale=0.75 samples=80 out=assets/render-sources/stage/room-garage.png
 scripts/make-webp.sh
 ```

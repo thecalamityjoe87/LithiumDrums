@@ -1,7 +1,7 @@
 # Lithium Drums kit format
 
 A kit is a folder containing a `kit.json` manifest, the audio files it refers
-to (WAV or FLAC), and its licence. A kit preset is a folder with only a
+to (WAV or FLAC), and its license. A kit preset is a folder with only a
 `kit.json`, which plays another kit's audio with its own choices (see "Kit
 presets"). Kits live in the user's kits folder, grouped in content packs (see
 "Content packs"), never in this repository:
@@ -58,23 +58,23 @@ format of the first prototype) is no longer read.
 Unknown keys are ignored, so tools can add their own (the importer records an
 `importedFrom` block, for example).
 
-## Metadata and licence
+## Metadata and license
 
 | Key           | Required | Meaning |
 |---------------|----------|---------|
 | `formatVersion` | yes    | `2` |
 | `type`        | no       | `"kit"` (the default) or `"preset"` (see "Kit presets"). |
 | `id`          | no       | A stable id: presets name their base kit by it, and projects save it to find the kit again if its folder moves. Letters, digits, `_`, `-`, `.`. Defaults to the folder name, lower-cased. |
-| `name`        | yes      | Shown in the kit menu, the kit browser and the About dialog. |
-| `tags`        | no       | Words the kit browser shows and searches (`"jazz"`, `"brushes"`). |
-| `stats`       | no       | Written by the importer for the kit browser: `pieces`, `mics`, `hits`, and `ramBytes` (sample data in RAM with every mic loaded). Never needed to play the kit. |
+| `name`        | yes      | Shown in the preset menu, the Library page and the About dialog. |
+| `tags`        | no       | Words the Library's search finds the kit by (`"jazz"`, `"brushes"`). |
+| `stats`       | no       | Written by the importer for the Library page: `pieces`, `mics`, `hits`, and `ramBytes` (sample data in RAM with every mic loaded). Never needed to play the kit. |
 | `author`, `sourceUrl`, `credits`, `description` | no | Shown in the About dialog. |
-| `license`     | no*      | `{ "name", "url", "file", "shareAlike" }`. `file` is the licence text inside the kit folder; `shareAlike` marks licences like CC BY-SA, whose adaptations must keep the licence (worked out from the name if left out). |
+| `license`     | no*      | `{ "name", "url", "file", "shareAlike" }`. `file` is the license text inside the kit folder; `shareAlike` marks licenses like CC BY-SA, whose adaptations must keep the license (worked out from the name if left out). |
 | `sampleRate`  | yes      | Every audio file must be at this rate. The engine resamples to the host's rate. |
 
 \* Optional for the format, but required in practice for any kit made from
-someone else's recordings. Creative Commons Attribution licences require the
-author, source and licence to be credited; the About dialog shows them for
+someone else's recordings. Creative Commons Attribution licenses require the
+author, source and license to be credited; the About dialog shows them for
 every installed kit, and the importer always fills them in.
 
 ## Mics
@@ -93,7 +93,7 @@ the mixer.
 | `invertPolarity` | Flip the mic's polarity (some kits have out-of-phase snare mics). |
 
 The mixer's own volume and pan controls are trims on top of the kit's
-defaults, so 0 dB and centre mean "as the kit was mixed". A kit has at most
+defaults, so 0 dB and center mean "as the kit was mixed". A kit has at most
 24 mics.
 
 ## Pieces, articulations and zones
@@ -142,10 +142,10 @@ MIDI maps find an articulation, and tell the e-kit controllers what it is (see
 |------------|---------|
 | `openness` | Hi-hats: the articulation's step on the pedal's openness ladder, 0 (closed) to 1 (fully open). |
 | `stroke`   | Hi-hats: `"tip"` (bow hits) or `"shank"` (edge hits). Default `tip`. |
-| `position` | Drums and cymbals: the strike position, 0 (centre, or near the bell) to 1 (edge). A ride with several bow recordings uses this to follow positional sensing. |
+| `position` | Drums and cymbals: the strike position, 0 (center, or near the bell) to 1 (edge). A ride with several bow recordings uses this to follow positional sensing. |
 | `positionRange` | Optional, `[low, high]` within 0..1: the positions this articulation plays alone. Between one articulation's range and the next, the two crossfade. Without it, each position plays alone to 35% of the way to its neighbours. Implies `position` (the middle of the range) if that isn't given. |
 
-A snare recorded at the centre and off-centre, where the off-centre hit should
+A snare recorded at the center and off-center, where the off-center hit should
 take over from just under halfway:
 
 ```json
@@ -154,7 +154,7 @@ take over from just under halfway:
 ```
 
 Hits at 0.2-0.4 blend the two. Kits without positional recordings still follow
-positional sensing: the engine filters the centre hit towards the edge, and a
+positional sensing: the engine filters the center hit towards the edge, and a
 ride's bow blends towards its own `edge` hit (see [midi.md](midi.md)).
 
 **Zones** split the velocity range 1-127. They must not overlap; a velocity in
@@ -185,7 +185,7 @@ phase-coherent. A hit can be written in four ways:
 2. **`{ "file", "channelMap" }`**: a multichannel file with its own map.
 3. **A list of those**: when a hit's mics are spread over several multichannel files.
 4. **`{ "files": { "<mic>": "file.wav" } }`**: one file per mic. A stereo mic's
-   file has two channels; a mono file on a stereo mic plays centred.
+   file has two channels; a mono file on a stereo mic plays centered.
 
 Any of the object forms can add `"start"`: frames to skip at the start of the
 file, for recordings with pedal noise or silence before the hit (SFZ's
@@ -194,7 +194,7 @@ hit still plays from one shared position, counted from its own start.
 
 A channel map gives, for each mic, the file channel (1-based) for a mono mic,
 or `[left, right]` for a stereo one. A single number on a stereo mic plays that
-channel centred. Mics missing from a hit's map stay silent for that hit (the
+channel centered. Mics missing from a hit's map stay silent for that hit (the
 kick drum might not reach the floor tom mic, for instance).
 
 Paths are relative to the kit folder and can't leave it.
@@ -318,8 +318,8 @@ before this (project state version 1, `.lithiumpreset` format 1) stored their
 values on top of the preset's changes; they get the changes added when they
 are loaded (`params::addKitStarts`), so they play as they did.
 
-The credits and licence are always the base kit's: the About dialog and the
-kit browser show them for the preset, with "Kit preset of DRSKit Full". A preset of
+The credits and license are always the base kit's: the About dialog and the
+Library page show them for the preset, with "Kit preset of DRSKit Full". A preset of
 a share-alike kit is an adaptation of it too, so it belongs in the same pack.
 
 ## Piece swapping
@@ -327,7 +327,8 @@ a share-alike kit is an adaptation of it too, so it belongs in the same pack.
 Any piece of the loaded kit can play another installed kit's recordings of the
 same kind of drum: MuldjordKit's snare in DRSKit, say. Pick it from the piece's
 model button (on the Kit tab's selected-piece card and slots, and in the Edit
-tab's piece bar). A swap is a choice the user makes, not part of a kit: it's saved with
+tab's piece bar). The play buttons in its list mix one hit straight from the other kit's files, at that kit's own
+levels and pans, without swapping anything (`src/engine/PiecePreview.h`). A swap is a choice the user makes, not part of a kit: it's saved with
 the project and in presets, as the piece's id, the other kit's id and that
 kit's piece id. Nothing about it is written into either kit.
 
@@ -432,7 +433,7 @@ with them (matched by piece id), and an added piece starts at the defaults.
 ## Content packs
 
 Every import writes a content pack: a folder in the kits folder with a
-`pack.json`, the licence, and one subfolder per kit or preset.
+`pack.json`, the license, and one subfolder per kit or preset.
 
 ```
 Kits/
@@ -456,18 +457,18 @@ Kits/
 
 A mapping can give a pack and its kits names of their own. The AVL Drumkits
 become the Basalt Kits pack (Onyx, Garnet, Amber, Amber Rods, Cobblestone),
-because the AVL licence asks that modified versions be distributed under a
-different name; the credits and licence still name Glen MacArthur's AVL
+because the AVL license asks that modified versions be distributed under a
+different name; the credits and license still name Glen MacArthur's AVL
 Drumkits.
 
-The kit browser and the kit menu group kits by pack, and the About dialog
+The Library page and the preset menu group kits by pack, and the About dialog
 shows one credits card per pack. Kits can also sit directly in the kits folder
 (without a pack); they're listed under "Other kits".
 
-A pack is the unit to pass on. That matters most for share-alike licences
+A pack is the unit to pass on. That matters most for share-alike licenses
 (CC BY-SA): a converted kit is an adaptation of the library it came from, and
-must be shared under the same licence. Keeping each library in its own pack,
-with its licence beside it, keeps share-alike content apart from everything
+must be shared under the same license. Keeping each library in its own pack,
+with its license beside it, keeps share-alike content apart from everything
 else (the plugin included) and easy to pass on correctly. The pack's
 `LICENSE.txt` says so in plain words. Every kit folder also has its own
 `LICENSE.txt` and the library's original notice, so a kit copied out of its
@@ -489,7 +490,7 @@ LithiumImport <folder, drumkit.xml or .sfz> [--kits-folder <dir>] [--mapping <fi
 ```
 
 Both importers fill in the same in-memory description of a pack (kits,
-presets, licence), which one writer turns into files. The writer parses every
+presets, license), which one writer turns into files. The writer parses every
 `kit.json` it writes back in, so a conversion that wouldn't load fails at
 import time, and fills in the `stats` from the audio files' headers.
 
@@ -505,7 +506,7 @@ these keys:
 | `pack`          | `{ "id", "name" }` of the content pack. |
 | `author`, `sourceUrl`, `credits`, `description` | The library's credits. |
 | `license`       | `{ "name", "url", "shareAlike", "files" }`; `files` are the library's own notices, copied as `Original <name>`. |
-| `licenseNote`   | Terms the library adds to its licence, quoted in `LICENSE.txt`. |
+| `licenseNote`   | Terms the library adds to its license, quoted in `LICENSE.txt`. |
 | `levelDb`       | Lowers every mic's default fader by the same amount, for headroom. |
 | `presets`       | Kit presets to write with the kits (in the format above; `base` is a kit id from this mapping). |
 
@@ -523,7 +524,7 @@ same recordings: same pieces, same samples.
   `channelmap` that renames the instrument's channels to kit channels.
   Instruments in the same `group` choke each other (normally the hi-hat). The
   newer format (DrumGizmo 0.9.17 and later) adds a `<metadata>` block (title,
-  author, licence, website) and explicit `<chokes>`; older kits, including
+  author, license, website) and explicit `<chokes>`; older kits, including
   DRSKit and MuldjordKit, only have `name` and `description` attributes.
 - **Instrument XMLs**, each listing samples. A sample has a `power` value and
   an `audiofile` per channel: a file and a 1-based `filechannel`. In practice
@@ -613,7 +614,7 @@ Without a mapping, the importer works it out from names: room and overhead
 channel pairs ending in L/R become stereo mics, every other channel a mono
 close mic; each instrument becomes a piece with a role guessed from its name;
 instruments sharing a choke group become articulations of one piece, where
-those named "open" are choked by the others; and the licence is recognised
+those named "open" are choked by the others; and the license is recognized
 from the kit's metadata or its README.
 
 # Importing SFZ instruments
@@ -764,8 +765,8 @@ by the mapping's `marker`, a file that's there in every copy of the library.
 
 # What an import writes
 
-- `pack.json`, `LICENSE.txt` (attribution, licence, what the conversion
-  changed, and for share-alike licences what that means) and the library's own
+- `pack.json`, `LICENSE.txt` (attribution, license, what the conversion
+  changed, and for share-alike licenses what that means) and the library's own
   notices as `Original <name>`.
 - A folder per kit with `kit.json`, its own `LICENSE.txt` and notice, and
   `audio/`: the kit's audio files at their original relative paths. They are

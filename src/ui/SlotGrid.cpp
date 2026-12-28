@@ -33,23 +33,22 @@ namespace
         on the stage). The nth rack tom or crash alternates between the
         stage's two, so neighbouring cards differ. Null for percussion there's
         no render of. */
-    juce::Image pictureFor (const KitPieceInfo& piece, int nth)
+    juce::Image findPicture (const juce::String& kitId, PieceRole role, const juce::String& id, const juce::String& pieceName, int nth)
     {
         const char* name = nullptr;
-        const auto role = piece.role;
-        const auto words = (piece.id + " " + piece.name).toLowerCase();
+        const auto words = (id + " " + pieceName).toLowerCase();
 
         // Some kits play hand percussion from a drum's slot (Cobblestone's
         // cajon is its kick, its large conga its floor tom), so these go by
         // what they are, not the role they fill.
         if (words.contains ("cajon"))
-            return kitart::slotPicture (piece.recordedIn, "cajon");
+            return kitart::slotPicture (kitId, "cajon");
 
         if (words.contains ("conga"))
-            return kitart::slotPicture (piece.recordedIn, words.contains ("large") || words.contains ("low") ? "conga-large" : "conga-small");
+            return kitart::slotPicture (kitId, words.contains ("large") || words.contains ("low") ? "conga-large" : "conga-small");
 
         if (words.contains ("tambourine"))
-            return kitart::slotPicture (piece.recordedIn, "tambourine");
+            return kitart::slotPicture (kitId, "tambourine");
 
         switch (role)
         {
@@ -58,7 +57,7 @@ namespace
             case PieceRole::hihat:    name = "hihat"; break;
             case PieceRole::tom:      name = nth % 2 == 0 ? "tom1" : "tom2"; break;
             case PieceRole::floorTom: name = "floor"; break;
-            case PieceRole::crash:    name = isSplash (piece) ? "splash" : nth % 2 == 0 ? "crash" : "crash2"; break;
+            case PieceRole::crash:    name = kitslots::isSplash (role, id, pieceName) ? "splash" : nth % 2 == 0 ? "crash" : "crash2"; break;
             case PieceRole::ride:     name = "ride"; break;
             case PieceRole::china:    name = "china"; break;
             case PieceRole::other:
@@ -70,7 +69,7 @@ namespace
             return {};
 
         // In the finish of the kit the piece's recordings come from.
-        return kitart::slotPicture (piece.recordedIn, name);
+        return kitart::slotPicture (kitId, name);
     }
 
     bool isCymbal (PieceRole role) noexcept
@@ -82,6 +81,7 @@ namespace
 
     constexpr int labelHeight = 18, modelHeight = 24, buttonRow = 22, faderWidth = 18;
     constexpr int readoutHeight = 11, readoutWidth = 44;   // the volume's value, under the fader
+    constexpr int browseSize = 22;
     constexpr int faderInset = 6;   // the fader in from the card's edge, so its value centred under it clears the edge
 
     // Below this a card puts its model button and buttons on one row.
@@ -97,17 +97,58 @@ juce::Image SlotGrid::pictureFor (const KitInfo& info, int pieceIndex)
     for (const auto& other : info.pieces)
         nth += other.role == piece.role && other.slot < piece.slot ? 1 : 0;
 
-    return lithium::pictureFor (piece, nth);
+    return findPicture (piece.recordedIn, piece.role, piece.id, piece.name, nth);
 }
+
+juce::Image SlotGrid::pictureFor (const juce::String& kitId, PieceRole role, const juce::String& pieceId, const juce::String& pieceName, int nth)
+{
+    return findPicture (kitId, role, pieceId, pieceName, nth);
+}
+
+//==============================================================================
+/** The button in a slot's corner: four little squares, for the pieces laid
+    out in the browser it opens. */
+class BrowseButton final : public juce::Button
+{
+public:
+    explicit BrowseButton (const juce::String& slotName) : juce::Button ("Browse " + slotName)
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    }
+
+    void paintButton (juce::Graphics& g, bool isMouseOver, bool isDown) override
+    {
+        using namespace theme;
+        const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+
+        if (isMouseOver || isDown || hasKeyboardFocus (false))
+        {
+            g.setColour (isDown ? colours::borderStrong : colours::raisedHigh);
+            g.fillRoundedRectangle (bounds, cornerRadius - 1.0f);
+            g.setColour (hasKeyboardFocus (false) ? colours::focus : colours::borderStrong);
+            g.drawRoundedRectangle (bounds, cornerRadius - 1.0f, 1.0f);
+        }
+
+        g.setColour (isMouseOver ? colours::accent : colours::textMuted);
+
+        for (const auto x : { -5.5f, 1.0f })
+            for (const auto y : { -5.5f, 1.0f })
+                g.fillRoundedRectangle (bounds.getCentreX() + x, bounds.getCentreY() + y, 4.5f, 4.5f, 1.0f);
+    }
+};
 
 //==============================================================================
 class SlotGrid::Card final : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     Card (LithiumDrumsProcessor& p, const std::shared_ptr<const KitInfo>& info, int slotIndex)
-        : processor (p), slot (slotIndex), model (p)
+        : processor (p), slot (slotIndex), browse (kitslots::all()[(size_t) slotIndex].name), model (p)
     {
         using namespace theme;
+
+        browse.setTooltip (juce::String (kitslots::all()[(size_t) slot].name) + ": see and hear every piece your kits have for this slot");
+        browse.onClick = [this] { if (onBrowse) onBrowse(); };
+        addAndMakeVisible (browse);
 
         for (size_t i = 0; i < info->pieces.size(); ++i)
             if (info->pieces[i].slot == slot)
@@ -161,6 +202,8 @@ public:
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
         setTooltip (name + ": click to play");
     }
+
+    std::function<void()> onBrowse;
 
     /** The piece in the slot (an index into the kit's pieces), or -1 if it's empty. */
     int getPiece() const noexcept    { return piece; }
@@ -239,7 +282,7 @@ public:
         auto area = getLocalBounds().reduced (space::md, space::sm);
         g.setColour (colours::text);
         drawTrackedText (g, name.toUpperCase(), label (13.5f, Weight::semibold), 0.1f,
-                         area.removeFromTop (labelHeight).toFloat(), juce::Justification::centred);
+                         area.removeFromTop (labelHeight).reduced (browseSize - space::sm, 0).toFloat(), juce::Justification::centred);
 
         // The piece's render, scaled down to fit (never up, so it stays sharp).
         if (picture.isValid())
@@ -277,6 +320,7 @@ public:
     void resized() override
     {
         using namespace theme;
+        browse.setBounds (space::xs, space::xs, browseSize, browseSize);
 
         if (piece < 0)
             return;
@@ -336,7 +380,7 @@ private:
         auto area = getLocalBounds().reduced (space::md, space::sm);
         g.setColour (colours::textMuted);
         drawTrackedText (g, name.toUpperCase(), label (13.5f, Weight::semibold), 0.1f,
-                         area.removeFromTop (labelHeight).toFloat(), juce::Justification::centred);
+                         area.removeFromTop (labelHeight).reduced (browseSize - space::sm, 0).toFloat(), juce::Justification::centred);
 
         // A plus over "Add".
         const auto centre = area.toFloat().getCentre();
@@ -359,6 +403,7 @@ private:
     double flashUntil = 0.0;
     juce::Rectangle<int> pictureArea, readoutArea;   // set by resized()
 
+    BrowseButton browse;
     ModelButton model;
     ControlSlider volume;
     juce::TextButton mute { "M" }, solo { "S" };
@@ -391,6 +436,7 @@ void SlotGrid::setKit (std::shared_ptr<const KitInfo> info, juce::Rectangle<int>
         for (int slot = 0; slot < kitslots::numSlots; ++slot)
         {
             cards.push_back (std::make_unique<Card> (processor, kit, slot));
+            cards.back()->onBrowse = [this, slot] { if (onBrowse) onBrowse (slot); };
             addAndMakeVisible (*cards.back());
         }
 

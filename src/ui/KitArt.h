@@ -26,6 +26,17 @@ juce::Image load (const juce::String& fileName);
     finish with (an alias in kit-finishes.json). */
 juce::String finishFor (const juce::String& kitId);
 
+/** The room a kit stands in: "studio", or the one kit-finishes.json gives it ("rooms"). */
+juce::String roomFor (const juce::String& kitId);
+
+/** The picture of a kit's room, behind the stage. */
+juce::Image roomPicture (const juce::String& kitId);
+
+/** A copy of a stage layer in a room's light. The layers are all rendered in
+    the same bright white light, which looks pasted on in a dim room (see
+    "roomLight" in kit-finishes.json). */
+juce::Image litFor (const juce::String& room, const juce::Image& layer);
+
 /** A stage layer ("kick", "tom1", ...) in a kit's finish, or the default. */
 juce::Image stageLayer (const juce::String& kitId, const juce::String& renderKey);
 

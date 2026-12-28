@@ -14,7 +14,7 @@ namespace lithium
 
 class ConvolutionReverb;
 
-/** One built-in IR, with the credits its licence asks for. */
+/** One built-in IR, with the credits its license asks for. */
 struct IrInfo
 {
     juce::String id, name, file, description, author, source, sourceUrl, licenseName, licenseUrl, changes;

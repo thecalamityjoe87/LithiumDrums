@@ -92,7 +92,7 @@ namespace
 
         if (pack.shareAlike)
             text << "\nThis conversion is an adaptation of the original library, so it is licensed under the same\n"
-                 << "licence, " << pack.licenseName << ". If you pass it on, pass it on under that licence and with\n"
+                 << "license, " << pack.licenseName << ". If you pass it on, pass it on under that license and with\n"
                  << "this notice, as a content pack of its own. The authors state that the share-alike condition\n"
                  << "applies to the samples and to sample libraries made from them, not to music made with them.\n";
 
@@ -122,7 +122,7 @@ namespace
             if (source.existsAsFile() && source.copyFileTo (target))
                 copied.add (target.getFileName());
             else
-                warnings.addIfNotAlreadyThere ("Licence file \"" + name + "\" not found in the source");
+                warnings.addIfNotAlreadyThere ("License file \"" + name + "\" not found in the source");
         }
 
         return copied;
@@ -541,7 +541,7 @@ namespace
         if (sampleRate <= 0.0)
             fail (kit.name + ": no audio found");
 
-        // --- Licence --------------------------------------------------------------
+        // --- License --------------------------------------------------------------
         juce::StringArray kitOriginals;
 
         for (const auto& name : originals)

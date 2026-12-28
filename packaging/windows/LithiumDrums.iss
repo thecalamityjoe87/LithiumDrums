@@ -6,7 +6,7 @@
 ; THIRD-PARTY-NOTICES.txt and README.md.
 ;
 ; The wizard: welcome (what Lithium Drums is and the two ways to use it),
-; licence, components (standalone app, VST3, CLAP, the kit importer), Start
+; license, components (standalone app, VST3, CLAP, the kit importer), Start
 ; menu and desktop shortcuts, install, and a finish page that offers to open
 ; the standalone app.
 
@@ -61,7 +61,7 @@ WizardSmallImageFile={#Assets}\installer-small.bmp,{#Assets}\installer-small-2x.
 #endif
 
 [Messages]
-WelcomeLabel2=This installs [name/ver] by {#Company}.%n%nLithium Drums works two ways:%n%n  - as a plugin (VST3 or CLAP) inside your DAW, on an instrument track;%n  - as a standalone app, with no DAW needed: play it from an e-kit or MIDI keyboard.%n%nThe drum kits aren't in this installer. Open Lithium Drums and pick one in the kit browser; it downloads it for you.
+WelcomeLabel2=This installs [name/ver] by {#Company}.%n%nLithium Drums works two ways:%n%n  - as a plugin (VST3 or CLAP) inside your DAW, on an instrument track;%n  - as a standalone app, with no DAW needed: play it from an e-kit or MIDI keyboard.%n%nThe drum kits aren't in this installer. Open Lithium Drums and pick one in the Library; it downloads it for you.
 FinishedLabel=Lithium Drums is installed.%n%nIn your DAW, rescan plugins and add Lithium Drums (by {#Company}) to an instrument track. Or open the standalone app from the Start menu.
 
 [Types]

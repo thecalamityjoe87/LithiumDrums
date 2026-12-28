@@ -43,6 +43,8 @@ namespace
                 pack.description = p["description"].toString();
                 pack.kits = strings (p["kits"]);
                 pack.presets = strings (p["presets"]);
+                pack.finish = p["picture"]["finish"].toString();
+                pack.without = strings (p["picture"]["without"]);
                 pack.unpackedSize = (std::int64_t) (juce::int64) p["unpackedSize"];
                 pack.importFrom = p["importFrom"].toString();
 
@@ -296,7 +298,7 @@ void Installer::run()
         if (result.wasOk())
             setStatus (job->packId, { Phase::done, 1.0, 0, 0, 0.0, "Installed" });
         else if (context.cancelled())
-            setStatus (job->packId, { Phase::cancelled, 0.0, 0, 0, 0.0, "Cancelled" });
+            setStatus (job->packId, { Phase::cancelled, 0.0, 0, 0, 0.0, "Canceled" });
         else
             setStatus (job->packId, { Phase::failed, 0.0, 0, 0, 0.0, result.getErrorMessage() });
     }
@@ -435,7 +437,7 @@ juce::Result Installer::run (const CatalogPack& pack, const juce::File& kitsFold
             for (;;)
             {
                 if (context.cancelled())
-                    return juce::Result::fail ("Cancelled");
+                    return juce::Result::fail ("Canceled");
 
                 const auto got = in->read (buffer, 1 << 18);
 
@@ -493,7 +495,7 @@ juce::Result Installer::run (const CatalogPack& pack, const juce::File& kitsFold
 
         if (! isArchive (file))
         {
-            // A licence PDF and the like: kept beside what's unpacked.
+            // A license PDF and the like: kept beside what's unpacked.
             if (! file.copyFileTo (unpacked.getChildFile (d.file)))
                 return juce::Result::fail ("Can't copy " + d.file);
 

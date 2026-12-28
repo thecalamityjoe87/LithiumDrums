@@ -120,13 +120,21 @@ public:
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
 };
 
-/** Picks something at random: a die showing five. */
-class DiceButton final : public juce::Button
+/** Picks something at random: the shuffle symbol, two crossing arrows.
+    Without a frame it's just the symbol, to sit inside another control. */
+class RandomButton final : public juce::Button
 {
 public:
-    DiceButton (const juce::String& name, const juce::String& tooltip) : juce::Button (name)    { setTooltip (tooltip); }
+    RandomButton (const juce::String& name, const juce::String& tooltip, bool withFrame = true)
+        : juce::Button (name), framed (withFrame)
+    {
+        setTooltip (tooltip);
+    }
 
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+
+private:
+    const bool framed;
 };
 
 /** The groove transport's Play / Stop button: a play triangle or a stop

@@ -3,6 +3,8 @@
 #include "LithiumAssets.h"
 #include "Theme.h"
 
+#include <array>
+#include <cmath>
 #include <map>
 
 namespace lithium::kitart
@@ -32,13 +34,10 @@ juce::Image load (const juce::String& fileName)
     return {};
 }
 
-juce::String finishFor (const juce::String& kitId)
+namespace
 {
-    // Read once; it's a few lines of JSON. (A function-local static is
-    // initialised the first time through, safely even across threads.)
-    // A plain std::map rather than a juce::var, so nothing of JUCE's
-    // outlives it at shutdown (its leak checks would complain).
-    static const auto aliases = []
+    /** One of kit-finishes.json's lists of names by kit id. */
+    std::map<juce::String, juce::String> readNames (const char* list)
     {
         std::map<juce::String, juce::String> result;
         int size = 0;
@@ -48,15 +47,85 @@ juce::String finishFor (const juce::String& kitId)
         const auto* data = findData ("kit-finishes.json", size);
         const auto json = data != nullptr ? juce::JSON::parse (juce::String::fromUTF8 (data, size)) : juce::var();
 
-        if (const auto* object = json["aliases"].getDynamicObject())
+        if (const auto* object = json[list].getDynamicObject())
             for (const auto& p : object->getProperties())
                 result[p.name.toString()] = p.value.toString();
 
         return result;
-    }();
+    }
+}
+
+juce::String finishFor (const juce::String& kitId)
+{
+    // Read once; it's a few lines of JSON. (A function-local static is
+    // initialized the first time through, safely even across threads.)
+    // A plain std::map rather than a juce::var, so nothing of JUCE's
+    // outlives it at shutdown (its leak checks would complain).
+    static const auto aliases = readNames ("aliases");
 
     const auto alias = aliases.find (kitId);
     return alias != aliases.end() ? alias->second : kitId;
+}
+
+juce::String roomFor (const juce::String& kitId)
+{
+    static const auto rooms = readNames ("rooms");
+    const auto room = rooms.find (finishFor (kitId));
+    return room != rooms.end() ? room->second : juce::String ("studio");
+}
+
+juce::Image roomPicture (const juce::String& kitId)
+{
+    if (const auto image = load ("room-" + roomFor (kitId) + ".webp"); image.isValid())
+        return image;
+
+    return load ("room.webp");   // the studio
+}
+
+juce::Image litFor (const juce::String& room, const juce::Image& layer)
+{
+    int size = 0;
+    const auto* data = findData ("kit-finishes.json", size);
+    const auto json = data != nullptr ? juce::JSON::parse (juce::String::fromUTF8 (data, size)) : juce::var();
+    const auto light = json["roomLight"][juce::Identifier (room)];
+
+    if (! layer.isValid() || ! light.isObject())
+        return layer;
+
+    // What each value of a channel becomes.
+    using Table = std::array<juce::uint8, 256>;
+    const auto makeTable = [&] (const char* channel)
+    {
+        Table table {};
+
+        for (size_t i = 0; i < table.size(); ++i)
+            table[i] = (juce::uint8) juce::jlimit (0, 255, juce::roundToInt (255.0 * (double) light[channel]
+                                                                             * std::pow ((double) i / 255.0, (double) light["contrast"])));
+        return table;
+    };
+
+    const auto red = makeTable ("red"), green = makeTable ("green"), blue = makeTable ("blue");
+    auto result = layer.convertedToFormat (juce::Image::ARGB);
+    result.duplicateIfShared();   // the original stays in the image cache as it was
+    const juce::Image::BitmapData pixels (result, juce::Image::BitmapData::readWrite);
+
+    for (int y = 0; y < pixels.height; ++y)
+    {
+        for (int x = 0; x < pixels.width; ++x)
+        {
+            auto& pixel = *reinterpret_cast<juce::PixelARGB*> (pixels.getPixelPointer (x, y));
+
+            if (pixel.getAlpha() == 0)
+                continue;
+
+            // Stored multiplied by the alpha, which the tables aren't for.
+            pixel.unpremultiply();
+            pixel.setARGB (pixel.getAlpha(), red[pixel.getRed()], green[pixel.getGreen()], blue[pixel.getBlue()]);
+            pixel.premultiply();
+        }
+    }
+
+    return result;
 }
 
 juce::Image stageLayer (const juce::String& kitId, const juce::String& renderKey)

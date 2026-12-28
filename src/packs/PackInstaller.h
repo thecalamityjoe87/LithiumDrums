@@ -10,9 +10,9 @@
 // LithiumPacks: the kit and groove libraries Lithium Drums knows how to get.
 //
 // The catalog (assets/packs/catalog.json, built into the plugin) lists each
-// library: where to download it, its licence and credits, and the kits or
-// grooves it becomes. The kit browser and the Grooves page show packs that
-// aren't installed yet greyed out, with a Download button. The Installer
+// library: where to download it, its license and credits, and the kits or
+// grooves it becomes. The Library and Grooves pages show packs that
+// aren't installed yet grayed out, with a Download button. The Installer
 // does the rest on a background thread: it downloads the archives (resuming
 // an interrupted download), unpacks them, runs the same importers as
 // LithiumImport, and deletes the downloads again. The imported audio is
@@ -36,7 +36,9 @@ struct CatalogPack
     juce::String id, name, author, licenseName, licenseUrl, homepage, description;
     Type type = Type::kits;
     bool shareAlike = false;
-    juce::StringArray kits, presets;     // what it becomes, for the greyed-out cards
+    juce::StringArray kits, presets;     // what it becomes, for showing it before it's installed
+    juce::String finish;                 // its first kit's id, whose finish the picture of the kit has
+    juce::StringArray without;           // the pieces on the stage (by render key) that kit doesn't have
     std::vector<Download> downloads;
     std::int64_t unpackedSize = 0;
     juce::String importFrom;             // the folder inside the unpacked archives to import

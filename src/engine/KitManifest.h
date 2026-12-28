@@ -160,7 +160,7 @@ struct KitManifest
     int numSources() const noexcept              { return 1 + (int) swapSources.size(); }
 };
 
-/** What kit menus and the kit browser show, read without loading any audio. */
+/** What the kit menus and the Library page show, read without loading any audio. */
 struct KitSummary
 {
     KitCredits credits;
@@ -172,8 +172,14 @@ struct KitSummary
 
     struct Piece
     {
+        struct Articulation
+        {
+            juce::String id, name;
+        };
+
         juce::String id, name;
         PieceRole role = PieceRole::other;
+        std::vector<Articulation> articulations;
     };
 
     std::vector<Piece> pieces;             // kits only (not presets): what piece swapping can offer

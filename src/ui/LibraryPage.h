@@ -1,0 +1,130 @@
+#pragma once
+
+#include "Controls.h"
+#include "InfoPanels.h"
+#include "KitPicture.h"
+#include "LibraryIndex.h"
+#include "PresetCollections.h"
+#include "RowList.h"
+
+#include <optional>
+
+namespace lithium
+{
+
+/** The page behind the header's Library button: pick a kit library, see its kit and what it is, and load
+    one of its sound presets.
+
+    On the left, what to look at: your kit libraries, the ones you can
+    download, your own presets, favorites and collections, and the styles
+    (which list presets across every kit). In the middle, the kit: its
+    picture (click a drum to hear it), description and credits, with Load,
+    Remove or Download. On the right, the presets, with a search over all of
+    them and tags; under them the library's plain kits.
+
+    A library that isn't installed looks the same, with its presets grayed, so
+    it's clear what a download brings. Choosing a preset loads it and stays on
+    the page, to try one after another; so do the up and down arrow keys.
+    Right-clicking a preset or a collection renames, sorts or deletes it. */
+class LibraryPage final : public juce::Component,
+                          private juce::KeyListener,
+                          private juce::ChangeListener,
+                          private juce::Timer
+{
+public:
+    explicit LibraryPage (LithiumDrumsProcessor&);
+    ~LibraryPage() override;
+
+    /** Asks something, or reports a problem, over the whole UI (see PromptPanel). */
+    std::function<void (PromptPanel::Request)> onPrompt;
+
+    /** Re-reads the kits and presets. Showing the page does this too. */
+    void refresh();
+
+    /** What the left column has chosen: "library:<pack id>", "style:<name>",
+        "yours", "favorites" or "collection:<name>". */
+    void showScope (const juce::String& newScope);
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void visibilityChanged() override;
+
+private:
+    class Details;
+    using Row = RowList::Row;
+
+    bool keyPressed (const juce::KeyPress& key) override                      { return keyPressed (key, this); }
+    bool keyPressed (const juce::KeyPress&, juce::Component*) override;
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void timerCallback() override;
+
+    const LibraryIndex::Shelf* shownShelf() const;
+    const LibraryIndex::Kit* shownKit() const;
+    juce::File shownPreset() const;              // the one marked: about to load, or loaded
+    bool inScope (const LibraryIndex::Preset&) const;
+
+    void chooseDefaultScope();
+    void lookAt (int shelf, const juce::String& kitName);
+    void rebuildScopes();
+    void rebuildList (bool scrollToCurrent = false);
+    void updateMiddle();
+    void updateInstall();
+
+    void chooseRow (const Row&);
+    void loadPreset (const juce::File&);
+    void loadKit (const LibraryIndex::Kit&);
+    void strike (StageSlot);
+    void step (int delta);
+    void mainAction();
+    void removeShown();
+    void changeCollections (const std::function<void (presets::Collections&)>&);
+    void showPresetMenu (const juce::File&);
+    void showCollectionMenu (const juce::String& name);
+    void askNewCollection (const juce::String& presetKey);
+    void renameCollection (const juce::String& name);
+    void renamePreset (const juce::File&);
+    void deletePreset (const juce::File&);
+    void editTags (const juce::File&);
+    void report (const juce::String& title, const juce::String& message);
+
+    LithiumDrumsProcessor& processor;
+    juce::SharedResourcePointer<packs::Installer> installer;
+    LibraryIndex library;
+    presets::Collections collections;
+
+    juce::String scope;
+    juce::StringArray tags;                      // lit chips: a preset must have every one
+    juce::String shelfId, kitName;               // the library and kit in the middle
+    juce::String wanted;                         // a preset clicked whose kit isn't installed
+
+    std::vector<Row> scopeRows, rows;
+    std::vector<juce::File> listed;              // the listed presets that can load, in order
+    int numListed = 0;                           // with those that can't
+    juce::File pendingPreset;                    // marked by an arrow key, loaded in a moment
+
+    struct PendingStrike
+    {
+        juce::File kit;
+        StageSlot slot;
+    };
+
+    std::optional<PendingStrike> pendingStrike;  // a drum clicked on a kit that has to load first
+
+    RowList scopeList, list;
+    juce::TextEditor search;
+    TagChips tagChips;
+    KitPicture picture;
+    std::unique_ptr<Details> details;
+    juce::Rectangle<int> scopeCard, middleCard, listCard;
+
+    /** Loads the preset an arrow key stopped on (one shot). */
+    struct AuditionTimer final : juce::Timer
+    {
+        std::function<void()> onTimer;
+        void timerCallback() override    { stopTimer(); onTimer(); }
+    };
+
+    AuditionTimer auditionTimer;
+};
+
+} // namespace lithium

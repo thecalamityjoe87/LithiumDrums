@@ -13,6 +13,7 @@
       },
       "homepage": "https://drumgizmo.org/wiki/doku.php?id=kits:drskit",
       "description": "A handcrafted DRSDrums kit with Paiste cymbals, usable for everything from jazz to rock. 13 mic channels.",
+      "picture": { "finish": "drskit-full", "without": ["tom2", "china", "splash"] },
       "kits": [
         "DRSKit Full"
       ],
@@ -41,6 +42,7 @@
       },
       "homepage": "https://drumgizmo.org/wiki/doku.php?id=kits:muldjordkit",
       "description": "A metal and rock kit with two kicks, three rack toms and a floor tom, two crashes, two rides and a china. 16 mic channels.",
+      "picture": { "finish": "muldjordkit", "without": ["splash"] },
       "kits": [
         "MuldjordKit"
       ],
@@ -68,6 +70,7 @@
       },
       "homepage": "https://drumgizmo.org/wiki/doku.php?id=kits:crocellkit",
       "description": "A big metal and rock kit with a double kick, four toms, three crashes, two splashes, two chinas and a ride.",
+      "picture": { "finish": "crocellkit-full", "without": [] },
       "kits": [
         "CrocellKit Full"
       ],
@@ -96,6 +99,7 @@
       },
       "homepage": "https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums",
       "description": "A Yamaha Recording Custom kit made for metal and hard rock: 16 mic channels, 10 round-robins.",
+      "picture": { "finish": "naked-drums", "without": [] },
       "kits": [
         "Naked Drums"
       ],
@@ -121,6 +125,7 @@
       },
       "homepage": "https://versilian-studios.com/virtuosity-drums/",
       "description": "A contemporary jazz kit with deep dynamics (up to 36 velocity layers) and six mic positions.",
+      "picture": { "finish": "virtuosity", "without": ["tom2", "crash2", "china", "splash"] },
       "kits": [
         "Virtuosity Drums",
         "Virtuosity Snares Off"
@@ -150,6 +155,7 @@
       },
       "homepage": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums",
       "description": "A vintage Polish kit with a 24\" kick and four huge toms: big, loose and rocky.",
+      "picture": { "finish": "big-rusty", "without": ["splash"] },
       "kits": [
         "Big Rusty"
       ],
@@ -168,11 +174,12 @@
       "type": "kits",
       "author": "Scott McLean (recording), Tod Stillwell (editing), D. Smolken (SFZ programming)",
       "license": {
-        "name": "Free to use in productions (no licence text)",
+        "name": "Free to use in productions (no license text)",
         "url": "https://smmdrums.wordpress.com/"
       },
       "homepage": "https://smmdrums.wordpress.com/for-sfz-sforzando/",
       "description": "A 1960s Ludwig Oyster Blue Pearl kit with Zildjian cymbals: warm, vintage and deeply sampled, in its stereo mix.",
+      "picture": { "finish": "sm-drums", "without": ["splash"] },
       "kits": [
         "SM Drums"
       ],
@@ -197,7 +204,8 @@
         "shareAlike": true
       },
       "homepage": "https://www.bandshed.net/avldrumkits/",
-      "description": "Compact, characterful acoustic kits converted from Glen MacArthur's AVL Drumkits (renamed, as their licence asks of modified versions).",
+      "description": "Compact, characterful acoustic kits converted from Glen MacArthur's AVL Drumkits (renamed, as their license asks of modified versions).",
+      "picture": { "finish": "basalt-amber", "without": ["tom2"] },
       "kits": [
         "Amber",
         "Amber Rods",
@@ -247,6 +255,7 @@
       },
       "homepage": "https://archive.org/details/SalamanderDrumkit",
       "description": "A home-built birch kit with a rope-tuned snare and many samples per velocity, recorded through one pair of overheads.",
+      "picture": { "finish": "salamander", "without": ["tom2"] },
       "kits": [
         "Salamander Drumkit"
       ],
@@ -273,6 +282,7 @@
       },
       "homepage": "https://github.com/s1m0n-github/the-open-source-drumkit",
       "description": "An acoustic kit recorded at 96 kHz, as a stereo mix of each hit: snare with butt-end and snares-off hits, three toms, hi-hat, crash, ride and a gong.",
+      "picture": { "finish": "open-source-drumkit", "without": ["crash2", "china", "splash"] },
       "kits": [
         "Open Source Drum Kit"
       ],
@@ -298,6 +308,7 @@
       },
       "homepage": "https://github.com/michaelwillis/tchimera-drum-kit",
       "description": "A late-70s Ludwig maple kit with a Premier kick, built for e-kits: four-step hi-hat openness (tip and shank), 15 snare velocity layers, close mics and overheads.",
+      "picture": { "finish": "tchimera", "without": ["splash"] },
       "kits": [
         "Tchimera Drum Kit"
       ],

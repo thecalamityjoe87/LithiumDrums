@@ -94,7 +94,7 @@ public:
             followButton.setButtonText (followLabel (followKind));
             followButton.setTooltip (followKind == Follow::pedal
                                        ? "Hits follow the hi-hat pedal: its position picks how open the hats play"
-                                       : "Hits follow the strike position the e-kit sends: centre to edge");
+                                       : "Hits follow the strike position the e-kit sends: center to edge");
             followButton.onClick = [this] { if (onFollow) onFollow (followButton.getToggleState() ? Follow::none : followKind); };
             addChildComponent (followButton);
         }
@@ -521,9 +521,9 @@ MidiPanel::MidiPanel (LithiumDrumsProcessor& p) : OverlayPanel ("MIDI Mapping", 
     addAndMakeVisible (viewport);
 
     controllers[0] = std::make_unique<ControllerRow> ("Hi-hat pedal", "closed", "open");
-    controllers[1 + (size_t) PositionSource::snare] = std::make_unique<ControllerRow> ("Snare position", "centre", "edge");
+    controllers[1 + (size_t) PositionSource::snare] = std::make_unique<ControllerRow> ("Snare position", "center", "edge");
     controllers[1 + (size_t) PositionSource::ride] = std::make_unique<ControllerRow> ("Ride position", "bell side", "edge");
-    controllers[1 + (size_t) PositionSource::toms] = std::make_unique<ControllerRow> ("Tom position", "centre", "edge");
+    controllers[1 + (size_t) PositionSource::toms] = std::make_unique<ControllerRow> ("Tom position", "center", "edge");
     controllers[1 + (size_t) PositionSource::hihat] = std::make_unique<ControllerRow> ("Hi-hat position", "bell side", "edge");
 
     controllers[0]->onControllerChanged = [this] (int cc) { setControllers ([cc] (auto& c) { c.hihatPedal = cc; }); };

@@ -116,7 +116,7 @@ longer than its tail lasts, doesn't run at all.
 
 ## The impulse responses
 
-| IR | Source | Licence |
+| IR | Source | License |
 |---|---|---|
 | Studio | Synthesized (`tools/irgen`) | CC0 |
 | Seminar Room | HOMULA-RIR, Politecnico di Milano (Miotello, Ostan, Pezzoli, Comanducci, Bernardini, Antonacci, Sarti), [doi:10.5281/zenodo.10479726](https://zenodo.org/records/10479726) | CC BY 4.0 |

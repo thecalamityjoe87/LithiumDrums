@@ -173,7 +173,7 @@ private:
 
     juce::String styleFilter;                 // a style key, or empty for all
     juce::TextEditor search;
-    DiceButton randomButton { "Random beat", "Play a random groove from the ones listed" };
+    RandomButton randomButton { "Random beat", "Play a random groove from the ones listed" };
     juce::TextButton beatsButton { "Beats" }, fillsButton { "Fills" };
     juce::Slider tempoRange { juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox };
     juce::TextButton importButton { "Import..." }, rescanButton { "Rescan" };

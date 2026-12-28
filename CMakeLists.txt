@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(LithiumDrums VERSION 1.0.0 LANGUAGES C CXX)
+project(LithiumDrums VERSION 1.1.0 LANGUAGES C CXX)
 
 if(APPLE)
     # JUCE's macOS sources are Objective-C++.
@@ -93,6 +93,7 @@ target_sources(LithiumDrums PRIVATE
     src/Parameters.cpp
     src/Settings.cpp
     src/KitLibrary.cpp
+    src/LibraryIndex.cpp
     src/MidiMapLibrary.cpp
     src/Presets.cpp
     src/PresetCollections.cpp
@@ -117,6 +118,7 @@ target_sources(LithiumDrums PRIVATE
     src/engine/StreamCache.cpp
     src/engine/StreamingSampleSource.cpp
     src/engine/KitLoader.cpp
+    src/engine/PiecePreview.cpp
     src/engine/PieceSwap.cpp
     src/engine/KitSlots.cpp
     src/engine/Voice.cpp
@@ -142,6 +144,7 @@ target_sources(LithiumDrums PRIVATE
     src/ui/KitStage.cpp
     src/ui/KitArt.cpp
     src/ui/ModelPicker.cpp
+    src/ui/PieceBrowser.cpp
     src/ui/PresetPanel.cpp
     src/ui/SlotGrid.cpp
     src/ui/Controls.cpp
@@ -152,7 +155,9 @@ target_sources(LithiumDrums PRIVATE
     src/ui/EditPage.cpp
     src/ui/MixerPage.cpp
     src/ui/FxPage.cpp
-    src/ui/KitBrowser.cpp
+    src/ui/KitPicture.cpp
+    src/ui/LibraryPage.cpp
+    src/ui/RowList.cpp
     src/ui/InfoPanels.cpp
     src/ui/MidiPanel.cpp
     src/ui/EdrumsView.cpp
@@ -440,6 +445,7 @@ if(LITHIUM_BUILD_TESTS)
     add_executable(LithiumDrumsTests tests/TestMain.cpp tests/EngineTests.cpp tests/MixerTests.cpp tests/MidiTests.cpp tests/GrooveTests.cpp tests/PackTests.cpp tests/SwapTests.cpp tests/FxTests.cpp tests/EmulationTests.cpp tests/EmulationCompare.cpp)
     target_include_directories(LithiumDrumsTests PRIVATE src)
     target_compile_definitions(LithiumDrumsTests PRIVATE
+        LITHIUM_FACTORY_PRESETS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/assets/presets"
         LITHIUM_TEST_KIT_DIR="${LITHIUM_TEST_KIT_DIR}"
         LITHIUM_TEST_KITS_FOLDER="${LITHIUM_TEST_KITS_FOLDER}")
     target_link_libraries(LithiumDrumsTests PRIVATE LithiumDrums)

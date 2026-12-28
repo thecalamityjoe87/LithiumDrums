@@ -1107,7 +1107,7 @@ public:
             expectEquals (few[0].samples[0], 1);   // quietest first
         }
 
-        beginTest ("Imports a DrumGizmo kit with its licence, chokes, MIDI map and audio");
+        beginTest ("Imports a DrumGizmo kit with its license, chokes, MIDI map and audio");
         {
             const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)
                                   .getChildFile ("lithium-importer-test-" + juce::String (juce::Random::getSystemRandom().nextInt64()));

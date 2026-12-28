@@ -1,4 +1,5 @@
 #include "ArchiveFixtures.h"
+#include "LibraryIndex.h"
 #include "packs/Archive.h"
 #include "packs/PackInstaller.h"
 
@@ -254,10 +255,138 @@ public:
         {
             const auto zip = makeStoredZip ({ { "a.txt", "a" }, { "b.txt", "b" } }, false);
             const auto r = packs::extract (write ("cancel.zip", zip.getData(), zip.getSize()), root.getChildFile ("cancel"), [] (double) { return false; });
-            expect (r.failed() && r.getErrorMessage() == "Cancelled");
+            expect (r.failed() && r.getErrorMessage() == "Canceled");
         }
     }
 };
+
+//==============================================================================
+class LibraryIndexTests final : public juce::UnitTest
+{
+public:
+    LibraryIndexTests() : juce::UnitTest ("Library index", "Lithium") {}
+
+    void runTest() override
+    {
+        const juce::TemporaryFile temp;
+        const auto root = temp.getFile();
+        root.createDirectory();
+
+        const auto entry = [&] (const juce::String& title, const juce::String& group, const juce::String& kitId, const juce::String& kitName)
+        {
+            presets::Contents contents;
+            contents.kitId = kitId;
+            contents.kitName = kitName;
+            contents.tags = { "Dry" };
+            contents.parameters = juce::ValueTree ("Parameters");
+            presets::Entry e { title, root.getChildFile (title + presets::fileExtension), group.isNotEmpty(), group };
+            const auto r = presets::write (e.file, contents);
+            expect (r.wasOk(), r.getErrorMessage());
+            return e;
+        };
+
+        const auto catalogPack = [] (const juce::String& id, const juce::String& packName, const juce::String& kit)
+        {
+            packs::CatalogPack p;
+            p.id = id;
+            p.name = packName;
+            p.kits = { kit };
+            p.presets = { kit + " Small" };
+            p.finish = id + "-kit";
+            return p;
+        };
+
+        const std::vector<packs::CatalogPack> catalog { catalogPack ("have", "Have Kits", "Alpha"), catalogPack ("lack", "Lack Kits", "Beta"),
+                                                        catalogPack (LibraryIndex::recommendedPack, "First Kits", "Gamma") };
+
+        const std::vector<presets::Entry> entries { entry ("Mine", {}, "alpha", "Old name"), entry ("One", "Rock", "alpha", "Alpha"),
+                                                    entry ("Two", "Jazz", "alpha-small", "Alpha Small"), entry ("Three", "Jazz", "alpha", "Alpha"),
+                                                    entry ("Four", "Metal", "beta", "Beta"), entry ("Five", "Metal", "nobody", "Nobody's kit") };
+
+        kitlibrary::Library installed;
+        installed.packs.emplace_back();
+        installed.packs[0].id = "have";
+        installed.packs[0].name = "Have Kits";
+
+        const auto addKit = [&] (const juce::String& id, const juce::String& title, const juce::String& basedOn)
+        {
+            kitlibrary::Entry e;
+            e.summary.id = id;
+            e.summary.credits.name = title;
+            e.summary.credits.basedOn = basedOn;
+            e.summary.isPreset = basedOn.isNotEmpty();
+            e.folder = root.getChildFile (id);
+            e.pack = 0;
+            installed.kits.push_back (e);
+        };
+
+        addKit ("alpha", "Alpha", {});
+        addKit ("alpha-small", "Alpha Small", "Alpha");
+
+        beginTest ("Presets go with the library their kit comes from, installed or not");
+        {
+            const auto index = LibraryIndex::make (installed, entries, catalog);
+
+            // Installed first, then the recommended download, then the rest.
+            expectEquals ((int) index.shelves.size(), 3);
+            expectEquals (index.shelves[0].pack.id, juce::String ("have"));
+            expectEquals (index.shelves[1].pack.id, juce::String (LibraryIndex::recommendedPack));
+            expectEquals (index.shelves[2].pack.id, juce::String ("lack"));
+            expect (index.anyInstalled() && index.shelves[0].missing == nullptr && index.shelves[2].missing == &catalog[1]);
+
+            expectEquals (index.shelves[0].numPresets, 4);
+            expectEquals (index.shelves[1].numPresets, 0);
+            expectEquals (index.shelves[2].numPresets, 1);
+            expect (index.shelves[0].styles == juce::StringArray { "Jazz", "Rock" }, "the commonest style first");
+            expect (index.styles == juce::StringArray { "Jazz", "Metal", "Rock" });
+
+            const auto& presetList = index.presets;
+            expect (presetList[0].available && presetList[0].shelf == 0);
+            expectEquals (presetList[0].kitName, juce::String ("Alpha"), "the kit's name now, not when it was saved");
+            expectEquals (presetList[2].kitName, juce::String ("Alpha Small"));
+            expect (! presetList[4].available && presetList[4].shelf == 2);
+            expect (! presetList[5].available && presetList[5].shelf == -1, "a kit nobody knows");
+            expect (presetList[1].inStyle ("rock") && presetList[1].inStyle ("Dry") && ! presetList[1].inStyle ("Jazz"));
+
+            // A kit preset is drawn in its base kit's finish; one that isn't installed in the catalog's.
+            expectEquals (index.shelves[0].findKit ("Alpha Small")->finish, juce::String ("alpha"));
+            expectEquals (index.shelves[2].findKit ("Beta Small")->finish, juce::String ("lack-kit"));
+            expectEquals (index.findShelfWithKit (juce::String ("Beta")), 2);
+            expectEquals (index.findShelfWithKit (root.getChildFile ("alpha-small")), 0);
+            expectEquals (index.findShelfWithKit (juce::File()), -1);
+        }
+
+        beginTest ("With nothing installed, the recommended library comes first");
+        {
+            const auto index = LibraryIndex::make ({}, entries, catalog);
+            expect (! index.anyInstalled());
+            expectEquals (index.shelves[0].pack.id, juce::String (LibraryIndex::recommendedPack));
+            expectEquals (index.shelves[1].numPresets, 3, "found by the names the catalog gives");
+        }
+
+        beginTest ("Every factory preset's kit is in a library the catalog can download");
+        {
+            std::vector<presets::Entry> factory;
+
+            for (const auto& f : juce::File (LITHIUM_FACTORY_PRESETS_SOURCE).findChildFiles (juce::File::findFiles, true, juce::String ("*") + presets::fileExtension))
+                factory.push_back ({ f.getFileNameWithoutExtension(), f, true, f.getParentDirectory().getFileName() });
+
+            expect (factory.size() > 100);
+            const auto index = LibraryIndex::make ({}, factory, packs::catalog());
+            expect (packs::findPack (LibraryIndex::recommendedPack) != nullptr);
+
+            for (const auto& p : index.presets)
+                expect (p.shelf >= 0, p.entry.name + " plays " + p.kitName);
+
+            for (const auto& s : index.shelves)
+                expect (s.numPresets > 0, s.pack.name + " has no presets");
+        }
+
+        root.deleteRecursively();
+    }
+};
+
+static LibraryIndexTests libraryIndexTests;
 
 //==============================================================================
 class PackInstallerTests final : public juce::UnitTest
@@ -267,7 +396,7 @@ public:
 
     void runTest() override
     {
-        beginTest ("The built-in catalog lists every pack with downloads, sizes and a licence");
+        beginTest ("The built-in catalog lists every pack with downloads, sizes and a license");
         {
             expect (packs::catalog().size() >= 10);
 
@@ -275,7 +404,7 @@ public:
             {
                 expect (p.id.isNotEmpty() && p.name.isNotEmpty() && p.licenseName.isNotEmpty(), p.id);
                 expect (! p.downloads.empty() && p.downloadSize() > 0 && p.unpackedSize > 0, p.id);
-                expect (p.type == packs::CatalogPack::Type::grooves || ! p.kits.isEmpty(), p.id);
+                expect (p.type == packs::CatalogPack::Type::grooves || (! p.kits.isEmpty() && p.finish.isNotEmpty()), p.id);
 
                 for (const auto& d : p.downloads)
                     expect (d.url.startsWith ("http") && d.file.isNotEmpty() && ! d.file.contains ("/"), p.id + ": " + d.file);

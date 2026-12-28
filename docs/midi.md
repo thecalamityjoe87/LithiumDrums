@@ -29,7 +29,7 @@ Learn, with the MIDI monitor to see what the module sends.
 The Roland notes come from Roland's published TD-27 default note map, and the
 controller behaviour from the TD-50X data list: CC4 runs from open (0) to
 closed (127), and positional sensing sends a CC before each hit, running from
-the centre of the head (0) to its edge (127). The snare, ride and tom position
+the center of the head (0) to its edge (127). The snare, ride and tom position
 CC numbers are a setting on the module (SETUP > MIDI > CONTROL: Snare CC,
 Ride CC, Toms/AUXs CC, and Hi-Hat CC for a digital hi-hat such as the
 VH-14D); the map expects 16, 17, 18 and 19, and the E-Drums view changes
@@ -58,9 +58,9 @@ each kind of hit General MIDI has no note for:
 | Notes | What |
 |---|---|
 | 21-25 | Rimshots: rack toms 1-3, floor toms 1-2 |
-| 26-30 | Off-centre hits: rack toms 1-3, floor toms 1-2 |
+| 26-30 | Off-center hits: rack toms 1-3, floor toms 1-2 |
 | 32-34 | Brushes: rack tom 1, floor toms 1-2 |
-| 96-107 | Snare: off-centre, muted, half muted, buzz, flam, rest, stick shot, stick shot 2, snares off, brush, brush sweep; snare 2 |
+| 96-107 | Snare: off-center, muted, half muted, buzz, flam, rest, stick shot, stick shot 2, snares off, brush, brush sweep; snare 2 |
 | 108-114 | Hi-hat: closed edge, half open, three-quarter open, open tip, foot splash, closed and open brush |
 | 115 | The second splash (the first is General MIDI's 55) |
 | 116-127 | Crash 1 bow and grab, crash 2 bow and grab, crash 3, ride edge (crash) and grab, ride 2 bell and edge, china 2, china grab, crash sizzle |
@@ -125,12 +125,12 @@ openness lends the tip recording. Pedal hits (`pedal`), splashes and brush
 strokes are not on the ladder; they play as they are.
 
 **`"follow": "position"`** (snare, tom and ride hits). The position CC for the
-piece picks the strike position, 0 (centre, or the bell side of a ride's bow)
+piece picks the strike position, 0 (center, or the bell side of a ride's bow)
 to 1 (edge). Where the kit has recordings at several positions (`center` 0,
 `off_center` 0.5, `edge` 1, or `"position"` and `"positionRange"` in
 `kit.json`), it moves between them. Where it hasn't:
 
-- A drum's centre hit is filtered on that hit alone: a low shelf takes some
+- A drum's center hit is filtered on that hit alone: a low shelf takes some
   body out, a high shelf brings up the ring and overtones, and the hit is up
   to 2.5 dB quieter at the edge. **Edge tone** sets how strongly (at 50%, the
   edge of a snare loses about 3.5 dB below 220 Hz and gains 3 dB above 3 kHz).
@@ -214,7 +214,7 @@ each articulation row has its own slider on the left. In order, a note's
 velocity goes through:
 
 1. **Edge velocity** (E-Drums view, per positional pad). Many pads read edge
-   hits softer than centre hits. Right of the middle, hits that follow the
+   hits softer than center hits. Right of the middle, hits that follow the
    strike position get louder towards the edge, up to half as loud again at
    the far edge; left of it, softer. Centre hits, and hits that don't follow
    the position (rimshots), are left alone.
@@ -294,7 +294,7 @@ on the left, the kit's articulations in the middle, and a keyboard on the
 right.
 
 The keyboard stands upright, high notes at the top, and shows every note with
-its number and what it plays, tinted with the drum's colour (cymbal choke
+its number and what it plays, tinted with the drum's color (cymbal choke
 notes show faded). Beside it, a mini keyboard of all 128 notes shows where the
 mapped notes are; click or drag it, or use the mouse wheel, to move. Clicking
 a key plays the note through the map, exactly as MIDI input would (pedal and

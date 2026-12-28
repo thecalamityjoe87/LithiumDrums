@@ -79,7 +79,7 @@ void KitStage::loadRenders()
     const auto json = juce::JSON::parse (juce::String::fromUTF8 (LithiumAssets::layout_json, LithiumAssets::layout_jsonSize));
     renderScale = (float) (double) json["renderScale"];
     glowPadding = juce::roundToInt (24.0f * renderScale);
-    room = loadRender ("room");   // painted by tools/roomgen through the same camera as the kit
+    room = loadRender ("room");   // the studio, until a kit says otherwise (see showFinishes)
 
     const auto* order = json["drawOrderBackToFront"].getArray();
     jassert (order != nullptr && renderScale > 0.0f);
@@ -98,15 +98,10 @@ void KitStage::loadRenders()
         // The PNG's own size is the truth; the layout rect just positions it.
         jassert (layer.image.getWidth() == layer.renderRect.getWidth() && layer.image.getHeight() == layer.renderRect.getHeight());
 
-        if (layer.slot.has_value())
-        {
-            layer.flash = makeFlashImage (layer.image);
-            layer.glow = makeGlowImage (layer.image, glowPadding);
-            layer.looks[{}] = { layer.image, layer.glow, layer.flash };   // the default finish
-        }
-
         layers.push_back (std::move (layer));
     }
+
+    showFinishes();   // the default finish, until there's a kit
 }
 
 void KitStage::showFinishes()
@@ -128,10 +123,20 @@ void KitStage::showFinishes()
                 break;
             }
 
+    // And all of it in the light of the room the kit stands in.
+    room = kitart::roomPicture (ownKit);
+    const auto roomName = kitart::roomFor (ownKit);
+    const auto roomChanged = std::exchange (litRoom, roomName) != roomName;
+
     for (auto& l : layers)
     {
         if (! l.slot.has_value())
+        {
+            if (roomChanged)
+                l.image = kitart::litFor (roomName, loadRender (l.renderKey));
+
             continue;
+        }
 
         const auto piece = pieceIn (l);
         const auto kitId = kitInfo == nullptr ? juce::String()
@@ -141,10 +146,14 @@ void KitStage::showFinishes()
         // cover, like the cymbals) use the default.
         const auto own = kitart::load ("finish-" + kitart::finishFor (kitId) + "-" + l.renderKey + ".webp");
         const auto finish = own.isValid() && own.getBounds() == l.renderRect.withZeroOrigin() ? kitart::finishFor (kitId) : juce::String();
-        auto look = l.looks.find (finish);
+        const auto key = roomName + "/" + finish;
+        auto look = l.looks.find (key);
 
         if (look == l.looks.end())
-            look = l.looks.emplace (finish, Layer::Look { own, makeGlowImage (own, glowPadding), makeFlashImage (own) }).first;
+        {
+            const auto image = kitart::litFor (roomName, finish.isNotEmpty() ? own : loadRender (l.renderKey));
+            look = l.looks.emplace (key, Layer::Look { image, makeGlowImage (image, glowPadding), makeFlashImage (image) }).first;
+        }
 
         l.image = look->second.image;
         l.glow = look->second.glow;

@@ -6,10 +6,11 @@
 #include "GroovesPage.h"
 #include "HeaderBar.h"
 #include "InfoPanels.h"
-#include "KitBrowser.h"
 #include "KitPage.h"
+#include "LibraryPage.h"
 #include "MidiPanel.h"
 #include "MixerPage.h"
+#include "PieceBrowser.h"
 
 namespace lithium
 {
@@ -32,6 +33,7 @@ private:
     void openReturn (params::FxReturn);
 
     HeaderBar header;
+    LibraryPage libraryPage;
     KitPage kitPage;
     EditPage editPage;
     MixerPage mixerPage;
@@ -40,8 +42,8 @@ private:
     AboutPanel aboutPanel;
     SettingsPanel settingsPanel;
     MidiPanel midiPanel;
-    KitBrowser browser;
     GrooveImportPanel importPanel;
+    PieceBrowser pieceBrowser;
     PromptPanel prompt;
 };
 

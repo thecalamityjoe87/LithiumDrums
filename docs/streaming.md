@@ -54,7 +54,7 @@ presets made from it share one. Loading DRSKit Brushes after DRSKit Full
 caches nothing new. Each entry remembers its source file's size and
 modification time. A file that changes is decoded again and appended. Nothing
 is rewritten in place, and `index.json` is replaced in one atomic rename
-after the new audio is on disk, so a crash or a cancelled load never leaves
+after the new audio is on disk, so a crash or a canceled load never leaves
 an index pointing at half-written audio. Instances in other processes are
 kept from appending at the same time by an inter-process lock.
 

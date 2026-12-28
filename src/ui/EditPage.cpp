@@ -310,7 +310,7 @@ EditPage::EditPage (LithiumDrumsProcessor& p)
     zonesModule.setHelp ("Zones", {
         "Each drum was recorded at several strengths, from soft to hard. The map shows which recording plays "
         "at each velocity (how hard a hit is).",
-        "Click the map to hear that velocity. Crossfade blends neighbouring recordings, so there's no jump in "
+        "Click the map to hear that velocity. Crossfade blends neighboring recordings, so there's no jump in "
         "the sound from one to the next." });
 
     velocityModule.addAndMakeVisible (volume);

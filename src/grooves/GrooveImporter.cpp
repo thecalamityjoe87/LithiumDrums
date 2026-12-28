@@ -310,10 +310,10 @@ juce::Result importGrooveMidiDataset (const ImportOptions& options, ImportedPack
     if (grooves.isEmpty())
         return juce::Result::fail ("No grooves found in " + root.getFullPathName());
 
-    // The licence goes in as it came, as CC BY asks.
-    const auto licence = root.getChildFile ("LICENSE");
+    // The license goes in as it came, as CC BY asks.
+    const auto licenseFile = root.getChildFile ("LICENSE");
 
-    if (! licence.existsAsFile() || ! licence.copyFileTo (folder.getChildFile ("LICENSE.txt")))
+    if (! licenseFile.existsAsFile() || ! licenseFile.copyFileTo (folder.getChildFile ("LICENSE.txt")))
         return juce::Result::fail ("Can't copy the dataset's LICENSE file");
 
     juce::DynamicObject::Ptr pack = new juce::DynamicObject();
@@ -327,7 +327,7 @@ juce::Result importGrooveMidiDataset (const ImportOptions& options, ImportedPack
                                         + " fills played by ten drummers on a Roland TD-11 electronic kit, to a metronome.");
     pack->setProperty ("credits", "Groove MIDI Dataset by Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck and David Bamman, "
                                   "from \"Learning to Groove with Inverse Sequence Transformations\" (ICML 2019). "
-                                  "Made available by Google LLC under the Creative Commons Attribution 4.0 International licence.");
+                                  "Made available by Google LLC under the Creative Commons Attribution 4.0 International license.");
 
     juce::DynamicObject::Ptr license = new juce::DynamicObject();
     license->setProperty ("name", "CC BY 4.0");

@@ -1015,7 +1015,16 @@ bool readKitSummary (const juce::File& folder, KitSummary& result)
                 for (const auto& p : *pieces)
                 {
                     const auto role = roleFromKey (p["role"].toString().toStdString());
-                    result.pieces.push_back ({ p["id"].toString(), p["name"].toString(), role.value_or (PieceRole::other) });
+                    result.pieces.push_back ({ p["id"].toString(), p["name"].toString(), role.value_or (PieceRole::other), {} });
+
+                    if (const auto* articulations = p["articulations"].getArray())
+                    {
+                        for (const auto& a : *articulations)
+                        {
+                            const auto id = a["id"].toString(), name = a["name"].toString();
+                            result.pieces.back().articulations.push_back ({ id, name.isNotEmpty() ? name : id });
+                        }
+                    }
                 }
             }
 

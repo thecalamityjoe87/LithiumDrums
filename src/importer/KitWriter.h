@@ -5,12 +5,12 @@
 #include <array>
 
 // The importers' shared output side. An importer describes what it found as
-// a PackModel (kits, presets, licence), and writePack() turns that into a
+// a PackModel (kits, presets, license), and writePack() turns that into a
 // content pack in the kits folder:
 //
-//   <kits folder>/<pack name>/pack.json        the pack's name and licence
-//   <kits folder>/<pack name>/LICENSE.txt      attribution, licence, what was changed
-//   <kits folder>/<pack name>/Original ...     the library's own licence notice
+//   <kits folder>/<pack name>/pack.json        the pack's name and license
+//   <kits folder>/<pack name>/LICENSE.txt      attribution, license, what was changed
+//   <kits folder>/<pack name>/Original ...     the library's own license notice
 //   <kits folder>/<pack name>/<kit>/kit.json   each kit, with its audio in audio/
 //   <kits folder>/<pack name>/<preset>/kit.json
 //
@@ -105,7 +105,7 @@ struct PackModel
     bool shareAlike = false;
     juce::StringArray licenseFiles;   // the library's own notices, relative to sourceRoot
     juce::String conversionNote;      // what the conversion changed, for LICENSE.txt
-    juce::String licenseNote;         // terms the library adds to its licence, quoted in LICENSE.txt
+    juce::String licenseNote;         // terms the library adds to its license, quoted in LICENSE.txt
     juce::String sourceFormat;        // "DrumGizmo", "SFZ"
 
     std::vector<KitModel> kits;
@@ -126,7 +126,7 @@ juce::String toId (const juce::String& name);
 /** A piece role guessed from an instrument or sample name. */
 juce::String roleForName (const juce::String& name);
 
-/** Recognises the usual Creative Commons licences in a licence notice:
+/** Recognizes the usual Creative Commons licenses in a license notice:
     { name, url }, or empty strings. */
 std::pair<juce::String, juce::String> detectLicense (const juce::String& text);
 

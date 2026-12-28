@@ -61,7 +61,7 @@ inline bool runParallel (size_t numJobs, const std::function<bool()>& shouldAbor
     }
 
     if (failed && error.isEmpty())
-        error = "Loading was cancelled";
+        error = "Loading was canceled";
 
     return ! failed;
 }

@@ -8,7 +8,7 @@ namespace
     const juce::String appId = "io.github.thecalamityjoe87.lithiumdrums";
 
     juce::File home()          { return juce::File::getSpecialLocation (juce::File::userHomeDirectory); }
-    // The program's own files: the standalone app, the licence, and the
+    // The program's own files: the standalone app, the license, and the
     // manifest. In ~/.local/lib, like /usr/lib/<app> for a system install,
     // so ~/.local/share holds only the user's data folder ("Lithium Drums").
     juce::File programFolder() { return home().getChildFile (".local/lib/lithium-drums"); }
@@ -199,7 +199,7 @@ juce::String Installation::install (const juce::StringArray& ids, const Progress
 
     for (const auto* doc : { "LICENSE", "THIRD-PARTY-NOTICES.txt", "README.md" })
         if (payload.getChildFile (doc).existsAsFile())
-            steps.push_back ({ "Copying the licence", payload.getChildFile (doc), program.getChildFile (doc) });
+            steps.push_back ({ "Copying the license", payload.getChildFile (doc), program.getChildFile (doc) });
 
     juce::StringArray installed;
 

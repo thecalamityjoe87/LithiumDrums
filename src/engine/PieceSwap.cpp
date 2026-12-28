@@ -446,7 +446,9 @@ void apply (KitManifest& kit, const PieceSwaps& swaps)
         if (source == nullptr)
         {
             source = std::make_unique<KitManifest>();
-            const auto folder = findKitById (swap.sourceKit, kit.folder);
+            // Its own piece in another slot (its floor tom as a second rack tom):
+            // findKitById() only looks at the other kits.
+            const auto folder = swap.sourceKit == kit.id ? kit.folder : findKitById (swap.sourceKit, kit.folder);
 
             if (folder == juce::File())
             {

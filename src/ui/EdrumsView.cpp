@@ -248,13 +248,13 @@ public:
         cc.setTooltip ("The controller the module sends the strike position on, just before each hit");
         channel.setTooltip ("The MIDI channel it comes on");
         learn.setTooltip ("Click, then hit the pad: its position controller and channel are set");
-        calibrate.setTooltip ("Click, then hit the pad from the centre right out to the edge, then click Done");
+        calibrate.setTooltip ("Click, then hit the pad from the center right out to the edge, then click Done");
         curve.setTooltip ("Below the middle, the sound reaches the edge later in the pad's range; above, sooner");
         emulation.setTooltip (ride ? "On kits without positional ride recordings: how much of the ride's edge hit blends in at the far edge of the bow"
                               : hat ? "How strongly the hats' tone changes from the bell to the edge of the bow (brighter, more wash). "
                                       "No kit has hats recorded at several positions, so this always applies; the pedal still sets how open they are."
                                     : "On kits without positional recordings: how strongly the tone changes towards the edge (less body, more ring)");
-        edgeVelocity.setTooltip ("Velocity compensation, for pads that read edge hits softer (or louder) than centre hits. "
+        edgeVelocity.setTooltip ("Velocity compensation, for pads that read edge hits softer (or louder) than center hits. "
                                  "Right of the middle, hits get louder towards the edge, up to half as loud again at the far edge; "
                                  "left, softer. Only hits that follow the position.");
 
@@ -291,7 +291,7 @@ public:
         drawValueBar (g, bar.toFloat(), position, colours::groupSnare, low, high);
         g.setColour (colours::textMuted);
         g.setFont (body (11.0f));
-        g.drawText (source == PositionSource::ride || source == PositionSource::hihat ? "bell side" : "centre", bar.translated (0, 8).withHeight (12),
+        g.drawText (source == PositionSource::ride || source == PositionSource::hihat ? "bell side" : "center", bar.translated (0, 8).withHeight (12),
                     juce::Justification::centredLeft, false);
         g.drawText ("edge", bar.translated (0, 8).withHeight (12), juce::Justification::centredRight, false);
     }

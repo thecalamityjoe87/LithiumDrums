@@ -83,8 +83,8 @@ private:
         "Pedal chick plays the kit's chick when you close the pedal quickly; Sensitivity sets how quick. Foot splash "
         "plays the splash when you close and reopen it quickly." } };
     HelpButton padsHelp { "Positional sensing", {
-        "Pads that send where they were struck, from the centre to the edge, as a controller just before each hit. "
-        "Hits then move between the kit's centre and edge recordings, or change tone where it has none.",
+        "Pads that send where they were struck, from the center to the edge, as a controller just before each hit. "
+        "Hits then move between the kit's center and edge recordings, or change tone where it has none.",
         "For each pad: On, its controller and channel (Learn sets them), Calibrate, Curve, Edge tone or Edge blend "
         "(how much the edge changes the sound), and Edge velocity, for pads that read edge hits softer." } };
     HelpButton monitorHelp { "MIDI monitor", {

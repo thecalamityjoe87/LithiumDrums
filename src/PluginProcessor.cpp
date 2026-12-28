@@ -128,6 +128,7 @@ void LithiumDrumsProcessor::prepareToPlay (double sampleRate, int maximumExpecte
 {
     currentSampleRate = sampleRate;
     engine.prepare (sampleRate);
+    piecePreview.prepare (sampleRate);
     grooveRecorder.prepare (sampleRate);
 
     {
@@ -351,6 +352,8 @@ void LithiumDrumsProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
 
     if (hitLogOn)
         endHitLogBlock (mainBus.getMagnitude (0, numSamples), numSamples);
+
+    piecePreview.process (mainOut[0], mainOut[1], numSamples, engineParams.masterGain);
 }
 
 //==============================================================================
@@ -1289,7 +1292,7 @@ juce::Result LithiumDrumsProcessor::loadPreset (const juce::File& file)
 
     if (folder == juce::File() || ! folder.getChildFile ("kit.json").existsAsFile())
         return juce::Result::fail ("This preset plays " + (contents.kitName.isNotEmpty() ? contents.kitName : contents.kitId)
-                                   + ", which isn't installed. Download it from the kit browser (Browse), then load the preset again.");
+                                   + ", which isn't installed. Download it in the Library, then load the preset again.");
 
     history.recordSound ("Load " + presets::nameOf (file));
     presetFile = file;

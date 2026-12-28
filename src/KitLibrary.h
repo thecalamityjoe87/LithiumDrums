@@ -9,9 +9,9 @@
 // folder (see Settings), either directly (one folder per kit) or grouped in
 // content packs: a folder with a pack.json and one subfolder per kit or kit
 // preset. Every import produces a pack, one per downloaded library ("DRSKit",
-// "Basalt Kits" from the AVL Drumkits), so a pack carries one licence for everything
-// in it. That matters for share-alike licences (CC BY-SA), whose kits must be
-// passed on under the same licence: keeping them in their own packs keeps
+// "Basalt Kits" from the AVL Drumkits), so a pack carries one license for everything
+// in it. That matters for share-alike licenses (CC BY-SA), whose kits must be
+// passed on under the same license: keeping them in their own packs keeps
 // them separate from everything else, the plugin included.
 
 namespace lithium

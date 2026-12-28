@@ -1,8 +1,24 @@
 {
-  "comment": "Each kit's finish on the stage and slot cards (blender-kit.py kit=<id>). Colours are linear RGB. shell and snare: style lacquer | pearl | stain | sparkle | metal, color, and color2 (the pattern's other colour). hoops: chrome | black | brass, or a material like shell. kickHoop: the kick's wooden hoops, like shell (default: the shell's). lugs: chrome | black | brass. ropeNet: { color }: the kick and toms are rope-tensioned, with a net of cord over the shell and no lugs. heads, reso: colours of the batter heads and the kick's front head. Kits not listed keep the default red; presets use their base kit's finish.",
+  "comment": "Each kit's finish on the stage and slot cards (blender-kit.py kit=<id>). Colours are linear RGB. shell and snare: style lacquer | pearl | stain | sparkle | metal, color, and color2 (the pattern's other colour). hoops: chrome | black | brass, or a material like shell. kickHoop: the kick's wooden hoops, like shell (default: the shell's). lugs: chrome | black | brass. ropeNet: { color }: the kick and toms are rope-tensioned, with a net of cord over the shell and no lugs. heads, reso: colours of the batter heads and the kick's front head. Kits not listed keep the default red; presets use their base kit's finish. rooms: the room each kit stands in, one of blender-rooms.py's; kits not listed are in the studio. roomLight: how the kit, rendered in white studio light, is lit in each room: every pixel becomes red, green and blue times itself to the power of contrast.",
   "aliases": {
     "virtuosity-snares-off": "virtuosity",
     "basalt-amber-rods": "basalt-amber"
+  },
+  "rooms": {
+    "big-rusty": "garage",
+    "open-source-drumkit": "garage",
+    "virtuosity": "club",
+    "crocellkit-full": "warehouse",
+    "muldjordkit": "warehouse",
+    "salamander": "attic",
+    "tchimera": "attic"
+  },
+  "roomLight": {
+    "studio": { "contrast": 1.2, "red": 0.80, "green": 0.79, "blue": 0.77 },
+    "garage": { "contrast": 1.25, "red": 0.82, "green": 0.76, "blue": 0.68 },
+    "club": { "contrast": 1.25, "red": 0.80, "green": 0.70, "blue": 0.60 },
+    "warehouse": { "contrast": 1.25, "red": 0.68, "green": 0.74, "blue": 0.80 },
+    "attic": { "contrast": 1.25, "red": 0.83, "green": 0.74, "blue": 0.63 }
   },
   "kits": {
     "drskit-full": {

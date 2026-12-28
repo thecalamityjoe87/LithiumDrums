@@ -2,7 +2,7 @@
 
 Real meshes that `assets/blender-kit.py` loads for the pieces it can't build from shapes.
 
-| Files | What | Source | Licence |
+| Files | What | Source | License |
 | --- | --- | --- | --- |
 | `hand_flat_*`, `hand_flat.json` | An open hand, for the hand clap | MakeHuman body through the MPFB extension for Blender, posed and cut down | CC0 |
 | `hand_snap_*`, `hand_snap.json` | The finger snap | The same body, posed by `pose-snap.py` | CC0 |

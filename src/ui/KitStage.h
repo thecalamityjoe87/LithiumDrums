@@ -14,7 +14,8 @@ namespace lithium
 /** The pre-rendered drum kit: click a piece to select and audition it.
 
     Each of the nine stage slots is its own transparent PNG (see
-    assets/renders/stage), drawn back to front over the studio room backdrop.
+    assets/renders/stage), drawn back to front over a picture of the room the kit
+    stands in (see kitart::roomPicture()).
     The loaded kit's pieces are assigned to slots by role; a slot without a
     piece is drawn dimmed and can't be clicked. Clicks are hit-tested against
     the pixels' alpha, front to back, so a click on a transparent part of one
@@ -60,7 +61,7 @@ private:
         std::optional<StageSlot> slot;           // empty for the base layer (stands and floor)
         juce::String renderKey;                  // "kick", "tom1", ...: its file name
         juce::Image image, glow, flash;          // as it's drawn now: in the finish of its piece's kit
-        std::map<juce::String, Look> looks;      // by finish, made the first time it's needed
+        std::map<juce::String, Look> looks;      // by room and finish, made the first time they're needed
         juce::Rectangle<int> renderRect;         // in render pixels (layout.json)
         juce::Rectangle<float> bounds, glowBounds;   // in stage coordinates (1x)
         float flashLevel = 0.0f;
@@ -78,6 +79,7 @@ private:
 
     LithiumDrumsProcessor& processor;
     juce::Image room;                            // opaque backdrop, the full stage at render scale
+    juce::String litRoom;                        // the room whose light the hardware is in now
     std::vector<Layer> layers;                   // back to front
     float renderScale = 1.5f;
     float stageScale = 1.0f;                     // 1x stage coordinates to component coordinates

@@ -5,10 +5,14 @@
 #include "AllocationCounter.h"
 #include "PluginProcessor.h"
 #include "engine/KitLoader.h"
+#include "engine/PiecePreview.h"
 #include "engine/PieceSwap.h"
 #include "engine/StreamCache.h"
 #include "ui/KitArt.h"
 #include "ui/ModelPicker.h"
+#include "ui/HeaderBar.h"
+#include "ui/LibraryPage.h"
+#include "ui/PieceBrowser.h"
 #include "ui/PresetPanel.h"
 #include "ui/SlotGrid.h"
 
@@ -445,6 +449,19 @@ public:
         return param->convertFrom0to1 (param->getValue());
     }
 
+    /** The button with this name in a component, or null. */
+    static juce::Button* findNamed (juce::Component& c, const juce::String& name)
+    {
+        if (auto* b = dynamic_cast<juce::Button*> (&c); b != nullptr && b->getName() == name)
+            return b;
+
+        for (auto* child : c.getChildren())
+            if (auto* found = findNamed (*child, name))
+                return found;
+
+        return nullptr;
+    }
+
     static int pieceIndex (const KitInfo& info, const juce::String& id)
     {
         for (size_t i = 0; i < info.pieces.size(); ++i)
@@ -495,6 +512,162 @@ public:
                 ModelPicker picker (processor, processor.getKitInfo()->pieces[(size_t) pieceIndex (*processor.getKitInfo(), "snare")].slot);
                 const auto image = picker.createComponentSnapshot (picker.getLocalBounds());
                 expect (image.isValid());
+            }
+
+            beginTest ("The piece browser lists a slot's pieces, and OK swaps in the chosen one");
+            {
+                const auto snare = pieceIndex (*processor.getKitInfo(), "snare");
+                const auto snareSlot = processor.getKitInfo()->pieces[(size_t) snare].slot;
+                PieceBrowser browser (processor);
+                browser.setSize (1280, 800);
+                auto closed = 0;
+                browser.onClose = [&] { ++closed; };
+
+                // The snare in the slot now was swapped in by the test before.
+                browser.open (snareSlot);
+                expect (findNamed (browser, "Kit preset-host Lithium Brass Snare 14x6.5") != nullptr);
+                expect (findNamed (browser, "Kit preset-other Lithium Brass Snare 14x6.5") != nullptr);
+                expect (findNamed (browser, "Kit preset-other Lithium Synth Kick 22x18") == nullptr);
+
+                // Every hit of the chosen piece has a button.
+                KitManifest kit;
+                expect (KitManifest::parse (other, kit).wasOk());
+
+                for (const auto& a : kit.pieces[(size_t) kit.findPiece ("snare")].articulations)
+                    expect (findNamed (browser, a.name) != nullptr, a.name);
+
+                expect (browser.createComponentSnapshot (browser.getLocalBounds()).isValid());
+
+                // Choosing plays it, and changes nothing until OK.
+                const auto before = processor.getPieceSwaps();
+                findNamed (browser, "Kit preset-host Lithium Brass Snare 14x6.5")->onClick();
+                expect (processor.getPieceSwaps() == before);
+                browser.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey));
+                expect (processor.getPieceSwaps() == before);
+                expectEquals (closed, 1);
+
+                // The kit's own piece takes the swap away again.
+                findNamed (browser, "OK")->onClick();
+                expectEquals (closed, 2);
+                expect (processor.getPieceSwaps().empty());
+                expect (waitForKit (processor));
+                expect (processor.getKitInfo()->pieces[(size_t) snare].swappedFrom.isEmpty());
+
+                // And back, for the tests after this one.
+                browser.open (snareSlot);
+                findNamed (browser, "Kit preset-other Lithium Brass Snare 14x6.5")->onClick();
+                browser.keyPressed (juce::KeyPress (juce::KeyPress::returnKey));
+                expect (processor.getPieceSwaps() == before);
+                expect (waitForKit (processor));
+            }
+
+            beginTest ("A piece preview plays the hit it's asked for");
+            {
+                KitManifest kit;
+                expect (KitManifest::parse (other, kit).wasOk());
+
+                for (const auto& p : kit.pieces)
+                {
+                    juce::AudioBuffer<float> first, named;
+                    expect (PiecePreview::render (kit, p.id, 90, 0, kit.sampleRate, first).wasOk(), p.id);
+
+                    for (const auto& a : p.articulations)
+                        expect (PiecePreview::render (kit, p.id, 90, 0, kit.sampleRate, named, a.id).wasOk(), p.id + " " + a.id);
+
+                    expect (PiecePreview::render (kit, p.id, 90, 0, kit.sampleRate, named, p.articulations.front().id).wasOk());
+                    expectEquals (named.getNumSamples(), first.getNumSamples());
+                    expect (PiecePreview::render (kit, p.id, 90, 0, kit.sampleRate, named, "nothing").failed());
+                }
+            }
+
+            beginTest ("Every room in kit-finishes.json has its picture");
+            {
+                const auto studio = kitart::roomPicture ("no such kit");
+                expect (studio.isValid());
+
+                for (const auto* id : { "big-rusty", "virtuosity", "virtuosity-snares-off", "muldjordkit", "salamander" })
+                {
+                    const auto room = kitart::roomPicture (id);
+                    expect (room.isValid() && room != studio, id);
+                    expect (room.getBounds() == studio.getBounds(), id);
+                }
+            }
+
+            beginTest ("A piece preview is as loud as the piece plays in its own kit");
+            {
+                LithiumDrumsProcessor own;
+                own.loadKit (other, true);
+                expect (waitForKit (own));
+                KitManifest kit;
+                expect (KitManifest::parse (other, kit).wasOk());
+                own.prepareToPlay (kit.sampleRate, 512);
+                own.audition (pieceIndex (*own.getKitInfo(), "snare"), PiecePreview::velocity);
+                juce::AudioBuffer<float> played (own.getTotalNumOutputChannels(), 512), preview;
+                juce::MidiBuffer midi;
+                auto peak = 0.0f;
+
+                for (int i = 0; i < 40; ++i)
+                {
+                    own.processBlock (played, midi);
+                    peak = std::max (peak, played.getMagnitude (0, 0, 512));
+                }
+
+                expect (PiecePreview::render (kit, "snare", PiecePreview::velocity, 0, kit.sampleRate, preview).wasOk());
+                expectWithinAbsoluteError (juce::Decibels::gainToDecibels (preview.getMagnitude (0, 0, preview.getNumSamples()) / peak), 0.0f, 1.5f);
+            }
+
+            beginTest ("A piece preview mixes one hit at the host's rate");
+            {
+                KitManifest kit;
+                expect (KitManifest::parse (other, kit).wasOk());
+                juce::AudioBuffer<float> atKitRate, atDouble, louder;
+                expect (PiecePreview::render (kit, "snare", 90, 0, kit.sampleRate, atKitRate).wasOk());
+                expect (PiecePreview::render (kit, "snare", 90, 0, kit.sampleRate * 2.0, atDouble).wasOk());
+                expectEquals (atKitRate.getNumChannels(), 2);
+                expect (atKitRate.getMagnitude (0, atKitRate.getNumSamples()) > 0.001f);
+                expectWithinAbsoluteError (atDouble.getNumSamples(), atKitRate.getNumSamples() * 2, 2);
+
+                kit.pieces[(size_t) kit.findPiece ("snare")].volumeDb += 6.0f;
+                expect (PiecePreview::render (kit, "snare", 90, 0, kit.sampleRate, louder).wasOk());
+                expectWithinAbsoluteError (louder.getMagnitude (0, louder.getNumSamples()) / atKitRate.getMagnitude (0, atKitRate.getNumSamples()), 1.995f, 0.01f);
+                expect (PiecePreview::render (kit, "nothing", 90, 0, kit.sampleRate, louder).failed());
+            }
+
+            beginTest ("Playing a piece preview: heard without the kit, and no allocations on the audio thread");
+            {
+                PiecePreview preview;
+                preview.prepare (48000.0);
+                std::array<float, 480> left {}, right {};
+                float loudest = 0.0f;
+                int allocations = 0;
+
+                for (int round = 0; round < 3; ++round)
+                {
+                    preview.play (other, round == 1 ? "kick" : "snare");
+                    auto heardNow = 0.0f;
+
+                    for (int block = 0; block < 400 && (heardNow < 0.001f || block % 20 != 0); ++block)
+                    {
+                        left.fill (0.0f);
+                        right.fill (0.0f);
+                        {
+                            const test::ScopedAllocationCounter counter;
+                            preview.process (left.data(), right.data(), 480, 1.0f);
+                            allocations += counter.count();
+                        }
+
+                        for (auto s : left)
+                            heardNow = std::max (heardNow, std::abs (s));
+
+                        juce::Thread::sleep (2);
+                    }
+
+                    expect (heardNow > 0.001f);
+                    loudest = std::max (loudest, heardNow);
+                }
+
+                expect (loudest < 2.0f);
+                expectEquals (allocations, 0);
             }
 
             beginTest ("A big kit's pieces go to their slots, the rest to the extras in order");
@@ -548,6 +721,21 @@ public:
                                            "the floor tom's settings moved with it");
                 expectEquals (info->pieces[(size_t) floor + 1].legacyIndex, floor, "before 1.0 the floor tom stayed put");
                 setParam (processor, params::pieceParamId (floor + 1, "volume"), 0.0f);
+            }
+
+            beginTest ("A kit's own piece can fill another of its slots");
+            {
+                const auto crash3 = kitslots::find ("crash3");
+                const auto info = processor.getKitInfo();
+                const auto crash = std::find_if (info->pieces.begin(), info->pieces.end(), [] (const auto& p) { return p.role == PieceRole::crash; });
+                expect (crash != info->pieces.end());
+                processor.setPieceSwap ({ kitslots::addedPieceId (crash3), info->id, crash->id });
+                expect (waitForKit (processor));
+                const auto added = pieceIndex (*processor.getKitInfo(), kitslots::addedPieceId (crash3));
+                expect (added >= 0);
+                expectEquals (processor.getKitInfo()->pieces[(size_t) std::max (0, added)].slot, crash3);
+                processor.setPieceSwap ({ kitslots::addedPieceId (crash3), {}, {} });
+                expect (waitForKit (processor));
             }
 
             beginTest ("Emptying a slot removes the piece; the others keep their settings");
@@ -657,7 +845,7 @@ public:
                 expectEquals ((int) presets::loadCollections().list.size(), 1);
             }
 
-            beginTest ("The preset menu's arrow keys, tags and die load presets");
+            beginTest ("Arrow keys load presets in the preset menu and the Library, with its tags, and the header's random button loads one");
             {
                 const auto original = presets::userFileFor ("Test Sound");
                 const auto a = presets::userFileFor ("Audition A"), b = presets::userFileFor ("Audition B");
@@ -665,35 +853,73 @@ public:
                 expect (presets::writeTags (a, { "Dry" }).wasOk() && presets::writeTags (b, { "Dry" }).wasOk() && presets::writeTags (original, {}).wasOk());
                 processor.setPresetFile (a);
 
-                const auto installed = kitlibrary::scan (processor.getKitsFolder());
-                auto view = std::make_shared<PresetPanel::View>();
-                view->tags = { "Dry" };
-                std::vector<juce::File> loaded;
-                PresetPanel::Callbacks callbacks;
-                callbacks.loadPreset = [&] (const juce::File& f) { loaded.push_back (f); expect (processor.loadPreset (f).wasOk()); };
+                // Nothing dispatches messages here, so the timers are run by hand.
+                const auto wait = [] (int ms) { juce::Thread::sleep (ms); juce::Timer::callPendingTimersSynchronously(); };
+
+                // A busy computer can run them late, so what should happen is waited for, not timed.
+                const auto waitUntil = [&] (auto&& happened)
+                {
+                    for (int i = 0; i < 50 && ! happened(); ++i)
+                        wait (100);
+                };
+                const juce::KeyPress up (juce::KeyPress::upKey), down (juce::KeyPress::downKey);
 
                 {
-                    PresetPanel panel (processor, installed, callbacks, view);
+                    std::vector<juce::File> loaded;
+                    PresetPanel::Callbacks callbacks;
+                    callbacks.loadPreset = [&] (const juce::File& f) { loaded.push_back (f); expect (processor.loadPreset (f).wasOk()); };
+                    PresetPanel panel (processor, callbacks);
                     juce::Component& keys = panel;
-                    // Nothing dispatches messages here, so the timers are run by hand.
-                    const auto wait = [] (int ms) { juce::Thread::sleep (ms); juce::Timer::callPendingTimersSynchronously(); };
 
-                    expect (keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey)));
+                    expect (keys.keyPressed (down));
                     expect (loaded.empty(), "it waits, so holding the key doesn't load every preset passed");
-                    wait (400);
-                    expect (loaded == std::vector<juce::File> { b });
+                    waitUntil ([&] { return loaded.size() == 1; });
+                    expect (loaded == std::vector<juce::File> { b }, "it opens on the loaded kit, with its presets listed");
+                    keys.keyPressed (up);
+                    waitUntil ([&] { return loaded.size() == 2; });
+                    expect (loaded == std::vector<juce::File> { b, a });
+                }
+
+                {
+                    LibraryPage page (processor);
+                    juce::Component& keys = page;
+                    page.refresh();
+                    page.showScope ("yours");
+
+                    for (auto* child : page.getChildren())
+                        if (auto* chips = dynamic_cast<TagChips*> (child))
+                            chips->onToggle ("Dry");
+
+                    keys.keyPressed (down);
+                    waitUntil ([&] { return processor.getPresetFile() == b; });
+                    expect (processor.getPresetFile() == b);
 
                     // Past the end of the presets with the tag, it stays there.
-                    keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey));
+                    keys.keyPressed (down);
                     wait (400);
-                    expectEquals ((int) loaded.size(), 1);
+                    expect (processor.getPresetFile() == b);
+                }
 
-                    for (auto* child : panel.getChildren())
-                        if (auto* die = dynamic_cast<DiceButton*> (child))
-                            die->onClick();
+                {
+                    HeaderBar header (processor);
+                    header.onPrompt = [this] (const PromptPanel::Request& r) { expect (false, r.title + ": " + r.message); };
+                    int numRandom = 0;
 
-                    wait (300);
-                    expect (loaded == std::vector<juce::File> { b, a }, "the die picks another preset with the tag");
+                    for (auto* child : header.getChildren())
+                        if (auto* random = dynamic_cast<RandomButton*> (child))
+                        {
+                            ++numRandom;
+
+                            for (int i = 0; i < 10; ++i)
+                            {
+                                const auto before = processor.getPresetFile();
+                                random->onClick();
+                                expect (processor.getPresetFile().existsAsFile() && processor.getPresetFile() != before,
+                                        "it always picks another preset that can load");
+                            }
+                        }
+
+                    expectEquals (numRandom, 1);
                 }
 
                 a.deleteFile();
@@ -701,6 +927,53 @@ public:
                 expect (waitForKit (processor));
                 expect (processor.loadPreset (original).wasOk());
                 expect (waitForKit (processor));
+            }
+
+            beginTest ("A preset's \"?\" says what it sounds like, on a button of its own");
+            {
+                LibraryIndex::Preset p;
+                p.entry.name = "Low Test";
+                p.entry.group = "Djent";
+                p.entry.factory = true;
+                p.details.description = "A deep kick.";
+                p.details.tags = { "Dark", "Big" };
+                p.kitName = "Some Kit";
+
+                std::vector<RowList::Row> rows { RowList::Row::preset (p, true, true, false), RowList::Row::note ("Nothing else") };
+                expectEquals (rows[0].text, juce::String ("Low Test *"));
+                expectEquals (rows[0].aboutHeading, juce::String ("Low Test"));
+                expect (rows[0].about == juce::StringArray { "A deep kick.", "Style: Djent\nSound: Dark, Big\nKit: Some Kit (not installed)" });
+                expect (rows[0].tooltip.isEmpty());
+
+                // One with nothing written about it still says which kit it plays.
+                p.entry.factory = false;
+                p.available = true;
+                p.details = {};
+                expect (RowList::Row::preset (p, false, false, false).about == juce::StringArray { "Kit: Some Kit" });
+
+                RowList list (rows, [] (const RowList::Row&) {});
+                list.setSize (300, 200);
+                list.setVisible (true);
+                list.refresh();
+
+                std::vector<HelpButton*> marks;
+                const std::function<void (juce::Component&)> find = [&] (juce::Component& c)
+                {
+                    if (auto* mark = dynamic_cast<HelpButton*> (&c))
+                        marks.push_back (mark);
+
+                    for (auto* child : c.getChildren())
+                        find (*child);
+                };
+                find (list);
+                expectEquals ((int) marks.size(), 1, "only the preset has one");
+
+                if (! marks.empty())
+                {
+                    const auto area = list.getLocalArea (marks[0], marks[0]->getLocalBounds());
+                    expect (list.getComponentAt (area.getCentre()) == marks[0], "a click on it is its own, not the row's");
+                    expect (list.getComponentAt (area.getCentre().translated (24, 0)) != marks[0], "the star beside it stays the row's");
+                }
             }
 
             beginTest ("A preset for another kit loads that kit, then its settings");

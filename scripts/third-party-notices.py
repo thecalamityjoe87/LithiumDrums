@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes THIRD-PARTY-NOTICES.txt: the copyright notice and licence text of
+"""Writes THIRD-PARTY-NOTICES.txt: the copyright notice and license text of
 every third-party component compiled into Lithium Drums or shipped with it.
 
-MIT, BSD, zlib, Apache, ISC, libpng, IJG and OFL licences all ask for their
-notice and licence text to go along with binary copies, so the packaging
-scripts put this file next to the plugins. It is generated from the licence
+MIT, BSD, zlib, Apache, ISC, libpng, IJG and OFL licenses all ask for their
+notice and license text to go along with binary copies, so the packaging
+scripts put this file next to the plugins. It is generated from the license
 files of the dependencies CMake fetched, so it follows their versions.
 
 Usage: scripts/third-party-notices.py <deps folder> <output file>
@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-# (name, what it does in Lithium Drums, licence, licence file). Paths are
+# (name, what it does in Lithium Drums, license, license file). Paths are
 # relative to the deps folder unless they start with "assets/".
 JUCE = "juce-src/modules/"
 COMPONENTS = [
@@ -79,12 +79,12 @@ and high-passes it. The other impulse responses are synthesized and CC0.
 
 The drum kits and grooves are not part of this program. Lithium Drums
 downloads them from their authors on request; the About panel shows each
-one's credits and licence.
+one's credits and license.
 """
 
 
 def extract_ijg(text: str) -> str:
-    """The IJG README is long; its LEGAL ISSUES section is the licence."""
+    """The IJG README is long; its LEGAL ISSUES section is the license."""
     start = text.find("LEGAL ISSUES\n============")
     end = text.find("\nREFERENCES\n==========", start)
     return text[start:end].strip() + "\n" if start >= 0 and end > start else text
@@ -103,13 +103,13 @@ def main() -> int:
              "GNU Affero General Public License, version 3 (see LICENSE). It includes\n"
              "the following third-party components.\n\n"]
 
-    for name, use, licence, _ in COMPONENTS:
-        parts.append(f"  {name}: {use} ({licence})\n")
+    for name, use, license, _ in COMPONENTS:
+        parts.append(f"  {name}: {use} ({license})\n")
 
     parts += ["\n", rule, IR_NOTE]
     missing = []
 
-    for name, _, licence, path in COMPONENTS:
+    for name, _, license, path in COMPONENTS:
         if path is None:
             if name.startswith("LZMA"):
                 parts += ["\n", rule, f"{name}\n\n", LZMA_NOTE]
@@ -123,10 +123,10 @@ def main() -> int:
         text = file.read_text(encoding="utf-8", errors="replace")
         if name.startswith("libjpeg"):
             text = extract_ijg(text)
-        parts += ["\n", rule, f"{name} ({licence})\n\n", text.rstrip() + "\n"]
+        parts += ["\n", rule, f"{name} ({license})\n\n", text.rstrip() + "\n"]
 
     if missing:
-        print("Licence files not found (configure the build first):\n  " + "\n  ".join(missing), file=sys.stderr)
+        print("License files not found (configure the build first):\n  " + "\n  ".join(missing), file=sys.stderr)
         return 1
 
     out.write_text("".join(parts), encoding="utf-8")

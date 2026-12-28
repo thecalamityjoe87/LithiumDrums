@@ -267,14 +267,14 @@ public:
 // What the UI needs to know about a kit. Lives on the message thread, and is
 // kept separate from Kit so the UI never touches audio-thread data.
 
-/** Attribution and licence, as CC BY requires them to be shown. For a kit
+/** Attribution and license, as CC BY requires them to be shown. For a kit
     preset these are the credits of the kit whose recordings it plays, with
     the preset's own name and description. */
 struct KitCredits
 {
     juce::String name, author, sourceUrl, licenseName, licenseUrl, credits, description;
-    juce::File licenseFile;      // the licence text copied into the kit folder
-    bool shareAlike = false;     // adaptations must carry the same licence (CC BY-SA)
+    juce::File licenseFile;      // the license text copied into the kit folder
+    bool shareAlike = false;     // adaptations must carry the same license (CC BY-SA)
     juce::String basedOn;        // presets: the name of the kit they're made from
 };
 

@@ -161,8 +161,9 @@ void LithiumLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
 
     if (isButtonDown)
         fill = fill.brighter (0.15f);
-    else if (isMouseOverButton)
-        fill = on ? fill.brighter (0.08f) : raisedHigh;
+    else if (isMouseOverButton && button.isEnabled())
+        // A button with a color of its own (Download) keeps it: its text is dark, to go with that.
+        fill = on || button.isColourSpecified (juce::TextButton::buttonColourId) ? fill.brighter (0.08f) : raisedHigh;
 
     if (! button.isEnabled())
         fill = fill.withMultipliedAlpha (0.5f);

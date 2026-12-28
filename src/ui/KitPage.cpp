@@ -245,8 +245,8 @@ public:
         {
             g.setColour (colours::textMuted);
             g.setFont (body (type::small));
-            g.drawFittedText (error.isNotEmpty() ? error + "\nPick another kit from the preset menu, or press Browse to download or re-install it."
-                                                 : "Choose a kit from the preset menu at the top, or press Browse to download one.",
+            g.drawFittedText (error.isNotEmpty() ? error + "\nPick another kit from the preset menu, or download or re-install it in the Library."
+                                                 : "Choose a kit from the preset menu at the top, or download one in the Library.",
                               area.toNearestInt(), juce::Justification::topLeft, 6, 1.0f);
         }
     }
@@ -549,6 +549,7 @@ KitPage::KitPage (LithiumDrumsProcessor& p)
     hihat->onFirstActivity = [this] { resized(); };
     addChildComponent (*hihat);
 
+    slots.onBrowse = [this] (int slot) { if (onBrowsePieces) onBrowsePieces (slot); };
     slotView.setViewedComponent (&slots, false);   // not owned: a member
     slotView.setScrollBarsShown (true, false);
     slotView.setScrollBarThickness (8);
@@ -642,7 +643,7 @@ void KitPage::paint (juce::Graphics& g)
     if (shownKit == nullptr)
     {
         g.setFont (body (type::body));
-        g.drawText (processor.isKitLoading() ? "Loading kit..." : "No kit loaded. Choose one from the preset menu, or press Browse to download one.",
+        g.drawText (processor.isKitLoading() ? "Loading kit..." : "No kit loaded. Choose one from the preset menu, or download one in the Library.",
                     slotView.getBounds(), juce::Justification::centred, true);
     }
 }

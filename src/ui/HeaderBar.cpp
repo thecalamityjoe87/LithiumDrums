@@ -28,7 +28,7 @@ namespace
     constexpr std::array<int, 4> readoutWidths { 44, 64, 80, 40 };
     constexpr int readoutGap = 16;
     constexpr int readoutsToButtons = 24;
-    constexpr int presetBoxWidth = 180, arrowWidth = 24, browseWidth = 66, undoWidth = 26;
+    constexpr int presetBoxWidth = 208, arrowWidth = 24, randomWidth = 32, libraryWidth = 72, undoWidth = 26;
     constexpr double dropoutHighlightMs = 4000.0;   // how long the disk readout stays red after a dropout
     constexpr int iconSize = 30;
     constexpr int numIcons = 1;
@@ -258,7 +258,7 @@ private:
 
 //==============================================================================
 /** The preset box: the preset's name (with an asterisk once it's been
-    changed) over the kit it plays. Clicking it opens the menu of presets
+    changed) over the kit it plays, with room for the random button at its left. Clicking it opens the menu of presets
     and kits. */
 class HeaderBar::PresetBox final : public juce::Button
 {
@@ -300,7 +300,7 @@ public:
         g.strokePath (chevron, juce::PathStrokeType (1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
         // Two lines; long names end in an ellipsis (the tooltip has them whole).
-        auto lines = bounds.reduced (10.0f, 3.0f).withTrimmedRight (18.0f);
+        auto lines = bounds.reduced (0.0f, 3.0f).withTrimmedLeft ((float) randomWidth + 2.0f).withTrimmedRight (28.0f);
         const auto mark = modified ? juce::String (" *") : juce::String();
         const auto titleFont = body (13.5f, Weight::semibold);
         auto top = lines.removeFromTop (lines.getHeight() * 0.55f);
@@ -339,31 +339,42 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
         auto button = std::make_unique<TabButton> (name, tab);
         button->onClick = [this, b = button.get()]
         {
-            if (b->getToggleState() && onTabChanged)
-                onTabChanged (b->tab);
+            if (b->getToggleState())
+                tabChosen (b->tab);
         };
         addAndMakeVisible (*button);
         tabs.push_back (std::move (button));
     }
 
-    tabs.front()->setToggleState (true, juce::dontSendNotification);
-
     presetBox->onClick = [this] { showPresetMenu(); };
     addAndMakeVisible (*presetBox);
+
+    // One of the tabs' group, though it looks like a button: it's lit while
+    // the Library is open, and no tab is. A second click goes back.
+    libraryButton.setClickingTogglesState (true);
+    libraryButton.setRadioGroupId (1);
+    libraryButton.setTooltip ("Every kit and preset, and more kits to download");
+    libraryButton.onClick = [this]
+    {
+        if (shownTab == Tab::library)
+            setTab (tabBeforeLibrary);
+        else if (libraryButton.getToggleState())
+            tabChosen (Tab::library);
+    };
+    addAndMakeVisible (libraryButton);
 
     previousPreset.onClick = [this] { stepPreset (-1); };
     nextPreset.onClick = [this] { stepPreset (1); };
     addAndMakeVisible (previousPreset);
     addAndMakeVisible (nextPreset);
 
+    randomPreset.onClick = [this] { loadRandomPreset(); };
+    addAndMakeVisible (randomPreset);
+
     undoButton->onClick = [this] { processor.getUndoHistory().undo(); };
     redoButton->onClick = [this] { processor.getUndoHistory().redo(); };
     addAndMakeVisible (*undoButton);
     addAndMakeVisible (*redoButton);
-
-    browseButton.setTooltip ("Browse every installed kit and kit preset, and download more");
-    browseButton.onClick = [this] { if (onShowBrowser) onShowBrowser(); };
-    addAndMakeVisible (browseButton);
 
     menuButton->onClick = [this] { showMainMenu(); };
     addAndMakeVisible (*menuButton);
@@ -383,8 +394,22 @@ HeaderBar::~HeaderBar()
     processor.removeChangeListener (this);
 }
 
+void HeaderBar::tabChosen (Tab t)
+{
+    if (t == Tab::library && shownTab != Tab::library)
+        tabBeforeLibrary = shownTab;
+
+    shownTab = t;
+
+    if (onTabChanged)
+        onTabChanged (t);
+}
+
 void HeaderBar::setTab (Tab t)
 {
+    if (t == Tab::library && shownTab != Tab::library)
+        libraryButton.setToggleState (true, juce::sendNotificationSync);
+
     for (auto& b : tabs)
         if (b->tab == t)
             b->setToggleState (true, juce::sendNotificationSync);
@@ -427,7 +452,7 @@ void HeaderBar::updatePresetBox()
     else if (current == juce::File())
     {
         top = library.kits.empty() ? "No kits installed" : "Choose a kit";
-        bottom = library.kits.empty() ? "Press Browse to download one" : juce::String();
+        bottom = library.kits.empty() ? "Download one in the Library" : juce::String();
         dimmed = true;
     }
 
@@ -446,8 +471,6 @@ void HeaderBar::updatePresetBox()
 
 void HeaderBar::showPresetMenu()
 {
-    library = kitlibrary::scan (processor.getKitsFolder());
-
     PresetPanel::Callbacks callbacks;
     auto safe = juce::Component::SafePointer (this);
 
@@ -472,15 +495,12 @@ void HeaderBar::showPresetMenu()
         safe->updatePresetBox();
     };
     callbacks.saveAs = [safe] { if (safe != nullptr) safe->savePresetAs(); };
-    callbacks.rename = [safe] { if (safe != nullptr) safe->renamePreset(); };
-    callbacks.remove = [safe] { if (safe != nullptr) safe->deletePreset(); };
-    callbacks.browse = [safe] { if (safe != nullptr && safe->onShowBrowser) safe->onShowBrowser(); };
-    callbacks.showKit = [safe] (const juce::String& kitName) { if (safe != nullptr && safe->onShowKit) safe->onShowKit (kitName); };
+    callbacks.openLibrary = [safe] { if (safe != nullptr) safe->setTab (Tab::library); };
 
     // In a call-out pointing at the box; the call-out owns the panel and
     // deletes it when it closes (a click outside, Escape, or a choice).
     if (auto* parent = findOverlayParent (*presetBox))
-        juce::CallOutBox::launchAsynchronously (std::make_unique<PresetPanel> (processor, library, std::move (callbacks), presetView),
+        juce::CallOutBox::launchAsynchronously (std::make_unique<PresetPanel> (processor, std::move (callbacks)),
                                                 parent->getLocalArea (presetBox.get(), presetBox->getLocalBounds()), parent);
 }
 
@@ -492,28 +512,48 @@ void HeaderBar::loadPreset (const juce::File& file)
     updatePresetBox();
 }
 
+std::vector<juce::File> HeaderBar::findPlayablePresets()
+{
+    // Only presets whose kit is installed: the others can't load. With none, it says why.
+    const auto kits = kitlibrary::scan (processor.getKitsFolder());
+    const auto all = presets::scan();
+    std::vector<juce::File> playable;
+
+    for (const auto& e : all)
+        if (presets::isKitInstalled (presets::readKit (e.file), kits))
+            playable.push_back (e.file);
+
+    if (playable.empty())
+    {
+        if (all.empty())
+            report ("No presets yet", "Save the current sound with Save as... in the preset menu, and it will be here to choose.");
+        else
+            report ("No presets to choose from", "None of the presets' kits are installed yet. Download a kit in the Library, and its presets will be here.");
+    }
+
+    return playable;
+}
+
 void HeaderBar::stepPreset (int delta)
 {
-    // Only presets whose kit is installed: the others can't load.
-    const auto kits = kitlibrary::scan (processor.getKitsFolder());
-    auto all = presets::scan();
-    const auto any = ! all.empty();
-    std::erase_if (all, [&] (const auto& e) { return ! presets::isKitInstalled (presets::readKit (e.file), kits); });
+    const auto all = findPlayablePresets();
 
     if (all.empty())
-        return any ? report ("No presets to step through", "None of the presets' kits are installed yet. Download a kit in Browse, and its presets will be here.")
-                   : report ("No presets yet", "Save the current sound with Save as... in the preset menu, and it will be here to step through.");
+        return;
 
-    const auto current = processor.getPresetFile();
-    int index = -1;
-
-    for (size_t i = 0; i < all.size(); ++i)
-        if (all[i].file == current)
-            index = (int) i;
-
+    const auto current = std::find (all.begin(), all.end(), processor.getPresetFile());
     const auto n = (int) all.size();
-    const auto next = index < 0 ? (delta > 0 ? 0 : n - 1) : (index + delta + n) % n;
-    loadPreset (all[(size_t) next].file);
+    const auto next = current == all.end() ? (delta > 0 ? 0 : n - 1) : ((int) (current - all.begin()) + delta + n) % n;
+    loadPreset (all[(size_t) next]);
+}
+
+void HeaderBar::loadRandomPreset()
+{
+    auto choices = findPlayablePresets();
+    std::erase (choices, processor.getPresetFile());
+
+    if (! choices.empty())
+        loadPreset (choices[(size_t) juce::Random::getSystemRandom().nextInt ((int) choices.size())]);
 }
 
 void HeaderBar::savePresetAs()
@@ -560,81 +600,6 @@ void HeaderBar::savePresetAs()
         confirm.destructive = true;
         confirm.onOk = [save] (const juce::String&) { save(); };
         safe->onPrompt (confirm);
-    };
-
-    onPrompt (request);
-}
-
-void HeaderBar::renamePreset()
-{
-    const auto file = processor.getPresetFile();
-
-    if (! onPrompt || ! file.existsAsFile())
-        return;
-
-    PromptPanel::Request request;
-    request.title = "Rename preset";
-    request.message = "The preset's new name:";
-    request.okText = "Rename";
-    request.withTextField = true;
-    request.text = presets::nameOf (file);
-    request.onOk = [safe = juce::Component::SafePointer (this), file] (const juce::String& name)
-    {
-        if (safe == nullptr)
-            return;
-
-        const auto target = presets::userFileFor (name);
-
-        if (target == juce::File() || target == file)
-            return;
-
-        if (target.exists())
-            return safe->report ("Couldn't rename the preset", "There's already a preset called \"" + presets::nameOf (target) + "\".");
-
-        if (! file.moveFileTo (target))
-            return safe->report ("Couldn't rename the preset", "The file couldn't be renamed: " + file.getFullPathName());
-
-        // Its favorite star and collections follow it.
-        const auto oldKey = presets::keyFor (file), newKey = presets::keyFor (target);
-
-        if (const auto r = presets::editCollections ([&] (auto& c) { c.replaceKey (oldKey, newKey); }); r.failed())
-            safe->report ("Couldn't update the collections", r.getErrorMessage());
-
-        safe->processor.setPresetFile (target);
-        safe->updatePresetBox();
-    };
-
-    onPrompt (request);
-}
-
-void HeaderBar::deletePreset()
-{
-    const auto file = processor.getPresetFile();
-
-    if (! onPrompt || ! file.existsAsFile())
-        return;
-
-    PromptPanel::Request request;
-    request.title = "Delete preset";
-    request.message = "Delete \"" + presets::nameOf (file) + "\"? It goes to the trash, so you can still get it back from there. "
-                      "What's playing now stays as it is.";
-    request.okText = "Delete";
-    request.destructive = true;
-    request.onOk = [safe = juce::Component::SafePointer (this), file] (const juce::String&)
-    {
-        if (safe == nullptr)
-            return;
-
-        if (! file.moveToTrash() && ! file.deleteFile())
-            return safe->report ("Couldn't delete the preset", "The file couldn't be removed: " + file.getFullPathName());
-
-        const auto key = presets::keyFor (file);
-
-        if (const auto r = presets::editCollections ([&] (auto& c) { c.replaceKey (key, {}); }); r.failed())
-            safe->report ("Couldn't update the collections", r.getErrorMessage());
-
-        safe->processor.setPresetFile ({});
-        safe->updatePresetBox();
     };
 
     onPrompt (request);
@@ -910,7 +875,7 @@ void HeaderBar::resized()
         x += w;
     }
 
-    // Undo Redo  ‹ [preset box] ›  Browse, all the same height, centered
+    // Undo Redo  ‹ [preset box] ›  Library, all the same height, centered
     // where MainView says (over the kit). (The editor always lays the header out 1280 wide and
     // scales it, so it fits; the limits only keep it clear of the tabs and
     // the readouts if the sizes above ever change.)
@@ -918,7 +883,7 @@ void HeaderBar::resized()
     const auto boxHeight = 36;
     const auto room = juce::Range<int> (x + space::lg, getReadoutArea().getX() - space::lg);
     const auto groupWidth = std::min (undoWidth * 2 + space::xs + space::sm
-                                          + arrowWidth * 2 + presetBoxWidth + space::xs * 2 + space::sm + browseWidth,
+                                          + arrowWidth * 2 + presetBoxWidth + space::xs * 2 + space::sm + libraryWidth,
                                       std::max (0, room.getLength()));
     const auto left = juce::jlimit (room.getStart(), room.getEnd() - groupWidth, presetGroupCenter.value_or (getWidth() / 2) - groupWidth / 2);
     auto middle = juce::Rectangle<int> (left, (getHeight() - boxHeight) / 2, groupWidth, boxHeight);
@@ -928,11 +893,12 @@ void HeaderBar::resized()
     middle.removeFromLeft (space::sm);
     previousPreset.setBounds (middle.removeFromLeft (arrowWidth));
     middle.removeFromLeft (space::xs);
-    browseButton.setBounds (middle.removeFromRight (browseWidth));
+    libraryButton.setBounds (middle.removeFromRight (libraryWidth));
     middle.removeFromRight (space::sm);
     nextPreset.setBounds (middle.removeFromRight (arrowWidth));
     middle.removeFromRight (space::xs);
     presetBox->setBounds (middle);
+    randomPreset.setBounds (middle.removeFromLeft (randomWidth));    // inside the box, on top of it
 
     // The menu, at the right.
     auto icons = getLocalBounds().withTrimmedRight (20).removeFromRight (numIcons * iconSize + (numIcons - 1) * 8);

@@ -100,6 +100,12 @@ void PromptPanel::show (Request r)
     repaint();
 }
 
+void PromptPanel::focusGained (FocusChangeType)
+{
+    if (field.isVisible())
+        field.grabKeyboardFocus();
+}
+
 void PromptPanel::finish (bool ok)
 {
     // Copied first: onOk may show another request, which replaces this one.
@@ -260,7 +266,7 @@ private:
 };
 
 //==============================================================================
-/** The About tab: what Lithium Drums is, its licence, and what it's built with. */
+/** The About tab: what Lithium Drums is, its license, and what it's built with. */
 class AboutPanel::AboutTab final : public juce::Component
 {
 public:
@@ -275,7 +281,7 @@ public:
                                          body (15.0f), colours::text, area));
         area.removeFromTop (18);
 
-        drawHeading (g, "Licence", area.removeFromTop (26));
+        drawHeading (g, "License", area.removeFromTop (26));
         area.removeFromTop (10);
         // The GPL family asks interactive programs to show a copyright and
         // no-warranty notice; this is it.
@@ -297,7 +303,7 @@ public:
             { "IBM Plex Mono font", "SIL Open Font License" },
         };
 
-        for (const auto& [name, licence] : parts)
+        for (const auto& [name, license] : parts)
         {
             auto row = area.removeFromTop (22);
             g.setColour (colours::text);
@@ -305,7 +311,7 @@ public:
             g.drawText (name, row, juce::Justification::centredLeft, true);
             g.setColour (colours::textMuted);
             g.setFont (mono (12.5f));
-            g.drawText (licence, row.withTrimmedLeft (row.getWidth() / 2), juce::Justification::centredLeft, true);
+            g.drawText (license, row.withTrimmedLeft (row.getWidth() / 2), juce::Justification::centredLeft, true);
         }
 
         area.removeFromTop (6);
@@ -331,7 +337,7 @@ private:
 
 //==============================================================================
 /** One credit: a kit pack, groove pack or reverb IR. Its name with the
-    licence and source links on the same line, who made it, what's in it,
+    license and source links on the same line, who made it, what's in it,
     and the authors' credits text. Rows are as tall as their text. */
 class AboutPanel::CreditRow final : public juce::Component
 {
@@ -355,13 +361,13 @@ public:
             addChildComponent (link);
         };
 
-        setUp (licenseLink, content.licenseName.isNotEmpty() ? content.licenseName : juce::String ("Licence"),
+        setUp (licenseLink, content.licenseName.isNotEmpty() ? content.licenseName : juce::String ("License"),
                content.licenseUrl, content.licenseUrl.isNotEmpty());
         setUp (sourceLink, "Source", content.sourceUrl, content.sourceUrl.isNotEmpty());
 
-        // The licence text that came with the download, opened in the
+        // The license text that came with the download, opened in the
         // system's text viewer.
-        setUp (licenseFileLink, "Licence file", {}, content.licenseFile.existsAsFile());
+        setUp (licenseFileLink, "License file", {}, content.licenseFile.existsAsFile());
         licenseFileLink.setTooltip (content.licenseFile.getFullPathName());
         licenseFileLink.onClick = [file = content.licenseFile] { file.startAsProcess(); };
     }
@@ -526,7 +532,7 @@ void AboutPanel::refresh()
     auto add = [this] (std::unique_ptr<juce::Component> c) { creditRows.push_back (std::move (c)); };
     auto heading = [&] (const juce::String& text) { add (std::make_unique<SectionHeading> (text)); };
 
-    add (std::make_unique<Note> ("These recordings are their authors' work, released under open licences. "
+    add (std::make_unique<Note> ("These recordings are their authors' work, released under open licenses. "
                                  "Credit them as shown when you publish music made with them."));
 
     // Kits: one row per content pack, naming its kits and presets; kits
@@ -569,7 +575,7 @@ void AboutPanel::refresh()
     }
 
     if (kits.empty())
-        add (std::make_unique<Note> ("No kits are installed yet. Open Browse, in the header, to download one."));
+        add (std::make_unique<Note> ("No kits are installed yet. Open the Library to download one."));
 
     // Groove packs need crediting too: the grooves dragged into a project are their drummers' playing.
     const auto groovePacks = grooves::scan (Settings::getGroovesFolder()).packs;
@@ -860,7 +866,7 @@ void SettingsPanel::paint (juce::Graphics& g)
     };
 
     heading ("KITS FOLDER", kitsHeading);
-    paragraph ("Lithium Drums lists the kits in this folder, and downloads new ones into it (Browse, in the header). "
+    paragraph ("Lithium Drums lists the kits in this folder, and downloads new ones into it (in the Library). "
                "Libraries you've downloaded yourself go in with the LithiumImport tool (see the README). "
                "Every instance uses the same folder.", kitsText, colours::textMuted);
 

@@ -467,7 +467,7 @@ juce::Image paintRoom (int width, int height)
 
     // Tone-map, then grade toward the stage's edge colour (#0B0F13) at the
     // edges, so the room melts into the header and strips around it.
-    constexpr double exposure = 2.6;
+    constexpr double exposure = 2.1;
     const Rgb edge { 11 / 255.0, 15 / 255.0, 19 / 255.0 };
 
     juce::Image image (juce::Image::RGB, width, height, false);

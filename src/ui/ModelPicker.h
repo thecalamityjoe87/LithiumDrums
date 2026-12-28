@@ -40,7 +40,8 @@ private:
     ModelButton or empty card: the kit's own piece (if it has one there),
     Empty, then each installed kit's pieces that fit the slot, with arrows
     to step through them, the "Ambience follows piece" switch, and notes on
-    what didn't come along. Choosing a model reloads the kit in the
+    what didn't come along. The play button before a piece plays it as it was
+    recorded, without changing the kit (see PiecePreview). Choosing a model reloads the kit in the
     background (the current one plays until it's ready), then plays the
     piece once so it can be heard. */
 class ModelPicker final : public juce::Component,
@@ -66,6 +67,10 @@ private:
         juce::String text;               // the piece's name, or the heading
         juce::String kitId, pieceId;     // empty kitId: the kit's own piece, or with `empty`, nothing
         bool empty = false;              // the "Empty" row
+        juce::File folder;               // the kit it's in, and its id there, to hear it with the play button
+        juce::String heardAs;
+
+        bool canPlay() const    { return heardAs.isNotEmpty(); }
     };
 
     int getNumRows() override                       { return (int) rows.size(); }
@@ -89,6 +94,7 @@ private:
     std::vector<Row> rows;
     juce::String title, notes;
     bool notesAreProblems = false, auditionWhenLoaded = false;
+    std::pair<juce::File, juce::String> heard;   // the piece the play button played last: its kit's folder and its id
 
     juce::ListBox list;
     ChevronButton previous { "Previous model", ChevronButton::Direction::left };

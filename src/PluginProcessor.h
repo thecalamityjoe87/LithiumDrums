@@ -13,6 +13,7 @@
 #include "engine/KitLoader.h"
 #include "engine/MidiMapping.h"
 #include "engine/Mixer.h"
+#include "engine/PiecePreview.h"
 #include "engine/SpscQueue.h"
 #include "grooves/GrooveLibrary.h"
 
@@ -144,6 +145,13 @@ public:
 
     /** Plays one of a piece's articulations (0 = its first), as if hit from MIDI. */
     void audition (int piece, int velocity, int articulation = 0);
+
+    /** Plays a piece of any installed kit once, as it was recorded, without
+        swapping it in (see PiecePreview). */
+    void previewPiece (const juce::File& folder, const juce::String& pieceId, const juce::String& articulationId = {})
+    {
+        piecePreview.play (folder, pieceId, articulationId);
+    }
 
     //==============================================================================
     // Piece swapping (message thread): playing a piece with another kit's
@@ -411,6 +419,7 @@ private:
     Mixer mixer { &mixerFeedback };
     IrLoader irLoader { mixer.getRoomReverb() };   // after the mixer, whose reverb it loads into
     IrLoader emulatedRoomLoader { mixer.getEmulatedRoom() };   // the emulated room mics' room (see MicEmulation.h)
+    PiecePreview piecePreview;
     std::int64_t engineClock = 0;                   // samples rendered, for the engine's timing of the pedal
     std::atomic<double> hostBpm { 120.0 };
     bool kitSwapPending = false;

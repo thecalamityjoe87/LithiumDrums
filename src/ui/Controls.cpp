@@ -661,24 +661,43 @@ float styleChipWidth (const juce::String& name, int count)
 }
 
 //==============================================================================
-void DiceButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
+void RandomButton::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
 {
     using namespace theme;
 
     const auto area = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (isDown ? colours::borderStrong : isMouseOver ? colours::raisedHigh : colours::raised);
-    g.fillRoundedRectangle (area, cornerRadius);
-    g.setColour (hasKeyboardFocus (true) ? colours::focus : colours::border);
-    g.drawRoundedRectangle (area, cornerRadius, 1.0f);
 
-    const auto die = area.withSizeKeepingCentre (16.0f, 16.0f);
+    if (framed)
+    {
+        g.setColour (isDown ? colours::borderStrong : isMouseOver ? colours::raisedHigh : colours::raised);
+        g.fillRoundedRectangle (area, cornerRadius);
+    }
+
+    if (framed || hasKeyboardFocus (true))
+    {
+        g.setColour (hasKeyboardFocus (true) ? colours::focus : colours::border);
+        g.drawRoundedRectangle (area, cornerRadius, 1.0f);
+    }
+
+    // Shuffle: two lines that cross on their way to the right, each ending in an arrowhead.
+    juce::Path arrows;
+
+    for (const auto side : { -1.0f, 1.0f })
+    {
+        const auto y = 4.0f * side;
+        arrows.startNewSubPath (-8.0f, y);
+        arrows.lineTo (-5.5f, y);
+        arrows.cubicTo (-1.0f, y, 0.0f, -y, 4.5f, -y);
+        arrows.lineTo (7.5f, -y);
+        arrows.startNewSubPath (5.0f, -y - 2.6f);
+        arrows.lineTo (7.8f, -y);
+        arrows.lineTo (5.0f, -y + 2.6f);
+    }
+
+    const auto c = area.getCentre();
+    arrows.applyTransform (juce::AffineTransform::translation (c.x, c.y));
     g.setColour (! isEnabled() ? colours::textMuted.withAlpha (0.4f) : isMouseOver ? colours::accent : colours::text);
-    g.drawRoundedRectangle (die, 3.5f, 1.4f);
-
-    constexpr float spread = 4.0f, pip = 2.6f;
-
-    for (const auto& [x, y] : { std::pair { -1, -1 }, { 1, -1 }, { 0, 0 }, { -1, 1 }, { 1, 1 } })
-        g.fillEllipse (juce::Rectangle<float> (pip, pip).withCentre (die.getCentre().translated ((float) x * spread, (float) y * spread)));
+    g.strokePath (arrows, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
 } // namespace lithium

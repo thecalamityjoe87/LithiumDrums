@@ -12,7 +12,7 @@
 // built-in mapping knows (SampleFolderImporter). All turn their source into the same
 // in-memory model (KitWriter.h), which KitWriter writes out as a content pack:
 // a folder in the kits folder holding the converted kits, any kit presets,
-// and the licence. See docs/kit-format.md.
+// and the license. See docs/kit-format.md.
 //
 // This only depends on juce_core and juce_audio_formats, so the command-line
 // tool, the tests and (later) the plugin can all use it.

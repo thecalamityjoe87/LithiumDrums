@@ -1,6 +1,6 @@
 // LithiumPresetGen: builds the factory presets from their recipes.
 //
-//   LithiumPresetGen <recipes.json> <out folder> [--preset <name>] [--wav <folder>] [--reference] [--verify]
+//   LithiumPresetGen <recipes.json> <out folder> [--preset <name>] [--wav <folder>] [--reference] [--verify] [--drums] [--wet]
 //
 // A recipe names a kit (by id) and the settings that give it its style. The
 // settings are written per drum role ("snare", "toms", "cymbals") and mic
@@ -29,7 +29,12 @@
 // --wav saves every render for listening; --reference also saves the kit at
 // its defaults; --preset builds just the presets whose name contains it;
 // --verify loads each written preset into a fresh instance the way the
-// preset menu does and checks it sounds the same.
+// preset menu does and checks it sounds the same;
+// --drums also plays every drum by itself, before and after, and prints its
+// level, its tone and how fast it dies away. A mix's averages hide a snare
+// that's buried or a kick whose lows hang on; these don't;
+// --wet writes no presets: it prints how loud the room, plate and echo are
+// under each drum, which is how to tell a reverb nobody will hear.
 //
 // The outputs are committed in assets/presets/, so the build only compiles
 // this tool. Kits must be installed; a recipe whose kit isn't is skipped.
@@ -43,6 +48,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -330,6 +336,113 @@ bool writeWav (const juce::File& file, const juce::AudioBuffer<float>& audio)
 }
 
 //==============================================================================
+// Each drum by itself (--drums).
+
+/** Plays every drum alone, a few times, and prints for each: how loud its
+    first 150 ms are against the kick's, how that splits into bands, how far
+    its lows (40-300 Hz) have fallen after 120 and 250 ms, and how long it
+    takes to fall 30 dB. */
+void printDrums (LithiumDrumsProcessor& p)
+{
+    struct Drum { const char* name; int note; };
+    constexpr std::array drums { Drum { "kick", 36 }, Drum { "snare", 38 }, Drum { "hat", 42 }, Drum { "open hat", 46 }, Drum { "tom high", 48 },
+                                 Drum { "tom low", 45 }, Drum { "floor", 43 }, Drum { "crash", 49 }, Drum { "ride", 51 } };
+    constexpr int repeats = 3;          // round robins differ
+    constexpr double apart = 3.0;
+    constexpr std::array edges { 100.0, 250.0, 600.0, 2000.0, 6000.0 };
+
+    std::vector<Hit> hits;
+
+    for (size_t d = 0; d < drums.size(); ++d)
+        for (int r = 0; r < repeats; ++r)
+            hits.push_back ({ 0.5 + ((double) d * repeats + r) * apart, drums[d].note, 112 });
+
+    const auto audio = render (p, hits);
+    const auto n = audio.getNumSamples();
+
+    // The mono power in each band, low and high-passed twice (24 dB/octave), and the lows for the tails.
+    std::vector<std::vector<double>> bands (edges.size() + 1, std::vector<double> ((size_t) n));
+    std::vector<double> all ((size_t) n), lows ((size_t) n);
+
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const auto* x = audio.getReadPointer (ch);
+
+        const auto addBand = [&] (std::vector<double>& out, double from, double to)
+        {
+            auto hp = Biquad::pass (true, std::max (10.0, from)), hp2 = hp, lp = Biquad::pass (false, std::min (22000.0, to)), lp2 = lp;
+
+            for (int i = 0; i < n; ++i)
+            {
+                const auto y = lp2.process (lp.process (hp2.process (hp.process (x[i]))));
+                out[(size_t) i] += y * y;
+            }
+        };
+
+        for (size_t b = 0; b < bands.size(); ++b)
+            addBand (bands[b], b == 0 ? 0.0 : edges[b - 1], b == edges.size() ? 22000.0 : edges[b]);
+
+        addBand (lows, 40.0, 300.0);
+        addBand (all, 20.0, 22000.0);
+    }
+
+    const auto power = [&] (const std::vector<double>& x, double from, double length)
+    {
+        double sum = 0.0;
+        const auto start = (int) (from * sampleRate), count = (int) (length * sampleRate);
+
+        for (int i = start; i < std::min (n, start + count); ++i)
+            sum += x[(size_t) i];
+
+        return sum / count;
+    };
+
+    const auto cell = [] (double v, int decimals = 0)
+    {
+        return (decimals > 0 ? juce::String (v, decimals) : juce::String (juce::roundToInt (v))).paddedLeft (' ', 6);
+    };
+    double kickBody = 0.0;
+    std::cout << "    drum       level |  <100   250   600    2k    6k   >6k | lows 120 / 250 ms | -30 dB" << std::endl;
+
+    for (size_t d = 0; d < drums.size(); ++d)
+    {
+        double body = 0.0, first = 0.0, at120 = 0.0, at250 = 0.0, seconds = 0.0;
+        std::array<double, edges.size() + 1> split {};
+
+        for (int r = 0; r < repeats; ++r)
+        {
+            const auto t = hits[d * repeats + (size_t) r].seconds;
+            body += power (all, t, 0.15);
+            first += power (lows, t, 0.04);
+            at120 += power (lows, t + 0.12, 0.04);
+            at250 += power (lows, t + 0.25, 0.04);
+
+            for (size_t b = 0; b < split.size(); ++b)
+                split[b] += power (bands[b], t, 0.15);
+
+            const auto start = power (all, t, 0.04);
+            auto length = 0.0;
+
+            for (auto s = 0.04; s < apart - 0.05; s += 0.02)
+                if (power (all, t + s, 0.04) > start * 1.0e-3)
+                    length = s;
+
+            seconds += length / repeats;
+        }
+
+        if (d == 0)
+            kickBody = body;
+
+        std::cout << "    " << juce::String (drums[d].name).paddedRight (' ', 9) << cell (toDb (body / kickBody), 1) << " |";
+
+        for (const auto b : split)
+            std::cout << cell (toDb (b / body));
+
+        std::cout << " |" << cell (toDb (at120 / first)) << cell (toDb (at250 / first)) << "       |" << cell (seconds, 2) << " s" << std::endl;
+    }
+}
+
+//==============================================================================
 // Applying a recipe.
 
 struct Recipe
@@ -560,6 +673,78 @@ juce::String describe (const Measurement& m)
     return f (m.lufs) + " LUFS" + f (m.peakDb) + " dBFS peak" + f (m.crestDb()) + " crest" + f (m.lowDb) + " low" + f (m.highDb) + " high";
 }
 
+//==============================================================================
+// The returns under each drum (--wet).
+
+/** Plays every drum alone twice, as the preset has it and then through the
+    room, plate and delay returns only, and prints how far the returns are
+    below the drum (over 1.5 s, the master chain off). It leaves the settings
+    changed, so nothing may be written after it. */
+void printWet (LithiumDrumsProcessor& p, const KitInfo& kit)
+{
+    struct Drum { const char* name; int note; };
+    constexpr std::array drums { Drum { "kick", 36 }, Drum { "snare", 38 }, Drum { "hat", 42 }, Drum { "tom", 48 },
+                                 Drum { "floor", 43 }, Drum { "crash", 49 }, Drum { "ride", 51 } };
+    constexpr double apart = 4.0, length = 1.5;
+    std::vector<Hit> hits;
+
+    for (size_t d = 0; d < drums.size(); ++d)
+        hits.push_back ({ 0.5 + (double) d * apart, drums[d].note, 112 });
+
+    for (const auto& id : masterStages)
+        setValue (p, id, 0.0f);
+
+    const auto levels = [&]
+    {
+        const auto audio = render (p, hits);
+        std::array<double, drums.size()> result {};
+
+        for (size_t d = 0; d < drums.size(); ++d)
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = (int) (hits[d].seconds * sampleRate); i < (int) ((hits[d].seconds + length) * sampleRate); ++i)
+                    result[d] += (double) audio.getSample (ch, i) * audio.getSample (ch, i);
+
+        return result;
+    };
+
+    const auto whole = levels();
+
+    // Close every channel but let its sends through, at the level the open channel gave them.
+    const auto close = [&p] (const auto& id, const char* level)
+    {
+        const auto was = get (p, id (level));
+        setValue (p, id (level), -60.0f);
+
+        if (get (p, id (params::sendPre)) > 0.5f)
+            return;
+
+        setValue (p, id (params::sendPre), 1.0f);
+
+        for (const auto send : { params::roomSend, params::reverbSend, params::delaySend })
+            if (get (p, id (send)) > -59.9f)
+                setValue (p, id (send), juce::jlimit (-60.0f, 6.0f, get (p, id (send)) + was));
+    };
+
+    for (size_t i = 0; i < kit.pieces.size(); ++i)
+        close ([i] (std::string_view name) { return params::pieceParamId ((int) i, name); }, "fader");
+
+    // The mics that feed the drums' own channels are left alone: the close
+    // ones, or all of them in a kit without any.
+    const auto hasCloseMics = std::any_of (kit.mics.begin(), kit.mics.end(), [] (const auto& m) { return m.role == MicRole::close; });
+
+    for (size_t i = 0; i < kit.mics.size(); ++i)
+        if (hasCloseMics && kit.mics[i].role != MicRole::close)
+            close ([i] (std::string_view name) { return params::micParamId ((int) i, name); }, "volume");
+
+    const auto returns = levels();
+    std::cout << "  returns (dB under the drum):";
+
+    for (size_t d = 0; d < drums.size(); ++d)
+        std::cout << (d > 0 ? ", " : " ") << drums[d].name << " " << juce::String (toDb (returns[d] / std::max (1.0e-12, whole[d])), 1);
+
+    std::cout << std::endl;
+}
+
 std::vector<Recipe> readRecipes (const juce::File& file, double& kitLevel, double& targetPre, double& target, juce::String& error)
 {
     const auto json = juce::JSON::parse (file);
@@ -596,7 +781,7 @@ int main (int argc, char* argv[])
 
     if (args.size() < 2 || args[0].startsWith ("--"))
     {
-        std::cerr << "Usage: LithiumPresetGen <recipes.json> <out folder> [--preset <name>] [--wav <folder>] [--reference] [--verify]" << std::endl;
+        std::cerr << "Usage: LithiumPresetGen <recipes.json> <out folder> [--preset <name>] [--wav <folder>] [--reference] [--verify] [--drums]" << std::endl;
         return 2;
     }
 
@@ -606,7 +791,7 @@ int main (int argc, char* argv[])
     const auto only = args.indexOf ("--preset") >= 0 ? args[args.indexOf ("--preset") + 1] : juce::String();
     const auto wavFolder = args.indexOf ("--wav") >= 0 ? cwd.getChildFile (args[args.indexOf ("--wav") + 1]) : juce::File();
     const auto reference = args.contains ("--reference");
-    const auto verify = args.contains ("--verify");
+    const auto verify = args.contains ("--verify"), drums = args.contains ("--drums"), wet = args.contains ("--wet");
 
     double kitLevel = -22.0, targetPre = -18.0, target = -16.0;
     juce::String error;
@@ -660,6 +845,9 @@ int main (int argc, char* argv[])
         const auto before = measure (render (*processor, hits));
         std::cout << "  kit defaults  " << describe (before) << std::endl;
 
+        if (drums)
+            printDrums (*processor);
+
         if (reference && wavFolder != juce::File())
             writeWav (wavFolder.getChildFile ("Reference - " + kit->credits.name + ".wav"), render (*processor, hits));
 
@@ -686,6 +874,12 @@ int main (int argc, char* argv[])
         }
 
         waitForRoomIr (*processor);
+
+        if (wet)
+        {
+            printWet (*processor, *kit);
+            continue;
+        }
 
         // Pass 1, the chain off: the master volume (before the chain) brings
         // the mix to the chain's input level. Without the chain the level is
@@ -738,6 +932,9 @@ int main (int argc, char* argv[])
         std::cout << "  preset        " << describe (after) << "   (kit trim " << juce::String (trim, 1) << " dB, master volume " << juce::String (volume, 1) << " dB"
                   << (recipe.makeup.isNotEmpty() ? ", " + recipe.makeup + " " + juce::String (get (*processor, recipe.makeup), 1) : juce::String())
                   << ")" << std::endl;
+
+        if (drums)
+            printDrums (*processor);
 
         if (reduced.isNotEmpty())
             std::cout << reduced << std::endl;
