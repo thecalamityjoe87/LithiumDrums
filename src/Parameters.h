@@ -199,6 +199,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (const SlotName
     The reverb bus and master keep their settings. Message thread. */
 void resetForKit (juce::AudioProcessorValueTreeState&, const KitInfo&);
 
+/** Gives a saved state (as the APVTS keeps it) every parameter it doesn't
+    have, at its default. A save from an earlier version lacks the ones added
+    since, and the APVTS leaves those as they are when it takes a state in, so
+    a module it never used could stay on from the sound before. */
+void addMissing (juce::ValueTree& parameterState, const juce::AudioProcessorValueTreeState&);
+
 /** Saves made before kit presets started the controls (projects before
     state version 2, preset files before format 2) played a kit preset's
     own changes inside the kit, under the controls. This adds them onto the

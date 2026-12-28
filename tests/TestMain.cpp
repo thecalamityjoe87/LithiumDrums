@@ -12,7 +12,8 @@
 //   LithiumDrumsTests --preset-sync <preset file>,... [--kit <folder>] [--image f.png]
 //                                     open the editor, load each preset in turn and check that every mixer
 //                                     fader, parameter knob and Kit tab slot volume shows the value the preset set
-//                                     (needs a display); --image renders the editor at the end
+//                                     (needs a display), and that only a change marks it as changed;
+//                                     --image renders the editor at the end
 //   LithiumDrumsTests --sfz-dump <file.sfz> [n]
 //                                     parse an SFZ instrument and print its first n regions (default 5),
 //                                     its controller defaults and warnings: for writing import mappings
@@ -352,6 +353,8 @@ private:
 
         if (processor.isKitLoading() || processor.isPresetLoading())
         {
+            settleTick = ticks;     // the editor gets its time to follow once the kit is here
+
             if (ticks < 2400)
                 return;
 
@@ -378,7 +381,7 @@ private:
             return;
 
         if (loaded.isNotEmpty())
-            problems += compare (loaded);
+            problems += compare (loaded) + (interacted ? 0 : checkModified());
 
         if (presetsToLoad.isEmpty() && ! interacted)
         {
@@ -418,6 +421,35 @@ private:
         }
 
         settleTick = ticks;
+    }
+
+    /** A preset just loaded isn't modified; switching Heat & Air makes it so,
+        also in the presets from before it existed. It's left switched, as the
+        next preset has to put it right. */
+    int checkModified()
+    {
+        auto wrong = 0;
+
+        if (processor.isPresetModified())
+        {
+            std::cout << "  " << loaded << " counts as changed right after loading" << std::endl;
+            ++wrong;
+        }
+
+        auto* on = processor.getParameters().getParameter (lithium::params::heatAirOn);
+        const auto before = on->getValue();
+        on->setValueNotifyingHost (1.0f - before);
+
+        if (! processor.isPresetModified())
+        {
+            std::cout << "  " << loaded << ": switching Heat & Air didn't mark it as changed" << std::endl;
+            ++wrong;
+        }
+
+        if (presetsToLoad.isEmpty())
+            on->setValueNotifyingHost (before);
+
+        return wrong;
     }
 
     int compare (const juce::String& presetName)

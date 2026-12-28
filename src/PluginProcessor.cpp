@@ -1187,6 +1187,7 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
     }
 
     params::applyRoomIds (state);
+    params::addMissing (state, parameters);
     parameters.replaceState (state);
 
     // Projects saved before MIDI maps existed keep the instance's map.
@@ -1232,6 +1233,8 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
 
         if (presets::Contents contents; presetFile.existsAsFile() && presets::read (presetFile, contents).wasOk())
         {
+            params::addMissing (contents.parameters, parameters);
+
             // An older file's values only mean something with its kit (its
             // piece order, and its starts).
             if (contents.version >= presets::formatVersion || kitHere)
@@ -1288,6 +1291,7 @@ juce::Result LithiumDrumsProcessor::loadPreset (const juce::File& file)
     if (const auto r = presets::read (file, contents); r.failed())
         return r;
 
+    params::addMissing (contents.parameters, parameters);
     const auto folder = kitlibrary::resolveSavedKit (contents.kitPath, contents.kitId, settings->getKitsFolder());
 
     if (folder == juce::File() || ! folder.getChildFile ("kit.json").existsAsFile())
@@ -1560,7 +1564,7 @@ void LithiumDrumsProcessor::migrateLegacyState (const KitInfo& info)
 void LithiumDrumsProcessor::applyPresetBaseline (const presets::Contents& contents)
 {
     // What "unmodified" means: the preset's kit, its swaps and every
-    // parameter value it holds.
+    // parameter's value (see params::addMissing for those it doesn't hold).
     presetKitId = contents.kitId;
     presetSwaps = contents.swaps;
     presetValues.clear();

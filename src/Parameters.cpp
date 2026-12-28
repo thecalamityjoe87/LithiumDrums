@@ -5,6 +5,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 
 namespace lithium::params
 {
@@ -744,6 +745,19 @@ void resetForKit (juce::AudioProcessorValueTreeState& state, const KitInfo& info
         setStart (state, micParamId (i, "volume"), info.mics[(size_t) i].startVolumeDb);
         setStart (state, micParamId (i, "pan"), info.mics[(size_t) i].startPan * 100.0f);
     }
+}
+
+void addMissing (juce::ValueTree& tree, const juce::AudioProcessorValueTreeState& state)
+{
+    std::set<juce::String> saved;
+
+    for (const auto& child : tree)
+        saved.insert (child["id"].toString());
+
+    for (auto* parameter : state.processor.getParameters())
+        if (const auto* p = dynamic_cast<const juce::RangedAudioParameter*> (parameter))
+            if (saved.count (p->getParameterID()) == 0)
+                tree.appendChild ({ "PARAM", { { "id", p->getParameterID() }, { "value", p->convertFrom0to1 (p->getDefaultValue()) } } }, nullptr);
 }
 
 void addKitStarts (juce::ValueTree& tree, const juce::AudioProcessorValueTreeState& state, const KitInfo& info)

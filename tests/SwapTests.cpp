@@ -831,6 +831,65 @@ public:
                 expect (! processor.isPresetModified());
             }
 
+            beginTest ("What a save from an earlier version doesn't have goes to its default, and counts as a change");
+            {
+                const auto file = presets::userFileFor ("Older Sound");
+                expect (processor.savePreset (file).wasOk());
+
+                // The parameters added since, taken out of its state.
+                auto makeOlder = [] (juce::XmlElement& parameters)
+                {
+                    for (const auto* id : { params::heatAirOn, params::heatAmount, params::airAmount })
+                        parameters.removeChildElement (parameters.getChildByAttribute ("id", id), true);
+                };
+
+                auto xml = juce::XmlDocument::parse (file);
+                auto* saved = xml->getChildByAttribute ("id", params::heatAirOn);
+
+                for (auto* child : xml->getChildIterator())
+                    if (child->getChildByAttribute ("id", params::heatAirOn) != nullptr)
+                        saved = child;
+
+                expect (saved != nullptr);
+                makeOlder (*saved);
+                expect (xml->writeTo (file));
+
+                setParam (processor, params::heatAirOn, 1.0f);
+                setParam (processor, params::airAmount, 77.0f);
+                expect (processor.loadPreset (file).wasOk());
+                expect (waitForKit (processor));
+                expectEquals (getParam (processor, params::heatAirOn), 0.0f, "not left on from the sound before");
+                expect (! juce::approximatelyEqual (getParam (processor, params::airAmount), 77.0f));
+                expect (! processor.isPresetModified());
+
+                for (const auto on : { 1.0f, 0.0f })
+                {
+                    setParam (processor, params::heatAirOn, on);
+                    expect (processor.isPresetModified() == (on > 0.5f), "switching it on is a change, and off again isn't");
+                }
+
+                // A project from then, restored over another sound.
+                juce::MemoryBlock state;
+                processor.getStateInformation (state);
+                auto project = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize());
+                expect (project != nullptr);
+
+                if (project != nullptr)
+                {
+                    makeOlder (*project);
+                    juce::AudioProcessor::copyXmlToBinary (*project, state);
+                    setParam (processor, params::heatAirOn, 1.0f);
+                    processor.setStateInformation (state.getData(), (int) state.getSize());
+                    expect (waitForKit (processor));
+                    expectEquals (getParam (processor, params::heatAirOn), 0.0f, "nor by a project");
+                    expect (! processor.isPresetModified());
+                }
+
+                file.deleteFile();
+                expect (processor.loadPreset (presets::userFileFor ("Test Sound")).wasOk());
+                expect (waitForKit (processor));
+            }
+
             beginTest ("Tags are saved in the preset, and survive saving over it");
             {
                 const auto file = presets::userFileFor ("Test Sound");
