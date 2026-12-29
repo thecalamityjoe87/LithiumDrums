@@ -321,8 +321,12 @@ entries, so the edited map also works on other kits.
 Edits make the map "modified". **Save as** stores it as a JSON file in the
 MIDI Maps folder (`~/.local/share/Lithium Drums/MIDI Maps` on Linux, next to
 the default kits folder on macOS and Windows), where it appears in the map
-menu from then on. **Revert** goes back to the saved map; **Set as default**
-makes new instances start with this map. A project stores the whole map, not
+menu from then on. **Undo** (or Ctrl+Z in the panel) takes back the last change to the
+map, up to 100 steps, even after saving; it never touches the saved file.
+**Revert** goes back to the saved map, and lights up when the current one
+differs from it. In the **...** menu beside the map, **Set as default**
+makes new instances start with this map, and **Delete** removes a saved one
+after asking. A project stores the whole map, not
 just its name, so it plays the same on a machine without that saved map.
 
 ## File format

@@ -13,8 +13,8 @@ namespace lithium
     articulations is played by, and what's coming in.
 
     The toolbar picks a map (Kit default, General MIDI, the e-kit maps and
-    the user's saved ones) and saves, reverts, deletes or makes default the
-    current one. Below it, three columns:
+    the user's saved ones) and saves, undoes or reverts the current one;
+    the "..." menu beside it deletes it or makes it the default. Below it, three columns:
 
      - the input monitor: the last note and what it played, and the pedal
        and position controllers with their CC numbers;
@@ -40,8 +40,14 @@ public:
     explicit MidiPanel (LithiumDrumsProcessor&);
     ~MidiPanel() override;
 
+    /** Asks something over the whole UI (see PromptPanel). */
+    std::function<void (PromptPanel::Request)> onPrompt;
+
     /** Re-reads the saved maps. Called each time the panel opens. */
     void refresh();
+
+    /** The "..." menu beside the map: Set as default and Delete. */
+    std::vector<MenuPopover::Item> getMapMenu();
 
     void paint (juce::Graphics&) override;
     bool keyPressed (const juce::KeyPress&) override;
@@ -65,7 +71,10 @@ private:
     void updateKeyboard (const NoteTable&);
     std::vector<int> notesOf (int articulation) const;
     void showNameEditor (bool);
-    void saveAs();
+    void saveAs();                              // asks first if it would overwrite a saved map
+    void saveMapAs (const juce::String& name);
+    void undo();
+    void deleteMap();
     void setControllers (const std::function<void (ControllerSettings&)>&);
     void showEdrums (bool);
 
@@ -81,8 +90,8 @@ private:
 
     // Toolbar
     juce::ComboBox mapBox;
-    juce::TextButton saveButton { "Save as..." }, revertButton { "Revert" }, deleteButton { "Delete" },
-        defaultButton { "Set as default" };
+    juce::TextButton saveButton { "Save as..." }, undoButton { "Undo" }, revertButton { "Revert" };
+    juce::TextButton menuButton { "..." };   // what's rarely needed: the default, and deleting (see getMapMenu)
     juce::TextEditor nameEditor;
     juce::TextButton confirmSave { "Save" }, cancelSave { "Cancel" };
     juce::Rectangle<int> modifiedTag;
@@ -99,7 +108,8 @@ private:
         "the hi-hat pedal or where the pad was struck. The slider at the left of a row makes that sound hit harder "
         "or softer.",
         "The keyboard on the right shows what each note plays; click a key to hear it, further right for harder.",
-        "Save as... keeps your changes as a map of your own, Revert throws them away, and Set as default makes new "
+        "Save as... keeps your changes as a map of your own, Undo takes back the last one, Revert goes back to the "
+        "map as it was saved. In the ... menu, Set as default makes new "
         "instances start with this map." } };
     HelpButton inputHelp { "Input", {
         "The last note that came in and what it played, so you can check each pad.",
@@ -114,7 +124,7 @@ private:
         "play louder.",
         "Only MIDI notes go through these: hits from your e-kit or DAW, and clicks on the keyboard here." } };
     bool showingEdrums = false;
-    double deleteArmedUntil = 0.0, defaultSavedUntil = 0.0;
+    double defaultSetUntil = 0.0;            // "DEFAULT SET" shows until then
 
     // The mapping table
     juce::Viewport viewport;

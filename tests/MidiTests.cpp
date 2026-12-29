@@ -4,6 +4,7 @@
 #include "engine/DrumEngine.h"
 #include "engine/KitLoader.h"
 #include "engine/MidiMapping.h"
+#include "ui/MidiPanel.h"
 
 namespace lithium
 {
@@ -503,7 +504,11 @@ public:
             map.assign ({ 60, PieceRole::snare, false, 0, "rimshot", Follow::none, {}, {}, false });
 
             MidiMap saved;
+            expect (midimaps::wouldOverwrite ("My TD-27").isEmpty());
             expect (midimaps::save (map, "My TD-27", saved).wasOk());
+            expectEquals (midimaps::wouldOverwrite (" My TD-27 "), juce::String ("My TD-27"));
+            expect (midimaps::wouldOverwrite ("My TD-28").isEmpty());
+            expect (midimaps::wouldOverwrite ("").isEmpty());
             expect (saved.id.startsWith (midimaps::userPrefix));
             expectEquals (saved.name, juce::String ("My TD-27"));
 
@@ -517,6 +522,7 @@ public:
 
             expect (midimaps::remove (saved.id));
             expect (! midimaps::find (saved.id).has_value());
+            expect (midimaps::wouldOverwrite ("My TD-27").isEmpty());
             expect (! midimaps::remove ("general-midi"));
         }
     }
@@ -850,8 +856,312 @@ public:
         return -1;
     }
 
+    template <typename ComponentType, typename Predicate>
+    static ComponentType* findChild (juce::Component& c, const Predicate& matches)
+    {
+        for (auto* child : c.getChildren())
+        {
+            if (auto* found = dynamic_cast<ComponentType*> (child); found != nullptr && matches (*found))
+                return found;
+
+            if (auto* found = findChild<ComponentType> (*child, matches))
+                return found;
+        }
+
+        return nullptr;
+    }
+
+    /** Clicks the visible button with this text, at once. */
+    void click (juce::Component& parent, const juce::String& text)
+    {
+        auto* button = findChild<juce::Button> (parent, [&] (juce::Button& b) { return b.isVisible() && b.getButtonText() == text; });
+        expect (button != nullptr, "no button: " + text);
+
+        if (button != nullptr && button->onClick)
+            button->onClick();
+    }
+
+    void testOverwriting()
+    {
+        beginTest ("The MIDI panel asks before it overwrites a saved map");
+
+        MidiMap saved;
+        expect (midimaps::save (MidiMap::rolandVDrums(), "Asks first", saved).wasOk());
+
+        LithiumDrumsProcessor processor;
+        processor.setMidiMap (MidiMap::generalMidi(), false);
+
+        MidiPanel panel (processor);
+        PromptPanel prompt;
+        int asked = 0;
+        panel.onPrompt = [&] (PromptPanel::Request r) { ++asked; prompt.show (std::move (r)); };
+        panel.setSize (1280, 800);
+        panel.refresh();
+
+        auto saveAs = [&] (const juce::String& mapName)
+        {
+            click (panel, "Save as...");
+            auto* editor = findChild<juce::TextEditor> (panel, [] (juce::TextEditor& e) { return e.isVisible() && ! e.isReadOnly() && e.getText().isNotEmpty(); });
+            expect (editor != nullptr);
+
+            if (editor != nullptr)
+                editor->setText (mapName, false);
+
+            click (panel, "Save");
+        };
+        auto savedMapping = [&] { return midimaps::find (saved.id).value_or (MidiMap()); };
+
+        // Canceled: the saved map stays, and so does the name editor.
+        saveAs ("Asks first");
+        expectEquals (asked, 1);
+        expect (savedMapping().sameMapping (MidiMap::rolandVDrums()), "overwritten without asking");
+        click (prompt, "Cancel");
+        expect (savedMapping().sameMapping (MidiMap::rolandVDrums()), "overwritten after Cancel");
+
+        // Confirmed: overwritten, and it's the current map.
+        click (panel, "Save");
+        expectEquals (asked, 2);
+        click (prompt, "Overwrite");
+        expect (savedMapping().sameMapping (MidiMap::generalMidi()));
+        expectEquals (processor.getMidiMap().id, saved.id);
+
+        // Revert goes back to the map as it was last saved, and only then has something to do.
+        auto revertEnabled = [&]
+        {
+            processor.getMidiMapBroadcaster().dispatchPendingMessages();
+            auto* b = findChild<juce::Button> (panel, [] (juce::Button& button) { return button.getButtonText() == "Revert"; });
+            return b != nullptr && b->isEnabled();
+        };
+        panel.setVisible (true);
+        expect (! revertEnabled());
+        auto edited = processor.getMidiMap();
+        edited.remove (38);
+        processor.setMidiMap (edited, true);
+        expect (revertEnabled());
+        click (panel, "Revert");
+        expect (processor.getMidiMap().sameMapping (MidiMap::generalMidi()), "not reverted");
+        expect (! revertEnabled());
+
+        // A new name saves without a question.
+        saveAs ("Asks nothing");
+        expectEquals (asked, 2);
+        expect (midimaps::remove ("user:Asks nothing.json"));
+        expect (midimaps::remove (saved.id));
+    }
+
+    void testRevertAfterLearning()
+    {
+        beginTest ("Revert undoes a note learned from the keyboard, and isn't offered when nothing changed");
+
+        LithiumDrumsProcessor processor;
+        expect (waitForKit (processor), "no sound from the test kit");
+        const auto info = processor.getKitInfo();
+
+        if (info == nullptr)
+            return;
+
+        const auto snare = articulation (*info, "snare", "center");
+        expect (snare >= 0);
+        processor.setMidiMap (MidiMap::generalMidi(), false);
+        processor.learnNote (100, snare);
+        expect (processor.isMidiMapModified());
+
+        // Saved with note 100 learned, as a map of the user's own.
+        MidiMap saved;
+        expect (midimaps::save (processor.getMidiMap(), "Learned", saved).wasOk());
+        processor.setMidiMap (saved, false);
+
+        MidiPanel panel (processor);
+        panel.setSize (1280, 800);
+        panel.setVisible (true);
+        panel.refresh();
+        auto* keyboard = findChild<MidiKeyboard> (panel, [] (MidiKeyboard&) { return true; });
+        auto* revert = findChild<juce::Button> (panel, [] (juce::Button& b) { return b.getButtonText() == "Revert"; });
+        expect (keyboard != nullptr && revert != nullptr);
+
+        if (keyboard == nullptr || revert == nullptr)
+            return;
+
+        auto update = [&] { processor.getMidiMapBroadcaster().dispatchPendingMessages(); };
+
+        // The same note again is no change.
+        processor.learnNote (100, snare);
+        update();
+        expect (! processor.isMidiMapModified());
+        expect (! revert->isEnabled());
+
+        // The first row (another sound) learns note 100 from the keyboard.
+        // (The hidden E-Drums view has Learn buttons too, so look in the list itself.)
+        auto* list = findChild<juce::Viewport> (panel, [] (juce::Viewport& v)
+        {
+            return findChild<juce::Button> (v, [] (juce::Button& b) { return b.getButtonText() == "Learn"; }) != nullptr;
+        });
+        expect (list != nullptr);
+
+        if (list == nullptr)
+            return;
+
+        click (*list, "Learn");
+        keyboard->onPlay (100, 90);
+        update();
+        expect (processor.getNoteTable().targets[100].articulation != snare);
+        expect (revert->isEnabled());
+        click (panel, "Revert");
+        update();
+        expect (processor.getMidiMap().sameMapping (saved));
+        expectEquals ((int) processor.getNoteTable().targets[100].articulation, snare);
+        expect (! revert->isEnabled());
+        expect (midimaps::remove (saved.id));
+    }
+
+    void testMapMenu()
+    {
+        beginTest ("The map menu deletes a saved map, after asking");
+
+        MidiMap saved;
+        expect (midimaps::save (MidiMap::rolandVDrums(), "Deleted", saved).wasOk());
+        LithiumDrumsProcessor processor;
+        processor.setMidiMap (MidiMap::generalMidi(), false);
+
+        MidiPanel panel (processor);
+        PromptPanel prompt;
+        int asked = 0;
+        panel.onPrompt = [&] (PromptPanel::Request r) { ++asked; prompt.show (std::move (r)); };
+        panel.setSize (1280, 800);
+        panel.refresh();
+
+        auto deleteItem = [&]
+        {
+            for (const auto& item : panel.getMapMenu())
+                if (item.text == "Delete")
+                    return item;
+
+            return MenuPopover::Item();
+        };
+
+        expect (! deleteItem().enabled, "a built-in map can't be deleted");
+        processor.setMidiMap (saved, false);
+        const auto item = deleteItem();
+        expect (item.enabled && item.action != nullptr);
+
+        if (item.action == nullptr)
+            return;
+
+        item.action();
+        expectEquals (asked, 1);
+        click (prompt, "Cancel");
+        expect (midimaps::find (saved.id).has_value(), "deleted after Cancel");
+
+        item.action();
+        click (prompt, "Delete");
+        expect (! midimaps::find (saved.id).has_value());
+        expect (processor.getMidiMap().sameMapping (saved), "the mapping stays loaded");
+        expect (processor.isMidiMapModified());
+    }
+
+    void testUndo()
+    {
+        beginTest ("Undo takes back changes to the MIDI map one at a time, and Revert lights up only when it differs");
+
+        LithiumDrumsProcessor processor;
+        expect (waitForKit (processor), "no sound from the test kit");
+        const auto info = processor.getKitInfo();
+
+        if (info == nullptr)
+            return;
+
+        // A saved map with a note on 108, opened from a project that had
+        // that note removed and not saved.
+        const auto snare = articulation (*info, "snare", "center");
+        processor.setMidiMap (MidiMap::generalMidi(), false);
+        processor.learnNote (108, snare);
+        MidiMap saved;
+        expect (midimaps::save (processor.getMidiMap(), "Undone", saved).wasOk());
+        processor.relabelMidiMap (saved, false);
+        expect (! processor.isMidiMapModified());
+        processor.forgetNote (108);
+        const auto without = processor.getMidiMap();
+        const auto tableWithout = processor.getNoteTable();
+        juce::MemoryBlock project;
+        processor.getStateInformation (project);
+        processor.setStateInformation (project.getData(), (int) project.getSize());
+        expect (! processor.canUndoMidiMap(), "a restored project starts a new history");
+        expect (processor.isMidiMapModified());
+
+        // Learning it again matches the saved map, so there's nothing to
+        // revert, but undo goes back to where it was.
+        processor.learnNote (108, snare);
+        expect (! processor.isMidiMapModified());
+        expect (processor.canUndoMidiMap());
+        processor.undoMidiMap();
+        expect (processor.getMidiMap().sameMapping (without));
+        expect (processor.isMidiMapModified());
+        expect (! processor.canUndoMidiMap());
+
+        for (size_t n = 0; n < 128; ++n)
+            expectEquals ((int) processor.getNoteTable().targets[n].articulation, (int) tableWithout.targets[n].articulation);
+
+        // Undo after saving: still the saved map's name, now modified; the file stays.
+        processor.learnNote (109, snare);
+        const auto edited = processor.getMidiMap();
+        expect (midimaps::save (edited, "Undone too", saved).wasOk());
+        processor.relabelMidiMap (saved, false);
+        processor.undoMidiMap();
+        expect (processor.getMidiMap().sameMapping (without));
+        expectEquals (processor.getMidiMap().id, saved.id);
+        expect (processor.isMidiMapModified());
+        expect (midimaps::find (saved.id).value_or (MidiMap()).sameMapping (edited));
+
+        // Picking another map can be undone too, and brings its name back.
+        processor.setMidiMap (MidiMap::rolandVDrums(), false);
+        processor.undoMidiMap();
+        expectEquals (processor.getMidiMap().id, saved.id);
+        expect (processor.getMidiMap().sameMapping (without));
+
+        // So can Revert.
+        processor.setMidiMap (*midimaps::find (saved.id), false);
+        expect (! processor.isMidiMapModified());
+        processor.undoMidiMap();
+        expect (processor.getMidiMap().sameMapping (without));
+        expect (processor.isMidiMapModified());
+
+        // A run of changes to a setting (a slider dragged) is one step.
+        auto velocity = processor.getMidiMap().velocity;
+
+        for (const auto global : { 0.1f, 0.2f, 0.3f })
+        {
+            velocity.global = global;
+            processor.setVelocity (velocity);
+        }
+
+        processor.undoMidiMap();
+        expect (processor.getMidiMap().sameMapping (without));
+        expect (! processor.canUndoMidiMap());
+
+        // The panel's own button.
+        MidiPanel panel (processor);
+        panel.setSize (1280, 800);
+        panel.setVisible (true);
+        panel.refresh();
+        auto* button = findChild<juce::Button> (panel, [] (juce::Button& b) { return b.getButtonText() == "Undo"; });
+        expect (button != nullptr && ! button->isEnabled());
+        processor.learnNote (108, snare);
+        processor.getMidiMapBroadcaster().dispatchPendingMessages();
+        expect (button != nullptr && button->isEnabled());
+        click (panel, "Undo");
+        expect (processor.getMidiMap().sameMapping (without));
+
+        expect (midimaps::remove ("user:Undone.json"));
+        expect (midimaps::remove ("user:Undone too.json"));
+    }
+
     void runTest() override
     {
+        testOverwriting();
+        testUndo();
+        testMapMenu();
+        testRevertAfterLearning();
+
         beginTest ("A new instance starts with the default map");
 
         LithiumDrumsProcessor processor;

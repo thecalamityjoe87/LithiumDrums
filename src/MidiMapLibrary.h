@@ -32,6 +32,10 @@ std::vector<Item> scan();
 /** The map with the given id, as saved (or built in). */
 std::optional<MidiMap> find (const juce::String& id);
 
+/** The name of the saved map that saving under this name would overwrite, or
+    an empty string if there is none. */
+juce::String wouldOverwrite (const juce::String& name);
+
 /** Saves a map under a name, overwriting a saved map of the same name.
     Returns the saved map (with its new id and name), or a failure. */
 juce::Result save (const MidiMap&, const juce::String& name, MidiMap& saved);

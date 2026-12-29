@@ -29,7 +29,15 @@ MainView::MainView (LithiumDrumsProcessor& p)
     header.onShowSettings = [this] { showPanel (&settingsPanel); };
     header.onShowMidi = [this] { showPanel (&midiPanel); };
     header.onPrompt = [this] (PromptPanel::Request r) { showPrompt (std::move (r)); };
-    prompt.onFinished = [this] { prompt.setVisible (false); };
+    midiPanel.onPrompt = [this] (PromptPanel::Request r) { showPrompt (std::move (r)); };
+    prompt.onFinished = [this]
+    {
+        prompt.setVisible (false);
+
+        // Asked from the MIDI panel: it takes the focus back, for Escape.
+        if (midiPanel.isVisible())
+            midiPanel.grabKeyboardFocus();
+    };
     kitPage.onEditPiece = [this] { header.setTab (Tab::edit); };
     kitPage.onOpenGrooves = [this] { header.setTab (Tab::grooves); };
     kitPage.onBrowsePieces = [this] (int slot)

@@ -214,7 +214,23 @@ public:
     /** Whether the map differs from the saved (or factory) map it came from. */
     bool isMidiMapModified() const                                   { std::scoped_lock lock (stateMutex); return midiMapModified; }
 
+    /** Switches to a map (picked from the menu, or reverted). */
     void setMidiMap (const MidiMap&, bool modified);
+
+    /** The current map was saved under a new name, or its file was deleted:
+        the same mapping with another id. Not an undo step; the steps made on
+        it take the new id too, so undoing them doesn't leave the saved map. */
+    void relabelMidiMap (const MidiMap&, bool modified);
+
+    /** Reads the saved map again, in case its file has changed, and works out
+        whether the current one differs. Called when the MIDI panel opens. */
+    void refreshSavedMidiMap();
+
+    /** Takes back the last change to the map, saved or not: a learned or
+        removed note, a setting, or picking another map. The saved file isn't
+        touched. Separate from getHistory(), which is for the sound. */
+    void undoMidiMap();
+    bool canUndoMidiMap() const                                      { std::scoped_lock lock (stateMutex); return ! midiMapSteps.empty(); }
 
     /** What each note plays on the current kit. */
     NoteTable getNoteTable() const                                   { std::scoped_lock lock (stateMutex); return noteTable; }
@@ -362,6 +378,14 @@ private:
     /** Edits the map: an editable copy (see editableCopy()) goes to the
         function, and the result becomes the current, modified map. */
     void editMidiMap (const std::function<void (MidiMap&, const KitInfo&)>&);
+
+    // What a MIDI map undo step changed. Settings can be dragged, so a run
+    // of changes to them is one step; every note is a step of its own.
+    enum class MidiMapEdit { other, controllers, velocity };
+    void changeMidiMap (const MidiMap&, MidiMapEdit);
+    void recordMidiMapStep (const MidiMap& next, MidiMapEdit);
+    bool differsFromSaved (const MidiMap&);
+    void applyMidiMap (const MidiMap&, bool modified);
     void sendNoteTable();
     void applyNoteTables() noexcept;
     void sendGroovePattern (bool restart);
@@ -475,6 +499,18 @@ private:
 
     MidiMap midiMap;
     bool midiMapModified = false;
+    std::optional<MidiMap> savedMidiMap;     // the saved (or factory) map midiMap came from, once it's been needed
+
+    // Undo for the MIDI map: the map from before each change, newest last.
+    struct MidiMapStep
+    {
+        MidiMap map;
+        MidiMapEdit kind = MidiMapEdit::other;
+        juce::Time mousePress;               // the last mouse press when it was made, to tell one drag from the next
+        double time = 0.0;                   // when it was last added to
+    };
+    static constexpr size_t maxMidiMapSteps = 100;
+    std::deque<MidiMapStep> midiMapSteps;
     NoteTable noteTable;                     // midiMap resolved for kitInfo
     bool noteTableUnsent = false;            // the queue was full; the timer tries again
 

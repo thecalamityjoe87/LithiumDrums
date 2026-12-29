@@ -256,6 +256,40 @@ float styleChipWidth (const juce::String& name, int count);
     "i": the header's "i" button is the About panel.) */
 void drawHelpMark (juce::Graphics&, juce::Rectangle<float> ring, bool highlighted);
 
+/** A small menu in a call-out, the one style for menus that hang from a
+    button (the header's menu, the MIDI panel's "..."): the preset panel's
+    rows, with their height, padding, text and highlight on hover. */
+class MenuPopover final : public juce::Component
+{
+public:
+    struct Item
+    {
+        juce::String text;
+        std::function<void()> action;
+        bool enabled = true;
+    };
+
+    MenuPopover (std::vector<Item>, int width);
+
+    /** Shows it pointing at an area of a component. */
+    static void show (juce::Component& from, juce::Rectangle<int> target, std::vector<Item>, int width);
+
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+private:
+    static constexpr int rowHeight = 26;
+
+    juce::Rectangle<int> rowBounds (int) const;
+    int rowAt (juce::Point<int>) const;      // -1 if none, or it's disabled
+    void setHovered (int);
+
+    std::vector<Item> items;
+    int hovered = -1;
+};
+
 /** What a help mark opens: a heading and a few short paragraphs, in a
     call-out pointing at the mark. */
 class HelpPopover final : public juce::Component

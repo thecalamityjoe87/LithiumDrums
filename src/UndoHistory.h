@@ -42,8 +42,8 @@ struct SoundState
 /** Undo and redo of the sound: every change made in the editor (a knob
     dragged, a switch flipped, an FX preset) and the bigger ones the
     processor reports (a kit, a preset, a swapped piece, the FX A/B slots).
-    Not the MIDI map, the grooves or the selection, which are the player's
-    setup rather than the sound.
+    Not the MIDI map (which has its own undo, see undoMidiMap()), the grooves
+    or the selection, which are the player's setup rather than the sound.
 
     Changes are recorded from parameter gestures: the editor's controls
     begin and end one around every change, and host automation never does,

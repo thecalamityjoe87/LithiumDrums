@@ -175,88 +175,6 @@ private:
 };
 
 //==============================================================================
-/** The menu's contents, in a call-out like the preset panel's, with its
-    rows: the same height, padding, text and highlight on hover. */
-class HeaderBar::MainMenu final : public juce::Component
-{
-public:
-    explicit MainMenu (std::function<void (int)> chosen) : onChosen (std::move (chosen))
-    {
-        setSize (180, theme::space::sm * 2 + rowHeight * menuItems.size());
-
-        // So the call-out can hang centered under the menu button, which is
-        // near the window's edge.
-        getProperties().set (LithiumLookAndFeel::narrowCallOutBorder, true);
-    }
-
-    void paint (juce::Graphics& g) override
-    {
-        using namespace theme;
-
-        for (int i = 0; i < menuItems.size(); ++i)
-        {
-            const auto area = rowBounds (i).toFloat();
-
-            if (i == hovered)
-            {
-                g.setColour (colours::raised);
-                g.fillRoundedRectangle (area.reduced (2.0f, 1.0f), cornerRadius - 2.0f);
-            }
-
-            g.setColour (colours::text.withAlpha (0.88f));
-            g.setFont (body (13.5f));
-            g.drawText (menuItems[i], area.reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
-        }
-    }
-
-    void mouseMove (const juce::MouseEvent& e) override    { setHovered (rowAt (e.getPosition())); }
-    void mouseExit (const juce::MouseEvent&) override       { setHovered (-1); }
-
-    void mouseUp (const juce::MouseEvent& e) override
-    {
-        const auto row = rowAt (e.getPosition());
-
-        if (row < 0)
-            return;
-
-        // The call-out goes first; what was chosen opens over the whole view.
-        if (auto* box = findParentComponentOfClass<juce::CallOutBox>())
-            box->dismiss();
-
-        onChosen (row);
-    }
-
-private:
-    static constexpr int rowHeight = 26;
-
-    juce::Rectangle<int> rowBounds (int i) const
-    {
-        return { theme::space::md, theme::space::sm + i * rowHeight, getWidth() - 2 * theme::space::md, rowHeight };
-    }
-
-    int rowAt (juce::Point<int> p) const
-    {
-        for (int i = 0; i < menuItems.size(); ++i)
-            if (rowBounds (i).contains (p))
-                return i;
-
-        return -1;
-    }
-
-    void setHovered (int row)
-    {
-        if (row != hovered)
-        {
-            hovered = row;
-            repaint();
-        }
-    }
-
-    std::function<void (int)> onChosen;
-    int hovered = -1;
-};
-
-//==============================================================================
 /** The preset box: the preset's name (with an asterisk once it's been
     changed) over the kit it plays, with room for the random button at its left. Clicking it opens the menu of presets
     and kits. */
@@ -647,20 +565,17 @@ void HeaderBar::report (const juce::String& title, const juce::String& message)
 
 void HeaderBar::showMainMenu()
 {
-    // In a call-out pointing at the button, like the preset box's; the
-    // call-out owns the menu and deletes it when it closes.
-    auto menu = std::make_unique<MainMenu> ([safe = juce::Component::SafePointer<HeaderBar> (this)] (int item)
-    {
-        if (safe != nullptr)
-            safe->openMenuItem (menuItems[item]);
-    });
+    // In a call-out pointing at the button, like the preset box's.
+    std::vector<MenuPopover::Item> items;
+
+    for (const auto& name : menuItems)
+        items.push_back ({ name, [safe = juce::Component::SafePointer<HeaderBar> (this), name] { if (safe != nullptr) safe->openMenuItem (name); } });
 
     // The area it points at has the preset box's top and bottom, so the two
     // hang from the header at the same height.
     const auto target = menuButton->getBounds().withY (presetBox->getY()).withHeight (presetBox->getHeight());
 
-    if (auto* parent = findOverlayParent (*menuButton))
-        juce::CallOutBox::launchAsynchronously (std::move (menu), parent->getLocalArea (this, target), parent);
+    MenuPopover::show (*this, target, std::move (items), 180);
 }
 
 bool HeaderBar::openMenuItem (const juce::String& name)

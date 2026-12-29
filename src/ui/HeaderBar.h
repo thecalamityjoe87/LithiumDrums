@@ -72,7 +72,6 @@ private:
     class TabButton;
     class UndoButton;
     class MenuButton;
-    class MainMenu;
     class PresetBox;
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;

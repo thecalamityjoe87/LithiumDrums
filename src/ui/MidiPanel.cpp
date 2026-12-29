@@ -12,7 +12,7 @@ namespace
     constexpr int monitorWidth = 300, keyboardWidth = 300;
     constexpr int chipWidth = 62, chipGap = 6;
     constexpr double flashMs = 220.0;
-    constexpr double confirmMs = 3000.0;
+    constexpr double defaultSetMs = 3000.0;   // how long "DEFAULT SET" shows
     constexpr int velocityCardHeight = 168;
 
     juce::String noteChipText (int note)
@@ -459,46 +459,22 @@ MidiPanel::MidiPanel (LithiumDrumsProcessor& p) : OverlayPanel ("MIDI Mapping", 
     mapBox.onChange = [this] { chooseMap (mapBox.getSelectedId() - 1); };
 
     saveButton.setTooltip ("Save this map under a name, to use it in other projects");
-    revertButton.setTooltip ("Throw away the changes and go back to the map as it was saved");
-    deleteButton.setTooltip ("Delete this saved map");
-    defaultButton.setTooltip ("New Lithium Drums instances start with this map");
+    revertButton.setTooltip ("Go back to the map as it was last saved (or built in). Undo brings your changes back.");
 
     saveButton.onClick = [this] { showNameEditor (true); };
+    undoButton.setTooltip ("Take back the last change to the map, even after saving (the saved map stays as it is)");
+    undoButton.onClick = [this] { undo(); };
     revertButton.onClick = [this]
     {
+        startLearning (-1);
+
         if (auto map = midimaps::find (processor.getMidiMap().id))
             processor.setMidiMap (*map, false);
     };
-    deleteButton.onClick = [this]
+    menuButton.setTooltip ("Set this map as the default, or delete it");
+    menuButton.onClick = [this]
     {
-        // Deleting a file can't be undone, so the first click only arms it.
-        const auto now = juce::Time::getMillisecondCounterHiRes();
-
-        if (now > deleteArmedUntil)
-        {
-            deleteArmedUntil = now + confirmMs;
-            updateToolbar();
-            return;
-        }
-
-        deleteArmedUntil = 0.0;
-        const auto map = processor.getMidiMap();
-
-        if (midimaps::remove (map.id))
-        {
-            // Keep playing it, as an unsaved map.
-            auto copy = map;
-            copy.id = {};
-            processor.setMidiMap (copy, true);
-        }
-
-        refresh();
-    };
-    defaultButton.onClick = [this]
-    {
-        settings->setDefaultMidiMap (processor.getMidiMap().toJson());
-        defaultSavedUntil = juce::Time::getMillisecondCounterHiRes() + confirmMs;
-        updateToolbar();
+        MenuPopover::show (*this, menuButton.getBounds(), getMapMenu(), 150);
     };
 
     nameEditor.setTextToShowWhenEmpty ("Name of the map", theme::colours::textMuted);
@@ -508,7 +484,7 @@ MidiPanel::MidiPanel (LithiumDrumsProcessor& p) : OverlayPanel ("MIDI Mapping", 
     confirmSave.onClick = [this] { saveAs(); };
     cancelSave.onClick = [this] { showNameEditor (false); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &mapBox, &saveButton, &revertButton, &deleteButton, &defaultButton })
+    for (auto* c : std::initializer_list<juce::Component*> { &mapBox, &menuButton, &saveButton, &undoButton, &revertButton })
         addAndMakeVisible (c);
 
     for (auto* c : std::initializer_list<juce::Component*> { &nameEditor, &confirmSave, &cancelSave })
@@ -604,6 +580,7 @@ void MidiPanel::showEdrums (bool show)
 void MidiPanel::refresh()
 {
     maps = midimaps::scan();
+    processor.refreshSavedMidiMap();
     mapBox.clear (juce::dontSendNotification);
 
     for (size_t i = 0; i < maps.size(); ++i)
@@ -774,11 +751,8 @@ void MidiPanel::updateToolbar()
     else
         mapBox.setText (map.name.isNotEmpty() ? map.name : juce::String ("Unsaved map"), juce::dontSendNotification);
 
-    const auto now = juce::Time::getMillisecondCounterHiRes();
+    undoButton.setEnabled (processor.canUndoMidiMap());
     revertButton.setEnabled (processor.isMidiMapModified() && it != maps.end());
-    deleteButton.setEnabled (it != maps.end() && ! it->factory);
-    deleteButton.setButtonText (now < deleteArmedUntil ? "Really delete?" : "Delete");
-    defaultButton.setButtonText (now < defaultSavedUntil ? "Saved as default" : "Set as default");
     repaint (modifiedTag);
 }
 
@@ -947,7 +921,7 @@ void MidiPanel::updateKeyboard (const NoteTable& table)
 
 void MidiPanel::showNameEditor (bool show)
 {
-    for (auto* c : std::initializer_list<juce::Component*> { &saveButton, &revertButton, &deleteButton, &defaultButton })
+    for (auto* c : std::initializer_list<juce::Component*> { &saveButton, &undoButton, &revertButton })
         c->setVisible (! show);
 
     for (auto* c : std::initializer_list<juce::Component*> { &nameEditor, &confirmSave, &cancelSave })
@@ -968,9 +942,31 @@ void MidiPanel::showNameEditor (bool show)
 
 void MidiPanel::saveAs()
 {
+    const auto name = nameEditor.getText();
+    const auto existing = midimaps::wouldOverwrite (name);
+
+    if (existing.isEmpty() || ! onPrompt)
+        return saveMapAs (name);
+
+    // Cancel leaves the name editor open, to type another name.
+    PromptPanel::Request request;
+    request.title = "Overwrite MIDI map";
+    request.message = "There's already a saved map called \"" + existing + "\". Overwrite it with the current mapping?";
+    request.okText = "Overwrite";
+    request.destructive = true;
+    request.onOk = [safe = juce::Component::SafePointer (this), name] (const juce::String&)
+    {
+        if (safe != nullptr)
+            safe->saveMapAs (name);
+    };
+    onPrompt (request);
+}
+
+void MidiPanel::saveMapAs (const juce::String& name)
+{
     MidiMap saved;
 
-    if (const auto r = midimaps::save (processor.getMidiMap(), nameEditor.getText(), saved); r.failed())
+    if (const auto r = midimaps::save (processor.getMidiMap(), name, saved); r.failed())
     {
         nameEditor.setTextToShowWhenEmpty (r.getErrorMessage(), theme::colours::warning);
         nameEditor.clear();
@@ -978,12 +974,82 @@ void MidiPanel::saveAs()
     }
 
     showNameEditor (false);
-    processor.setMidiMap (saved, false);
+    processor.relabelMidiMap (midimaps::find (saved.id).value_or (saved), false);
     refresh();
+}
+
+std::vector<MenuPopover::Item> MidiPanel::getMapMenu()
+{
+    const auto map = processor.getMidiMap();
+    MidiMap current;
+    const auto json = settings->getDefaultMidiMap();
+
+    // Until one is set, new instances start with Lithium Standard.
+    if (json.isEmpty() || MidiMap::parse (json, current).failed())
+        current = MidiMap::lithiumStandard();
+
+    const auto isDefault = current.id == map.id && current.sameMapping (map);
+    const auto isSaved = std::any_of (maps.begin(), maps.end(), [&] (const auto& m) { return ! m.factory && m.map.id == map.id; });
+
+    // They may outlive the panel by a moment, in the call-out.
+    const juce::Component::SafePointer safe (this);
+
+    return { { "Set as default", [safe]
+               {
+                   if (safe == nullptr)
+                       return;
+
+                   safe->settings->setDefaultMidiMap (safe->processor.getMidiMap().toJson());
+                   safe->defaultSetUntil = juce::Time::getMillisecondCounterHiRes() + defaultSetMs;
+                   safe->repaint (safe->modifiedTag);
+               }, ! isDefault },
+             { "Delete", [safe] { if (safe != nullptr) safe->deleteMap(); }, isSaved } };
+}
+
+void MidiPanel::deleteMap()
+{
+    if (! onPrompt)
+        return;
+
+    // Deleting a file can't be undone, so it asks first.
+    const auto map = processor.getMidiMap();
+    PromptPanel::Request request;
+    request.title = "Delete MIDI map";
+    request.message = "Delete the saved map \"" + map.name + "\"? This can't be undone. Its mapping stays loaded here until you pick another map.";
+    request.okText = "Delete";
+    request.destructive = true;
+    request.onOk = [safe = juce::Component::SafePointer (this), id = map.id] (const juce::String&)
+    {
+        if (safe == nullptr)
+            return;
+
+        // Keep playing it, as an unsaved map.
+        if (auto copy = safe->processor.getMidiMap(); midimaps::remove (id) && copy.id == id)
+        {
+            copy.id = {};
+            safe->processor.relabelMidiMap (copy, true);
+        }
+
+        safe->refresh();
+    };
+    onPrompt (request);
+}
+
+void MidiPanel::undo()
+{
+    startLearning (-1);
+    processor.undoMidiMap();
 }
 
 bool MidiPanel::keyPressed (const juce::KeyPress& key)
 {
+    // While the panel is open the shortcut is for the map, not the sound behind it.
+    if (key == juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0))
+    {
+        undo();
+        return true;
+    }
+
     // Escape first stops learning, and only then closes the panel.
     if (key == juce::KeyPress::escapeKey && learning >= 0)
     {
@@ -1036,10 +1102,10 @@ void MidiPanel::timerCallback()
                 }
 
                 if (p >= 0)
-                    lastTargetText = shownKit->pieces[(size_t) p].name + ", " + shownKit->pieces[(size_t) p].articulations[(size_t) a].name
-                                     + (target.spare ? " (spare note)"
-                                        : target.follow == Follow::pedal ? " (follows the pedal)"
-                                        : target.follow == Follow::position ? " (follows the position)" : "");
+                    // Just the drum and the hit. What the note follows, and
+                    // whether it's a spare, are in the key's tooltip.
+                    lastTargetText = shownKit->pieces[(size_t) p].name + ", "
+                                     + shownKit->pieces[(size_t) p].articulations[(size_t) a].name.replace (" (modeled)", "");
             }
 
             if (learning >= 0)
@@ -1087,10 +1153,10 @@ void MidiPanel::timerCallback()
 
     const auto now = juce::Time::getMillisecondCounterHiRes();
 
-    if ((deleteArmedUntil > 0.0 && now > deleteArmedUntil) || (defaultSavedUntil > 0.0 && now > defaultSavedUntil))
+    if (defaultSetUntil > 0.0 && now > defaultSetUntil)
     {
-        deleteArmedUntil = defaultSavedUntil = 0.0;
-        updateToolbar();
+        defaultSetUntil = 0.0;
+        repaint (modifiedTag);
     }
 }
 
@@ -1100,10 +1166,10 @@ void MidiPanel::paint (juce::Graphics& g)
     OverlayPanel::paint (g);
     using namespace theme;
 
-    if (processor.isMidiMapModified())
+    if (const auto defaultSet = defaultSetUntil > 0.0; defaultSet || processor.isMidiMapModified())
     {
         g.setColour (colours::accent);
-        drawTrackedText (g, "MODIFIED", label (12.0f, Weight::semibold), 0.12f, modifiedTag.toFloat(), juce::Justification::centredLeft);
+        drawTrackedText (g, defaultSet ? "DEFAULT SET" : "MODIFIED", label (12.0f, Weight::semibold), 0.12f, modifiedTag.toFloat(), juce::Justification::centredLeft);
     }
 
     if (showingEdrums)
@@ -1176,21 +1242,23 @@ void MidiPanel::layoutContent (juce::Rectangle<int> area)
     area.removeFromTop (16);
 
     mapBox.setBounds (toolbar.removeFromLeft (260));
-    toolbar.removeFromLeft (4);
+    toolbar.removeFromLeft (6);
+    menuButton.setBounds (toolbar.removeFromLeft (36));
+    toolbar.removeFromLeft (6);
     mapHelp.setBounds (toolbar.removeFromLeft (HelpButton::size).withSizeKeepingCentre (HelpButton::size, HelpButton::size));
     toolbar.removeFromLeft (6);
-    modifiedTag = toolbar.removeFromLeft (80);
+    modifiedTag = toolbar.removeFromLeft (110);
     mappingView.setBounds (toolbar.removeFromLeft (96));
     edrumsView.setBounds (toolbar.removeFromLeft (96));
     edrums.setBounds (area);
 
-    for (auto* b : { &defaultButton, &deleteButton, &revertButton, &saveButton })
+    for (auto* b : { &saveButton, &revertButton, &undoButton })
     {
-        b->setBounds (toolbar.removeFromRight (b == &defaultButton ? 132 : 104));
+        b->setBounds (toolbar.removeFromRight (104));
         toolbar.removeFromRight (8);
     }
 
-    auto editorRow = juce::Rectangle<int> (saveButton.getX(), mapBox.getY(), defaultButton.getRight() - saveButton.getX(), toolbarHeight);
+    auto editorRow = juce::Rectangle<int>::leftTopRightBottom (edrumsView.getRight() + 24, mapBox.getY(), saveButton.getRight(), mapBox.getBottom());
     cancelSave.setBounds (editorRow.removeFromRight (90));
     editorRow.removeFromRight (8);
     confirmSave.setBounds (editorRow.removeFromRight (90));

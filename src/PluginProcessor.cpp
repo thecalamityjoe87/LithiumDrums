@@ -1006,6 +1006,19 @@ void LithiumDrumsProcessor::finishTake()
 //==============================================================================
 void LithiumDrumsProcessor::setMidiMap (const MidiMap& map, bool modified)
 {
+    recordMidiMapStep (map, MidiMapEdit::other);
+
+    if (! modified)
+    {
+        std::scoped_lock lock (stateMutex);
+        savedMidiMap = map;
+    }
+
+    applyMidiMap (map, modified);
+}
+
+void LithiumDrumsProcessor::applyMidiMap (const MidiMap& map, bool modified)
+{
     {
         std::scoped_lock lock (stateMutex);
         midiMap = map;
@@ -1013,6 +1026,111 @@ void LithiumDrumsProcessor::setMidiMap (const MidiMap& map, bool modified)
     }
 
     sendNoteTable();
+}
+
+void LithiumDrumsProcessor::changeMidiMap (const MidiMap& map, MidiMapEdit kind)
+{
+    recordMidiMapStep (map, kind);
+    applyMidiMap (map, differsFromSaved (map));
+}
+
+bool LithiumDrumsProcessor::differsFromSaved (const MidiMap& map)
+{
+    {
+        std::scoped_lock lock (stateMutex);
+
+        if (savedMidiMap && savedMidiMap->id == map.id)
+            return ! savedMidiMap->sameMapping (map);
+    }
+
+    // Not read yet (a project was restored, or undo went back to another
+    // map). The file is read outside the lock.
+    auto saved = midimaps::find (map.id);
+    const auto differs = ! saved || ! saved->sameMapping (map);
+
+    std::scoped_lock lock (stateMutex);
+    savedMidiMap = std::move (saved);
+    return differs;
+}
+
+void LithiumDrumsProcessor::refreshSavedMidiMap()
+{
+    const auto map = getMidiMap();
+
+    if (auto saved = midimaps::find (map.id))
+    {
+        std::scoped_lock lock (stateMutex);
+        midiMapModified = ! saved->sameMapping (map);
+        savedMidiMap = std::move (saved);
+    }
+}
+
+void LithiumDrumsProcessor::relabelMidiMap (const MidiMap& map, bool modified)
+{
+    {
+        std::scoped_lock lock (stateMutex);
+
+        for (auto step = midiMapSteps.rbegin(); step != midiMapSteps.rend() && step->map.id == midiMap.id; ++step)
+        {
+            step->map.id = map.id;
+            step->map.name = map.name;
+        }
+
+        savedMidiMap = modified ? std::nullopt : std::optional (map);
+    }
+
+    applyMidiMap (map, modified);
+}
+
+void LithiumDrumsProcessor::recordMidiMapStep (const MidiMap& next, MidiMapEdit kind)
+{
+    const auto press = juce::Desktop::getInstance().getMainMouseSource().getLastMouseDownTime();
+    const auto dragging = juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown();
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+
+    std::scoped_lock lock (stateMutex);
+
+    // A slider being dragged, or turned with the wheel: still the same step,
+    // which keeps the map from before the first change.
+    if (kind != MidiMapEdit::other && ! midiMapSteps.empty())
+    {
+        if (auto& last = midiMapSteps.back(); last.kind == kind && last.mousePress == press
+                                              && (dragging || now - last.time < UndoHistory::mergeWithinMs))
+        {
+            last.time = now;
+
+            // Dragged back to where it was: nothing to undo.
+            if (last.map.id == next.id && last.map.sameMapping (next))
+                midiMapSteps.pop_back();
+
+            return;
+        }
+    }
+
+    if (midiMap.id == next.id && midiMap.sameMapping (next))
+        return;
+
+    midiMapSteps.push_back ({ midiMap, kind, press, now });
+
+    if (midiMapSteps.size() > maxMidiMapSteps)
+        midiMapSteps.pop_front();
+}
+
+void LithiumDrumsProcessor::undoMidiMap()
+{
+    MidiMap map;
+
+    {
+        std::scoped_lock lock (stateMutex);
+
+        if (midiMapSteps.empty())
+            return;
+
+        map = std::move (midiMapSteps.back().map);
+        midiMapSteps.pop_back();
+    }
+
+    applyMidiMap (map, differsFromSaved (map));
 }
 
 void LithiumDrumsProcessor::sendNoteTable()
@@ -1045,9 +1163,14 @@ void LithiumDrumsProcessor::editMidiMap (const std::function<void (MidiMap&, con
     if (info == nullptr)
         return;
 
-    auto map = editableCopy (getMidiMap(), *info);
+    const auto before = editableCopy (getMidiMap(), *info);
+    auto map = before;
     edit (map, *info);
-    setMidiMap (map, true);
+
+    // An edit that changes nothing (learning the note a sound already has)
+    // is no change: there's nothing to undo or revert.
+    if (! map.sameMapping (before))
+        changeMidiMap (map, MidiMapEdit::other);
 }
 
 void LithiumDrumsProcessor::learnNote (int note, int articulation)
@@ -1075,15 +1198,23 @@ void LithiumDrumsProcessor::setFollow (int articulation, Follow follow)
 void LithiumDrumsProcessor::setControllers (const ControllerSettings& controllers)
 {
     auto map = getMidiMap();
+
+    if (map.controllers == controllers)
+        return;
+
     map.controllers = controllers;
-    setMidiMap (map, true);
+    changeMidiMap (map, MidiMapEdit::controllers);
 }
 
 void LithiumDrumsProcessor::setVelocity (const VelocitySettings& velocity)
 {
     auto map = getMidiMap();
+
+    if (map.velocity == velocity)
+        return;
+
     map.velocity = velocity;
-    setMidiMap (map, true);
+    changeMidiMap (map, MidiMapEdit::velocity);
 }
 
 //==============================================================================
@@ -1219,7 +1350,16 @@ void LithiumDrumsProcessor::setStateInformation (const void* data, int sizeInByt
 
     // Projects saved before MIDI maps existed keep the instance's map.
     if (MidiMap map; savedMap.isNotEmpty() && MidiMap::parse (savedMap, map).wasOk())
-        setMidiMap (map, savedMapModified);
+    {
+        // Like the sound's undo history, the map's starts again with the project.
+        {
+            std::scoped_lock lock (stateMutex);
+            midiMapSteps.clear();
+            savedMidiMap.reset();
+        }
+
+        applyMidiMap (map, savedMapModified);
+    }
 
     {
         std::scoped_lock lock (stateMutex);

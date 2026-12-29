@@ -10,6 +10,13 @@ namespace
         return Settings::getMidiMapsFolder().getChildFile (id.fromFirstOccurrenceOf (userPrefix, false, false));
     }
 
+    /** The id a map saved under this name gets, or empty if the name can't be a file's. */
+    juce::String idForName (const juce::String& name)
+    {
+        const auto fileName = juce::File::createLegalFileName (name.trim());
+        return fileName.isEmpty() ? juce::String() : userPrefix + fileName + ".json";
+    }
+
     std::optional<Item> read (const juce::File& file)
     {
         Item item;
@@ -68,11 +75,24 @@ std::optional<MidiMap> find (const juce::String& id)
     return std::nullopt;
 }
 
+juce::String wouldOverwrite (const juce::String& name)
+{
+    const auto id = idForName (name);
+
+    if (id.isEmpty() || ! fileFor (id).existsAsFile())
+        return {};
+
+    // Its own name, which can differ from the one typed (characters a file
+    // name can't have are dropped). A file that can't be read still counts.
+    const auto existing = find (id);
+    return existing.has_value() ? existing->name : fileFor (id).getFileNameWithoutExtension();
+}
+
 juce::Result save (const MidiMap& map, const juce::String& name, MidiMap& saved)
 {
-    const auto fileName = juce::File::createLegalFileName (name.trim());
+    const auto id = idForName (name);
 
-    if (fileName.isEmpty())
+    if (id.isEmpty())
         return juce::Result::fail ("The map needs a name");
 
     const auto folder = Settings::getMidiMapsFolder();
@@ -82,7 +102,7 @@ juce::Result save (const MidiMap& map, const juce::String& name, MidiMap& saved)
 
     saved = map;
     saved.name = name.trim();
-    saved.id = userPrefix + fileName + ".json";
+    saved.id = id;
 
     if (! fileFor (saved.id).replaceWithText (saved.toJson()))
         return juce::Result::fail ("Couldn't write " + fileFor (saved.id).getFullPathName());

@@ -1,5 +1,7 @@
 #include "Controls.h"
 
+#include "LithiumLookAndFeel.h"
+
 #include "ModelPicker.h"
 #include "Theme.h"
 
@@ -614,6 +616,85 @@ void drawHelpMark (juce::Graphics& g, juce::Rectangle<float> ring, bool highligh
     const auto ink = mark.getBoundingBox (0, -1, true);
     mark.moveRangeOfGlyphs (0, -1, ring.getCentreX() - ink.getCentreX(), ring.getCentreY() - ink.getCentreY());
     mark.draw (g);
+}
+
+//==============================================================================
+MenuPopover::MenuPopover (std::vector<Item> i, int width) : items (std::move (i))
+{
+    setSize (width, theme::space::sm * 2 + rowHeight * (int) items.size());
+
+    // So the call-out can hang centered under a button near the window's edge.
+    getProperties().set (LithiumLookAndFeel::narrowCallOutBorder, true);
+}
+
+void MenuPopover::show (juce::Component& from, juce::Rectangle<int> target, std::vector<Item> items, int width)
+{
+    // The call-out owns the menu and deletes it when it closes.
+    if (auto* parent = findOverlayParent (from))
+        juce::CallOutBox::launchAsynchronously (std::make_unique<MenuPopover> (std::move (items), width), parent->getLocalArea (&from, target), parent);
+}
+
+void MenuPopover::paint (juce::Graphics& g)
+{
+    using namespace theme;
+
+    for (int i = 0; i < (int) items.size(); ++i)
+    {
+        const auto area = rowBounds (i).toFloat();
+
+        if (i == hovered)
+        {
+            g.setColour (colours::raised);
+            g.fillRoundedRectangle (area.reduced (2.0f, 1.0f), cornerRadius - 2.0f);
+        }
+
+        g.setColour (colours::text.withAlpha (items[(size_t) i].enabled ? 0.88f : 0.35f));
+        g.setFont (body (13.5f));
+        g.drawText (items[(size_t) i].text, area.reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
+    }
+}
+
+void MenuPopover::mouseMove (const juce::MouseEvent& e)    { setHovered (rowAt (e.getPosition())); }
+void MenuPopover::mouseExit (const juce::MouseEvent&)      { setHovered (-1); }
+
+void MenuPopover::mouseUp (const juce::MouseEvent& e)
+{
+    const auto row = rowAt (e.getPosition());
+
+    if (row < 0)
+        return;
+
+    // Copied, as the call-out goes first: what was chosen may open over the whole view.
+    const auto action = items[(size_t) row].action;
+
+    if (auto* box = findParentComponentOfClass<juce::CallOutBox>())
+        box->dismiss();
+
+    if (action != nullptr)
+        action();
+}
+
+juce::Rectangle<int> MenuPopover::rowBounds (int i) const
+{
+    return { theme::space::md, theme::space::sm + i * rowHeight, getWidth() - 2 * theme::space::md, rowHeight };
+}
+
+int MenuPopover::rowAt (juce::Point<int> p) const
+{
+    for (int i = 0; i < (int) items.size(); ++i)
+        if (items[(size_t) i].enabled && rowBounds (i).contains (p))
+            return i;
+
+    return -1;
+}
+
+void MenuPopover::setHovered (int row)
+{
+    if (row != hovered)
+    {
+        hovered = row;
+        repaint();
+    }
 }
 
 //==============================================================================
