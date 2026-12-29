@@ -14,6 +14,7 @@
 #include "ui/LibraryPage.h"
 #include "ui/MainView.h"
 #include "ui/PieceBrowser.h"
+#include "ui/PieceGear.h"
 #include "ui/PresetPanel.h"
 #include "ui/SlotGrid.h"
 
@@ -755,6 +756,25 @@ public:
                 }
             }
 
+            beginTest ("Real makes, models and sizes are shown where they're known");
+            {
+                expectEquals (gear::modelOf ("sm-drums", "kick"), juce::String ("Ludwig 22x14, 1968"));
+                expectEquals (gear::modelOf ("basalt-amber-rods", "snare"), gear::modelOf ("basalt-amber", "snare"));   // the same drums
+                expect (gear::modelOf ("basalt-amber-rods", "snare").isNotEmpty());
+                expect (gear::modelOf ("sm-drums", "no such piece").isEmpty());
+                expect (gear::modelOf ("no such kit", "kick").isEmpty());
+
+                // By the piece that was recorded, not the slot it plays in now.
+                KitPieceInfo piece;
+                piece.id = "tom1";
+                piece.name = "Tom 1";
+                piece.recordedIn = "sm-drums";
+                piece.recordedAs = "tom3";
+                expectEquals (gear::modelOf (piece), juce::String ("Ludwig 13x9, 1969"));
+                piece.recordedIn = "no such kit";
+                expect (gear::modelOf (piece).isEmpty());
+            }
+
             beginTest ("A piece preview is as loud as the piece plays in its own kit");
             {
                 LithiumDrumsProcessor own;
@@ -876,6 +896,7 @@ public:
                 expectEquals (added.name, juce::String ("Tom 3"));
                 expect (added.role == PieceRole::tom, "a floor tom in a rack tom's slot plays as a rack tom");
                 expectEquals (added.swappedFrom, juce::String ("Kit preset-other"));
+                expectEquals (added.recordedAs, juce::String ("floor"));   // not the slot's id
                 expectWithinAbsoluteError (getParam (processor, params::pieceParamId (addedIndex, "volume")), 0.0f, 0.01f,
                                            "the new piece starts at its defaults, not the floor tom's settings");
                 expectEquals (pieceIndex (*info, "floor"), floor + 1);

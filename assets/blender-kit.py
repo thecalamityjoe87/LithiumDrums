@@ -96,7 +96,7 @@ def finish_mat(name, spec):
     c2 = tuple(spec.get('color2', [min(1.0, c * 2.2 + 0.02) for c in c1]))
     if style == 'metal':
         return mat(name, c1, metal=1.0, rough=spec.get('rough', 0.16), coat=0.2)
-    m = mat(name, c1, rough=spec.get('rough', 0.35), coat=spec.get('coat', 0.6), spec=0.1)
+    m = mat(name, c1, rough=spec.get('rough', 0.35), coat=spec.get('coat', 0.6), spec=spec.get('spec', 0.1))
     if style == 'lacquer':
         return m
     nt = m.node_tree; p = nt.nodes['Principled BSDF']

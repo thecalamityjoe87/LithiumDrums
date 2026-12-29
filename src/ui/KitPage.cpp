@@ -620,7 +620,7 @@ void KitPage::updateKitInfo()
     shownKit = info;
     stage.setKitInfo (info);
     card->setKit (info);
-    slots.setKit (info, slotView.getLocalBounds().withWidth (slotView.getMaximumVisibleWidth()));
+    slots.setKit (info, getWidth() - 2 * theme::space::page);
     resized();   // the hi-hat indicator follows the kit's hi-hat
     repaint();
 }
@@ -640,7 +640,7 @@ void KitPage::paint (juce::Graphics& g)
                      juce::Justification::centredLeft);
     g.setFont (body (type::small));
     g.drawText ("Click a model to swap in a piece from another kit, or Add to fill an empty slot.",
-                juce::Rectangle<int> (space::page, 0, slotView.getWidth(), slotView.getY()),
+                juce::Rectangle<int> (space::page, 0, getWidth() - 2 * space::page, slotView.getY()),
                 juce::Justification::centredRight, true);
 
     if (shownKit == nullptr)
@@ -692,10 +692,13 @@ void KitPage::resized()
     piecesButton.setBounds (getWidth() - space::page - piecesButtonWidth, space::page, piecesButtonWidth, piecesButtonHeight);
 
     const auto slotsTop = space::md + size::button + space::md;
-    slotView.setBounds (getLocalBounds().withTrimmedTop (slotsTop).reduced (space::page, 0).withTrimmedBottom (space::md));
+    const auto slotsWidth = getWidth() - 2 * space::page;
 
-    if (slots.getWidth() != slotView.getMaximumVisibleWidth())
-        slots.setKit (shownKit, slotView.getLocalBounds().withWidth (slotView.getMaximumVisibleWidth()));
+    // The scroll bar is in the page's margin, so the cards line up with the rest of the page.
+    slotView.setBounds (space::page, slotsTop, slotsWidth + slotView.getScrollBarThickness() + space::xs, getHeight() - slotsTop);
+
+    if (slots.getWidth() != slotsWidth)
+        slots.setKit (shownKit, slotsWidth);
 }
 
 //==============================================================================

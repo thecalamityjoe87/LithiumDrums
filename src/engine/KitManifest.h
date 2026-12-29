@@ -74,7 +74,7 @@ struct SwapManifest
 {
     juce::String kitId;                    // the kit it came from: its id
     juce::String kitName;                  // and as shown in the UI
-    juce::String pieceName;                // the piece's name in that kit
+    juce::String pieceId, pieceName;       // the piece's id and name in that kit
     double sampleRate = 0.0;               // its recordings' sample rate
     std::array<float, maxMics> micGain {}; // per mic of this kit: the source mic's level (and polarity) relative to this one's
     juce::StringArray dropped;             // source mics with nowhere to go, by name

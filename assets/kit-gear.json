@@ -1,0 +1,159 @@
+{
+  "comment": "The real make, model and size of each kit's pieces, by kit id and piece id: shown under the pieces' names on the Kit tab's slots and in the piece browser, so without what kind of piece it is. Where each one comes from is in docs/kit-gear.md. Pieces not listed show nothing. Drum sizes are diameter x depth, in inches. A kit id instead of a list means the same gear as that kit; presets use their base kit's.",
+  "kits": {
+    "big-rusty": {
+      "kick": "Szpaderski 24x18",
+      "kick_undamped": "Szpaderski 24x18",
+      "snare": "Szpaderski 14x8",
+      "tom1": "Szpaderski 14x14",
+      "tom2": "Szpaderski 15x15",
+      "floor1": "Szpaderski 18x16",
+      "floor2": "RMIF 22x16",
+      "hihat": "Sabian HHX Evolution 14\"",
+      "crash": "Sabian AAX V-Crash 17\"",
+      "ride": "Sabian Big & Ugly King 22\"",
+      "china": "Sabian HHX Evolution 18\"",
+      "stack": "Trowa & Polmuz"
+    },
+    "sm-drums": {
+      "kick": "Ludwig 22x14, 1968",
+      "snare": "Ludwig Jazz Festival 14x5",
+      "snare2": "Ludwig 14x5",
+      "snare_hybrid": "Ludwig Jazz Festival 14x5",
+      "tom1": "Ludwig 12x8, 1969",
+      "tom2": "Ludwig 12x8, 1969",
+      "tom3": "Ludwig 13x9, 1969",
+      "floor": "Ludwig 14x14, 1969",
+      "hihat": "Zildjian A New Beat 14\"",
+      "crash1": "Zildjian A Thin 16\"",
+      "crash2": "Zildjian A Thin 17\"",
+      "crash3": "Zildjian A Thin 15\"",
+      "crash4": "Zildjian A Thin 13\"",
+      "ride": "Zildjian A Ping 20\"",
+      "ride2": "Zildjian A Thin 17\"",
+      "china": "Wuhan 15\""
+    },
+    "salamander": {
+      "kick": "Handmade 18x18",
+      "snare": "Handmade 14x5, birch",
+      "snare2": "Handmade 14x6, birch",
+      "tom": "Handmade 12x7",
+      "floor": "Handmade 14x14",
+      "hihat": "Stagg SH 14\"",
+      "crash1": "Paiste Innovations Medium 18\"",
+      "crash2": "Paiste Rude Thin 20\"",
+      "crash3": "Stagg SH 16\"",
+      "china1": "Masterworks Custom 20\"",
+      "china2": "Paiste Innovations 18\"",
+      "splash": "Paiste PST5 8\""
+    },
+    "basalt-onyx": {
+      "kick": "Pearl 22\"",
+      "snare": "Pearl 14\"",
+      "tom": "Pearl 12\"",
+      "floor": "Pearl 16\"",
+      "hihat": "Sabian 13\"",
+      "crash1": "Sabian AA 16\"",
+      "crash2": "Sabian AAX 17\"",
+      "crash3": "Paiste 22\"",
+      "ride": "Sabian AAX 20\"",
+      "splash": "Zildjian 10\"",
+      "china": "Wuhan 18\""
+    },
+    "basalt-garnet": {
+      "kick": "Ludwig 26\"",
+      "snare": "Ludwig 14\"",
+      "tom": "Ludwig 14\"",
+      "floor": "Ludwig 16\"",
+      "hihat": "Sabian 13\"",
+      "crash1": "Zildjian 20\"",
+      "crash2": "Zildjian 17\"",
+      "crash3": "Paiste 22\"",
+      "ride": "Zildjian 24\"",
+      "splash": "Zildjian 10\"",
+      "china": "Wuhan 18\""
+    },
+    "basalt-amber": {
+      "kick": "Tama 18\"",
+      "snare": "Tama 13\"",
+      "tom": "Tama 10\"",
+      "floor": "Tama 14\"",
+      "hihat": "Zildjian 13\"",
+      "crash1": "Paiste 2002 16\"",
+      "crash2": "Sabian AAX 17\"",
+      "ride": "Sabian AAX 20\"",
+      "splash": "Zildjian 10\"",
+      "china": "Wuhan 18\"",
+      "cowbell": "LP",
+      "shakers": "Gon Bops",
+      "tambourine": "GP 10\""
+    },
+    "basalt-amber-rods": "basalt-amber",
+    "basalt-cobblestone": {
+      "cajon": "Meinl",
+      "cajon_slap": "Meinl",
+      "conga_small": "Meinl",
+      "conga_large": "Meinl",
+      "cymbal": "Paiste 2002 16\"",
+      "shaker": "Gon Bops Triple",
+      "cowbell": "LP"
+    },
+    "tchimera": {
+      "kick": "Premier 22\"",
+      "snare": "Ludwig Supraphonic 14x5",
+      "tom1": "Ludwig Super Classic 12x8",
+      "tom2": "Ludwig Super Classic 13x9",
+      "tom3": "Ludwig Super Classic 14x10",
+      "floor": "Ludwig Super Classic 18x18",
+      "crash1": "Sabian 15\"",
+      "crash2": "Zildjian Avedis 20\"",
+      "ride": "Istanbul Agop Signature"
+    },
+    "naked-drums": {
+      "kick": "Yamaha Recording Custom 22\"",
+      "tom1": "Yamaha Recording Custom 10\"",
+      "tom2": "Yamaha Recording Custom 12\"",
+      "tom3": "Yamaha Recording Custom 13\"",
+      "floor1": "Yamaha Recording Custom 14\"",
+      "floor2": "Yamaha Recording Custom 16\""
+    },
+    "drskit-full": {
+      "kick": "DRS Drums",
+      "snare": "DRS Drums",
+      "tom1": "DRS Drums",
+      "floor1": "DRS Drums",
+      "floor2": "DRS Drums",
+      "hihat": "Paiste Formula 602 Medium",
+      "crash_left": "Paiste Giant Beat",
+      "crash_right": "Paiste Formula 602",
+      "ride": "Paiste Formula 602 Thin Crash"
+    },
+    "muldjordkit": {
+      "kick_left": "Tama Superstar",
+      "kick_right": "Tama Superstar",
+      "tom1": "Tama Superstar",
+      "tom2": "Tama Superstar",
+      "tom3": "Tama Superstar",
+      "floor": "Tama Superstar"
+    },
+    "crocellkit-full": {
+      "kick": "Mapex Saturn Pro",
+      "kick_left": "Mapex Saturn Pro",
+      "tom1": "Mapex Saturn Pro",
+      "tom2": "Mapex Saturn Pro",
+      "floor1": "Mapex Saturn Pro",
+      "floor2": "Mapex Saturn Pro",
+      "hihat": "Sabian",
+      "crash_left": "Sabian AAX",
+      "crash_right": "Sabian AAX",
+      "crash3": "Sabian AAX",
+      "china_left": "Meinl"
+    },
+    "virtuosity": {
+      "kick": "Gretsch",
+      "tom": "Gretsch",
+      "floor": "Gretsch"
+    },
+    "virtuosity-snares-off": "virtuosity"
+  }
+}

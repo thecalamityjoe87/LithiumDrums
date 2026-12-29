@@ -515,6 +515,7 @@ std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap
         pieceInfo.legacyIndex = pm.legacyIndex;
 
         pieceInfo.recordedIn = pm.swap.has_value() ? pm.swap->kitId : manifest.isPreset ? manifest.baseId : manifest.id;
+        pieceInfo.recordedAs = pm.swap.has_value() ? pm.swap->pieceId : pm.id;
 
         if (pm.swap.has_value())
         {

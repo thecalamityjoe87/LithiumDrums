@@ -1,6 +1,7 @@
 #include "PieceBrowser.h"
 
 #include "KitArt.h"
+#include "PieceGear.h"
 #include "SlotGrid.h"
 #include "Theme.h"
 #include "engine/PieceSwap.h"
@@ -14,10 +15,10 @@ namespace
 {
     constexpr int windowWidth = 1160, windowHeight = 690;
     constexpr int titleHeight = 68, chosenWidth = 304;
-    constexpr int kitNameHeight = 34, kitPadding = 8, tileHeight = 165, shelfGap = 10;
+    constexpr int kitNameHeight = 34, kitPadding = 8, tileHeight = 180, shelfGap = 10;
     constexpr int shelfHeight = kitNameHeight + tileHeight + kitPadding;
     constexpr int arrowWidth = 26;
-    constexpr int pictureHeight = 168, nameHeight = 26, detailHeight = 19, numDetails = 3;
+    constexpr int pictureHeight = 168, nameHeight = 26, detailHeight = 19, numDetails = 4;
     constexpr int kitGap = 12;                      // between kits that share a shelf
     constexpr int columns = 4, tileGap = 6;         // the pieces side by side on a shelf
     constexpr int hitColumns = 2, hitsHeadingHeight = 32;
@@ -31,6 +32,11 @@ namespace
         g.setColour (theme::colours::border);
         g.drawRoundedRectangle (bounds.reduced (0.5f), 8.0f, 1.0f);
     }
+}
+
+juce::String PieceBrowser::Choice::model() const
+{
+    return gear::modelOf (kitId, piece.id);
 }
 
 juce::Image PieceBrowser::Choice::picture() const
@@ -87,12 +93,22 @@ public:
         }
 
         auto area = getContentArea();
-        g.setColour (colours::textMuted);
-        g.setFont (body (type::small));
-        g.drawText (choice.kitName, area.removeFromBottom (kitLineHeight), juce::Justification::centred, true);
+        auto lines = area.removeFromBottom (nameLineHeight + modelLineHeight + kitLineHeight);
         g.setColour (colours::text);
         g.setFont (body (13.5f, Weight::medium));
-        g.drawText (choice.name(), area.removeFromBottom (nameLineHeight), juce::Justification::centred, true);
+        g.drawText (choice.name(), lines.removeFromTop (nameLineHeight), juce::Justification::centred, true);
+
+        // The model and the kit under the name. Without a model, the kit moves up.
+        g.setColour (colours::textMuted);
+
+        if (const auto model = choice.model(); model.isNotEmpty())
+        {
+            g.setFont (body (11.0f));
+            g.drawFittedText (model, lines.removeFromTop (modelLineHeight), juce::Justification::centred, 1, 0.75f);
+        }
+
+        g.setFont (body (type::small));
+        g.drawText (choice.kitName, lines.removeFromTop (kitLineHeight), juce::Justification::centred, true);
 
         // Read when it's first seen: an Extra slot lists every piece there is.
         if (std::exchange (pictureRead, true) == false)
@@ -115,14 +131,14 @@ public:
     const int index;                    // into PieceBrowser::choices
 
 private:
-    static constexpr int nameLineHeight = 18, kitLineHeight = 16;
+    static constexpr int nameLineHeight = 18, modelLineHeight = 15, kitLineHeight = 16;
 
     juce::Rectangle<int> getContentArea() const     { return getLocalBounds().reduced (theme::space::sm, 7); }
 
     /** The room above the names, and where the picture is drawn in it. */
     juce::Rectangle<float> getPictureArea() const
     {
-        return getContentArea().withTrimmedBottom (nameLineHeight + kitLineHeight).toFloat().reduced (4.0f);
+        return getContentArea().withTrimmedBottom (nameLineHeight + modelLineHeight + kitLineHeight).toFloat().reduced (4.0f);
     }
 
     juce::Rectangle<float> getPictureBounds() const
@@ -429,7 +445,7 @@ void PieceBrowser::fillShelves()
     for (int i = 0; i < (int) choices.size(); ++i)
     {
         const auto& c = choices[(size_t) i];
-        const auto text = c.name() + " " + c.kitName + " " + c.packName + " " + c.author;
+        const auto text = c.name() + " " + c.model() + " " + c.kitName + " " + c.packName + " " + c.author;
 
         if (! std::all_of (words.begin(), words.end(), [&] (const auto& w) { return text.containsIgnoreCase (w); }))
             continue;
@@ -749,8 +765,11 @@ void PieceBrowser::paint (juce::Graphics& g)
     g.drawText (c.name(), lines.removeFromTop (nameHeight), juce::Justification::centredLeft, true);
     lines.removeFromTop (space::xs);
 
-    for (const auto& [heading, text] : { std::pair ("Kit", c.kitName), std::pair ("Library", c.packName), std::pair ("By", c.author) })
+    for (const auto& [heading, text] : { std::pair ("Model", c.model()), std::pair ("Kit", c.kitName), std::pair ("Library", c.packName), std::pair ("By", c.author) })
     {
+        if (text.isEmpty())
+            continue;   // its model isn't known
+
         auto line = lines.removeFromTop (detailHeight);
         g.setFont (body (type::small));
         g.setColour (colours::textMuted);

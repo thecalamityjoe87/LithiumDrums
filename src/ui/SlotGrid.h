@@ -19,8 +19,8 @@ public:
     explicit SlotGrid (LithiumDrumsProcessor&);
     ~SlotGrid() override;
 
-    /** Builds the cards for a kit, laid out to fill this area. */
-    void setKit (std::shared_ptr<const KitInfo>, juce::Rectangle<int> area);
+    /** Builds the cards for a kit, sharing out this width. The height follows from the cards. */
+    void setKit (std::shared_ptr<const KitInfo>, int width);
 
     /** The browse button in a slot's corner was clicked. */
     std::function<void (int slot)> onBrowse;
@@ -39,7 +39,7 @@ private:
 
     void timerCallback() override;
     void selectedPieceChanged (int) override;
-    void layout (juce::Rectangle<int> area);
+    void layout (int width);
 
     LithiumDrumsProcessor& processor;
     std::shared_ptr<const KitInfo> kit;

@@ -148,6 +148,7 @@ target_sources(LithiumDrums PRIVATE
     src/ui/MachineArt.cpp
     src/ui/ModelPicker.cpp
     src/ui/PieceBrowser.cpp
+    src/ui/PieceGear.cpp
     src/ui/PresetPanel.cpp
     src/ui/SlotGrid.cpp
     src/ui/Controls.cpp
@@ -208,6 +209,7 @@ juce_add_binary_data(LithiumAssets
     HEADER_NAME LithiumAssets.h
     SOURCES
         assets/kit-finishes.json
+        assets/kit-gear.json
         ${lithium_render_files}
         assets/midi-maps/lithium-standard.json
         assets/midi-maps/general-midi.json
@@ -461,6 +463,12 @@ if(LITHIUM_BUILD_TESTS)
         LITHIUM_TEST_KITS_FOLDER="${LITHIUM_TEST_KITS_FOLDER}")
     target_link_libraries(LithiumDrumsTests PRIVATE LithiumDrums)
     add_dependencies(LithiumDrumsTests LithiumTestKit)
+
+    # The tests keep whole processors and mixers in local variables, which is
+    # more than the 1 MB of stack Windows gives a program. Linux gives 8 MB.
+    if(MSVC)
+        target_link_options(LithiumDrumsTests PRIVATE /STACK:8388608)
+    endif()
 
     # Hosts the built VST3 bundle through JUCE's own VST3 hosting code.
     juce_add_console_app(LithiumHostSmokeTest PRODUCT_NAME "LithiumHostSmokeTest")

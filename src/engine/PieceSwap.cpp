@@ -515,6 +515,7 @@ void apply (KitManifest& kit, const PieceSwaps& swaps)
         SwapManifest info;
         info.kitId = source->isPreset ? source->baseId : source->id;
         info.kitName = source->credits.name;
+        info.pieceId = source->pieces[(size_t) sourceIndex].id;
         info.pieceName = source->pieces[(size_t) sourceIndex].name;
         info.sampleRate = source->sampleRate;
         info.micGain.fill (1.0f);

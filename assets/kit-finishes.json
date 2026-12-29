@@ -52,11 +52,9 @@
       "reso": [0.012, 0.012, 0.014]
     },
     "crocellkit-full": {
-      "comment": "Proposed: midnight blue sparkle with black hardware, a black nickel snare.",
-      "shell": { "style": "sparkle", "color": [0.004, 0.008, 0.04], "color2": [0.18, 0.28, 0.75] },
+      "comment": "Satin black with chrome hardware, from the session photo; a black nickel snare (proposed: the photos don't show the real one).",
+      "shell": { "style": "lacquer", "color": [0.014, 0.014, 0.015], "rough": 0.4, "coat": 0.0, "spec": 0.5 },
       "snare": { "style": "metal", "color": [0.06, 0.06, 0.07], "rough": 0.2 },
-      "lugs": "black",
-      "hoops": "black",
       "reso": [0.012, 0.012, 0.014]
     },
     "sm-drums": {

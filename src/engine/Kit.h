@@ -314,6 +314,7 @@ struct KitPieceInfo
     // preset's base kit, or the kit it was swapped in from. The UI shows that
     // kit's finish for it (see ui/KitArt.h).
     juce::String recordedIn;
+    juce::String recordedAs;          // the piece's id in that kit (a swapped-in piece has its slot's id here)
     juce::StringArray swapNotes;
     int slot = -1;                    // its place on the Kit tab's slots (see KitSlots.h)
     int legacyIndex = -1;             // its place before 1.0 put pieces in slot order (see swaps::apply)

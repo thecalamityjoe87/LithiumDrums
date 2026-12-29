@@ -51,6 +51,7 @@ private:
         bool own = false;               // the loaded kit's own piece for the slot
 
         juce::String name() const       { return piece.name.isNotEmpty() ? piece.name : piece.id; }
+        juce::String model() const;     // its make, model and size, if they're known (see PieceGear.h)
         juce::Image picture() const;
     };
 

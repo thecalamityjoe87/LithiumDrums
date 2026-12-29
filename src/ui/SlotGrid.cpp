@@ -1,6 +1,7 @@
 #include "SlotGrid.h"
 
 #include "KitArt.h"
+#include "PieceGear.h"
 #include "Theme.h"
 #include "engine/MidiMapping.h"
 
@@ -84,13 +85,12 @@ namespace
 
     static_assert (SlotGrid::columns * SlotGrid::rows == kitslots::numSlots);
 
-    constexpr int labelHeight = 18, modelHeight = 24, buttonRow = 22, faderWidth = 18;
+    constexpr int labelHeight = 18, gearGap = 1, gearHeight = 13, modelHeight = 24, faderWidth = 18;
     constexpr int readoutHeight = 11, readoutWidth = 44;   // the volume's value, under the fader
     constexpr int browseSize = 22;
+    constexpr int cardHeight = 200;
+    constexpr int buttonHeight = 20;   // mute and solo
     constexpr int faderInset = 6;   // the fader in from the card's edge, so its value centred under it clears the edge
-
-    // Below this a card puts its model button and buttons on one row.
-    constexpr int roomyCardHeight = 196;
 }
 
 //==============================================================================
@@ -171,6 +171,7 @@ public:
 
         const auto& pieceInfo = info->pieces[(size_t) piece];
         name = pieceInfo.name;
+        gearModel = gear::modelOf (pieceInfo);
         role = pieceInfo.role;
 
         // The nth of its kind on the page, so neighbouring toms and crashes
@@ -206,7 +207,7 @@ public:
 
         setTitle (name);   // for screen readers
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        setTooltip (name + ": click to play, harder toward the top");
+        setTooltip (name + (gearModel.isNotEmpty() ? " (" + gearModel + ")" : juce::String()) + ": click to play, harder toward the top");
     }
 
     std::function<void()> onBrowse;
@@ -294,6 +295,12 @@ public:
         drawTrackedText (g, name.toUpperCase(), label (13.5f, Weight::semibold), 0.1f,
                          area.removeFromTop (labelHeight).reduced (browseSize - space::sm, 0).toFloat(), juce::Justification::centred);
 
+        // What it really is, in small print under its name.
+        area.removeFromTop (gearGap);
+        g.setColour (colours::textMuted);
+        g.setFont (body (10.5f));
+        g.drawFittedText (gearModel, area.removeFromTop (gearHeight).reduced (faderInset + faderWidth, 0), juce::Justification::centred, 1, 0.75f);
+
         if (picture.isValid())
         {
             g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
@@ -320,35 +327,22 @@ public:
 
         auto area = getLocalBounds().reduced (space::md, space::sm);
         area.removeFromTop (labelHeight + space::xs);
-        auto buttons = area.removeFromBottom (buttonRow);
+        model.setBounds (area.removeFromBottom (modelHeight));
         area.removeFromBottom (space::sm);
-
-        // A roomy card has the model on a row of its own; a compact one
-        // shares the bottom row with the buttons.
-        if (getHeight() >= roomyCardHeight)
-        {
-            model.setBounds (area.removeFromBottom (modelHeight));
-            area.removeFromBottom (space::sm);
-        }
-        else
-        {
-            model.setBounds (buttons.removeFromLeft (buttons.getWidth() - 2 * buttonRow - 2 * space::xs));
-            buttons.removeFromLeft (space::xs);
-        }
 
         // The fader's column, with its value under it. The picture keeps
         // the column's full height.
         area.removeFromRight (faderInset);
         auto column = area.removeFromRight (faderWidth);
-        const auto side = space::md + faderInset + faderWidth;   // kept clear on both sides, so the picture stays centred
-        pictureArea = { side, column.getY(), getWidth() - 2 * side, column.getHeight() };
+        const auto side = space::md + faderInset + faderWidth + space::xs;   // kept clear on both sides, so the picture stays centered
+        const auto pictureTop = space::sm + labelHeight + gearGap + gearHeight + space::sm;
+        pictureArea = { side, pictureTop, getWidth() - 2 * side, column.getBottom() - pictureTop };
         readoutArea = column.removeFromBottom (readoutHeight).withSizeKeepingCentre (readoutWidth, readoutHeight);
         volume.setBounds (column);
 
-        const auto w = (buttons.getWidth() - space::xs) / 2;
-        mute.setBounds (buttons.removeFromLeft (w));
-        buttons.removeFromLeft (space::xs);
-        solo.setBounds (buttons);
+        // Mute and solo, stacked under the browse button.
+        mute.setBounds (browse.getX(), browse.getBottom() + space::xs, browse.getWidth(), buttonHeight);
+        solo.setBounds (mute.getBounds().translated (0, buttonHeight + space::xs));
     }
 
 private:
@@ -410,6 +404,7 @@ private:
     const int slot;
     int piece = -1;
     juce::String name;
+    juce::String gearModel;   // its make, model and size, if they're known (see PieceGear.h)
     PieceRole role = PieceRole::other;
     juce::Image picture;
     bool onMachine = false;   // the picture is a drum machine's key, not a drum or cymbal
@@ -441,7 +436,7 @@ SlotGrid::~SlotGrid()
     processor.getSelection().removeListener (this);
 }
 
-void SlotGrid::setKit (std::shared_ptr<const KitInfo> info, juce::Rectangle<int> area)
+void SlotGrid::setKit (std::shared_ptr<const KitInfo> info, int width)
 {
     kit = std::move (info);
     cards.clear();
@@ -462,18 +457,18 @@ void SlotGrid::setKit (std::shared_ptr<const KitInfo> info, juce::Rectangle<int>
     }
 
     selectedPieceChanged (processor.getSelection().getSelected());
-    layout (area);
+    layout (width);
 }
 
-void SlotGrid::layout (juce::Rectangle<int> area)
+void SlotGrid::layout (int width)
 {
     using namespace theme;
-    setSize (area.getWidth(), area.getHeight());
+    setSize (width, rows * cardHeight + space::sm * (rows - 1) + space::md);
 
     // Always the same grid, whatever the kit: every slot in its place, the
-    // cards sharing the page out evenly.
-    const auto cardWidth = (area.getWidth() - space::sm * (columns - 1)) / columns;
-    const auto cardHeight = (area.getHeight() - space::sm * (rows - 1)) / rows;
+    // cards sharing the width out evenly. It's taller than the page, which
+    // scrolls it.
+    const auto cardWidth = (width - space::sm * (columns - 1)) / columns;
 
     for (size_t k = 0; k < cards.size(); ++k)
     {
