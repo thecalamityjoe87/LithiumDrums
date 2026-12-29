@@ -472,6 +472,126 @@ public:
         return -1;
     }
 
+    // The first component of type T inside c, however deep.
+    template <typename T>
+    static T* findChild (juce::Component& c)
+    {
+        if (auto* found = dynamic_cast<T*> (&c))
+            return found;
+
+        for (auto* child : c.getChildren())
+            if (auto* found = findChild<T> (*child))
+                return found;
+
+        return nullptr;
+    }
+
+    // A function of its own, with no templated lambda: inside runTest(), this
+    // test crashed MSVC 14.52 with an internal compiler error (C1001).
+    void testBackButtonAndEscape()
+    {
+        beginTest ("The back button and Escape leave the Library and Pieces");
+
+        LithiumDrumsProcessor own;
+        own.kitSlotsView = false;
+        const std::unique_ptr<juce::AudioProcessorEditor> editor (own.createEditor());
+        const juce::KeyPress escape (juce::KeyPress::escapeKey);
+
+        auto* header = findChild<HeaderBar> (*editor);
+        auto* libraryPage = findChild<LibraryPage> (*editor);
+        auto* kitPage = findChild<KitPage> (*editor);
+        auto* mixerPage = findChild<MixerPage> (*editor);
+        expect (header != nullptr && libraryPage != nullptr && kitPage != nullptr && mixerPage != nullptr);
+
+        auto button = [] (juce::Component& page, const juce::String& wanted) -> juce::Button*
+        {
+            for (auto* child : page.getChildren())
+                if (auto* b = dynamic_cast<juce::Button*> (child); b != nullptr && b->getName() == wanted)
+                    return b;
+
+            return nullptr;
+        };
+
+        auto* libraryBack = button (*libraryPage, "Back");
+        auto* slotsBack = button (*kitPage, "Back");
+        auto* slots = button (*kitPage, "Pieces");
+        expect (libraryBack != nullptr && slotsBack != nullptr && slots != nullptr);
+
+        // From the Library, to whichever page it was opened from.
+        header->setTab (Tab::mixer);
+        expect (! editor->keyPressed (escape), "nothing to go back from: Escape is the host's");
+        expect (mixerPage->isVisible());
+
+        header->setTab (Tab::library);
+        expect (libraryPage->isVisible());
+        expectEquals (libraryBack->getButtonText(), juce::String ("Back to Mixer"));
+        libraryBack->onClick();
+        expect (mixerPage->isVisible() && ! libraryPage->isVisible());
+
+        header->setTab (Tab::kit);
+        header->setTab (Tab::library);
+        expectEquals (libraryBack->getButtonText(), juce::String ("Back to Kit"));
+        expect (editor->keyPressed (escape));
+        expect (kitPage->isVisible() && ! libraryPage->isVisible());
+
+        // From Pieces, to the stage.
+        expect (! slotsBack->isVisible(), "the stage has nothing to go back from");
+
+        for (const auto byKey : { false, true })
+        {
+            slots->onClick();
+            expect (own.kitSlotsView && slotsBack->isVisible() && ! slots->isVisible());
+            expectEquals (slotsBack->getButtonText(), juce::String ("Back to Kit"));
+
+            if (byKey)
+                expect (editor->keyPressed (escape));
+            else
+                slotsBack->onClick();
+
+            expect (! own.kitSlotsView && ! slotsBack->isVisible());
+            expect (slots->isVisible(), "the way back in");
+        }
+
+        // The Library opened from Pieces goes back to Pieces.
+        slots->onClick();
+        header->setTab (Tab::library);
+        expectEquals (libraryBack->getButtonText(), juce::String ("Back to Pieces"));
+        expect (editor->keyPressed (escape));
+        expect (kitPage->isVisible() && own.kitSlotsView);
+
+        // From another tab, Kit keeps its view; a click on the open Kit tab is the stage.
+        auto* kitTab = button (*header, "Kit");
+        auto* mixerTab = button (*header, "Mixer");
+        expect (kitTab != nullptr && mixerTab != nullptr);
+        mixerTab->setToggleState (true, juce::sendNotificationSync);
+        expect (mixerPage->isVisible());
+        kitTab->setToggleState (true, juce::sendNotificationSync);
+        expect (kitPage->isVisible() && own.kitSlotsView, "Pieces is still open");
+        kitTab->onClick();
+        expect (kitPage->isVisible() && ! own.kitSlotsView);
+        kitTab->onClick();
+        expect (kitPage->isVisible() && ! own.kitSlotsView, "the stage stays");
+
+        // From the Library to another tab than the one before it: only that one is lit.
+        header->setTab (Tab::library);
+        mixerTab->setToggleState (true, juce::sendNotificationSync);
+        expect (mixerPage->isVisible() && ! libraryPage->isVisible() && ! kitPage->isVisible());
+        expect (mixerTab->getToggleState() && ! kitTab->getToggleState(), "one tab is lit");
+        header->setTab (Tab::kit);
+
+        // Closing and opening the window keeps the view too.
+        slots->onClick();
+        std::unique_ptr<juce::AudioProcessorEditor> another;
+        another.reset (own.createEditor());
+        expect (own.kitSlotsView);
+        another.reset();
+
+        // A panel on top closes first.
+        expect (header->openMenuItem ("Settings"));
+        expect (! editor->keyPressed (escape));
+        expect (own.kitSlotsView);
+    }
+
     void runTest() override
     {
         // A kits folder of its own: the test kit and a copy to swap pieces from.
@@ -1030,123 +1150,7 @@ public:
                 expect (waitForKit (processor));
             }
 
-            beginTest ("The back button and Escape leave the Library and Pieces");
-            {
-                LithiumDrumsProcessor own;
-                own.kitSlotsView = false;
-                const std::unique_ptr<juce::AudioProcessorEditor> editor (own.createEditor());
-                const juce::KeyPress escape (juce::KeyPress::escapeKey);
-
-                auto find = [&]<typename T> (T*) -> T*
-                {
-                    std::function<T* (juce::Component&)> in = [&in] (juce::Component& c) -> T*
-                    {
-                        if (auto* found = dynamic_cast<T*> (&c))
-                            return found;
-
-                        for (auto* child : c.getChildren())
-                            if (auto* found = in (*child))
-                                return found;
-
-                        return nullptr;
-                    };
-                    return in (*editor);
-                };
-
-                auto* header = find ((HeaderBar*) nullptr);
-                auto* libraryPage = find ((LibraryPage*) nullptr);
-                auto* kitPage = find ((KitPage*) nullptr);
-                auto* mixerPage = find ((MixerPage*) nullptr);
-                expect (header != nullptr && libraryPage != nullptr && kitPage != nullptr && mixerPage != nullptr);
-
-                auto button = [] (juce::Component& page, const juce::String& wanted) -> juce::Button*
-                {
-                    for (auto* child : page.getChildren())
-                        if (auto* b = dynamic_cast<juce::Button*> (child); b != nullptr && b->getName() == wanted)
-                            return b;
-
-                    return nullptr;
-                };
-
-                auto* libraryBack = button (*libraryPage, "Back");
-                auto* slotsBack = button (*kitPage, "Back");
-                auto* slots = button (*kitPage, "Pieces");
-                expect (libraryBack != nullptr && slotsBack != nullptr && slots != nullptr);
-
-                // From the Library, to whichever page it was opened from.
-                header->setTab (Tab::mixer);
-                expect (! editor->keyPressed (escape), "nothing to go back from: Escape is the host's");
-                expect (mixerPage->isVisible());
-
-                header->setTab (Tab::library);
-                expect (libraryPage->isVisible());
-                expectEquals (libraryBack->getButtonText(), juce::String ("Back to Mixer"));
-                libraryBack->onClick();
-                expect (mixerPage->isVisible() && ! libraryPage->isVisible());
-
-                header->setTab (Tab::kit);
-                header->setTab (Tab::library);
-                expectEquals (libraryBack->getButtonText(), juce::String ("Back to Kit"));
-                expect (editor->keyPressed (escape));
-                expect (kitPage->isVisible() && ! libraryPage->isVisible());
-
-                // From Pieces, to the stage.
-                expect (! slotsBack->isVisible(), "the stage has nothing to go back from");
-
-                for (const auto byKey : { false, true })
-                {
-                    slots->onClick();
-                    expect (own.kitSlotsView && slotsBack->isVisible() && ! slots->isVisible());
-                    expectEquals (slotsBack->getButtonText(), juce::String ("Back to Kit"));
-
-                    if (byKey)
-                        expect (editor->keyPressed (escape));
-                    else
-                        slotsBack->onClick();
-
-                    expect (! own.kitSlotsView && ! slotsBack->isVisible());
-                    expect (slots->isVisible(), "the way back in");
-                }
-
-                // The Library opened from Pieces goes back to Pieces.
-                slots->onClick();
-                header->setTab (Tab::library);
-                expectEquals (libraryBack->getButtonText(), juce::String ("Back to Pieces"));
-                expect (editor->keyPressed (escape));
-                expect (kitPage->isVisible() && own.kitSlotsView);
-
-                // From another tab, Kit keeps its view; a click on the open Kit tab is the stage.
-                auto* kitTab = button (*header, "Kit");
-                auto* mixerTab = button (*header, "Mixer");
-                expect (kitTab != nullptr && mixerTab != nullptr);
-                mixerTab->setToggleState (true, juce::sendNotificationSync);
-                expect (mixerPage->isVisible());
-                kitTab->setToggleState (true, juce::sendNotificationSync);
-                expect (kitPage->isVisible() && own.kitSlotsView, "Pieces is still open");
-                kitTab->onClick();
-                expect (kitPage->isVisible() && ! own.kitSlotsView);
-                kitTab->onClick();
-                expect (kitPage->isVisible() && ! own.kitSlotsView, "the stage stays");
-
-                // From the Library to another tab than the one before it: only that one is lit.
-                header->setTab (Tab::library);
-                mixerTab->setToggleState (true, juce::sendNotificationSync);
-                expect (mixerPage->isVisible() && ! libraryPage->isVisible() && ! kitPage->isVisible());
-                expect (mixerTab->getToggleState() && ! kitTab->getToggleState(), "one tab is lit");
-                header->setTab (Tab::kit);
-
-                // Closing and opening the window keeps the view too.
-                slots->onClick();
-                {
-                    const std::unique_ptr<juce::AudioProcessorEditor> another (own.createEditor());
-                    expect (own.kitSlotsView);
-                }
-
-                // A panel on top closes first.
-                expect (header->openMenuItem ("Settings"));
-                expect (! editor->keyPressed (escape));
-                expect (own.kitSlotsView);
-            }
+            testBackButtonAndEscape();
 
             beginTest ("A preset's \"?\" says what it sounds like, on a button of its own");
             {

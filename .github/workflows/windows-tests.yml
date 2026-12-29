@@ -1,0 +1,41 @@
+# Builds the tests with Microsoft's compiler and runs them on Windows.
+#
+# Runs only by hand (Actions tab > Windows tests > Run workflow). It is
+# separate from release.yml, which builds only what it ships, so a failure
+# here never blocks a release.
+
+name: Windows tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Build and run the tests
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+      - name: Build the tests
+        shell: pwsh
+        run: scripts/build.ps1 -Preset release -BuildArguments @("--target", "LithiumDrumsTests", "LithiumHostSmokeTest")
+      - name: Run the tests
+        shell: pwsh
+        run: |
+          & build\release\LithiumDrumsTests.exe
+          if ($LASTEXITCODE -ne 0) { throw "The tests failed (exit code $LASTEXITCODE)" }
+      # Also when the tests above failed, so one run shows both results.
+      - name: Load the VST3 like a host
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $test = "build\release\LithiumHostSmokeTest_artefacts\Release\LithiumHostSmokeTest.exe"
+          if (-not (Test-Path $test)) { throw "Not built: $test" }
+          & $test
+          if ($LASTEXITCODE -ne 0) { throw "The host test failed (exit code $LASTEXITCODE)" }

@@ -38,7 +38,11 @@ if ($FromStaging) {
         throw "Nothing staged in $Staging; run with -StageOnly first"
     }
 } else {
-    & (Join-Path $Root "scripts/build.ps1") -Preset $Preset
+    # Only what gets packaged. The tests and generator tools are not shipped, so
+    # they should not cost build time here or be able to stop a release (MSVC
+    # 14.52 crashed with an internal compiler error on tests/SwapTests.cpp).
+    & (Join-Path $Root "scripts/build.ps1") -Preset $Preset -BuildArguments @(
+        "--target", "LithiumDrums_VST3", "LithiumDrums_CLAP", "LithiumDrums_Standalone", "LithiumImport")
 
     $configuration = if ($Preset -eq "release") { "Release" } else { "Debug" }
     $Artifacts = Join-Path $Root "build\$Preset\LithiumDrums_artefacts\$configuration"

@@ -209,6 +209,8 @@ build/release/LithiumDrumsTests --emulation-compare "<kit folder>" [--out <folde
 
 The tests use a small synthesized kit that the build generates, so they don't need the real kits.
 
+To build and run them on Windows without a Windows machine, start `.github/workflows/windows-tests.yml` ("Windows tests") from the Actions tab. It's separate from the release workflow, which doesn't build the tests on Windows.
+
 [pluginval](https://github.com/Tracktion/pluginval) checks the plugin the way hosts use it. The release workflow runs it at strictness 10 on every system, on the VST3 and on macOS also on the AU, and stops if it fails. To run it here:
 
 ```
