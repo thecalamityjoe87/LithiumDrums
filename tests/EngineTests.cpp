@@ -2112,6 +2112,14 @@ public:
             const auto oldPath = temp.getChildFile ("Base").getFullPathName();
             expect (kitlibrary::resolveSavedKit (oldPath, "base-kit", temp) == pack.getChildFile ("Base"));
 
+            // Found without a full scan, but always the same kit as with one.
+            for (const auto* id : { "base-kit", "loose", "not-installed", "" })
+                expect (kitlibrary::resolveSavedKit (oldPath, id, temp) == kitlibrary::resolveSavedKit (oldPath, id, library), id);
+
+            // Two kits with one id: the scan's order decides.
+            expect (pack.getChildFile ("Base").copyDirectoryTo (temp.getChildFile ("A copy")));
+            expect (kitlibrary::resolveSavedKit ({}, "base-kit", temp) == kitlibrary::resolveSavedKit ({}, "base-kit", kitlibrary::scan (temp)));
+
             temp.deleteRecursively();
         }
     }

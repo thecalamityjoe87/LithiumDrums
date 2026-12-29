@@ -129,6 +129,41 @@ Library scan (const juce::File& kitsFolder)
     return library;
 }
 
+/** The one installed kit with an id, found by reading only the ids: a scan
+    parses every kit.json whole, which takes too long for a host stepping
+    through the factory programs. Empty if there's none, or more than one
+    (then a scan's order decides). */
+static juce::File findOnlyKitById (const juce::String& id, const juce::File& kitsFolder)
+{
+    juce::File found;
+    int matches = 0;
+
+    auto check = [&] (const juce::File& folder)
+    {
+        if (folder.getChildFile ("kit.json").existsAsFile() && readKitId (folder) == id)
+        {
+            found = folder;
+            ++matches;
+        }
+    };
+
+    for (const auto& folder : kitsFolder.findChildFiles (juce::File::findDirectories, false))
+    {
+        if (folder.getFileName().startsWithChar ('.'))
+            continue;
+
+        check (folder);
+
+        if (folder.getChildFile ("pack.json").existsAsFile())
+            for (const auto& kit : folder.findChildFiles (juce::File::findDirectories, false))
+                check (kit);
+    }
+
+    // As in a scan, a kit that can't be read doesn't count.
+    KitSummary summary;
+    return matches == 1 && readKitSummary (found, summary) ? found : juce::File();
+}
+
 juce::File resolveSavedKit (const juce::String& savedPath, const juce::String& savedId, const juce::File& kitsFolder)
 {
     // The saved path usually still holds the kit; then the kits folder needn't be read.
@@ -137,6 +172,10 @@ juce::File resolveSavedKit (const juce::String& savedPath, const juce::String& s
     if (saved != juce::File() && saved.getChildFile ("kit.json").existsAsFile()
         && (savedId.isEmpty() || readKitId (saved) == savedId))
         return saved;
+
+    if (savedId.isNotEmpty())
+        if (const auto kit = findOnlyKitById (savedId, kitsFolder); kit != juce::File())
+            return kit;
 
     return resolveSavedKit (savedPath, savedId, scan (kitsFolder));
 }
