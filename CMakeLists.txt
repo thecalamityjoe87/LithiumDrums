@@ -80,10 +80,8 @@ clap_juce_extensions_plugin(TARGET LithiumDrums
 
 # On Windows, JUCE gives the VST3 and standalone builds a version resource
 # (product name, version, company), but the CLAP build gets none. Link the
-# same one into it: the free code signing for Windows releases requires
-# product name and version on every signed file. This is JUCE's internal
-# helper, so check it still exists after a JUCE update; it does nothing off
-# Windows.
+# same one into it. This is JUCE's internal helper, so check it still exists
+# after a JUCE update; it does nothing off Windows.
 _juce_add_resources_rc(LithiumDrums LithiumDrums_CLAP)
 
 target_sources(LithiumDrums PRIVATE

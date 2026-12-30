@@ -5,26 +5,14 @@
 # (git tag v1.0.0 && git push --tags), which also puts them in a draft GitHub
 # Release to check and publish.
 #
-# Signing is optional on both systems: without the secrets and variables
-# below (Settings > Secrets and variables > Actions), the installers are
-# built unsigned.
-#
-# Windows: free signing for open-source projects by SignPath Foundation
-# (https://signpath.org). Once they've accepted the project:
-#   secret   SIGNPATH_API_TOKEN        token of a SignPath user who may submit requests
-#   variable SIGNPATH_ORGANIZATION_ID  the SignPath organization's id
-#   variable SIGNPATH_PROJECT_SLUG     if the project's slug isn't "lithium-drums"
-# A version tag uses the release certificate, and each of its two signing
-# requests (the programs, then the installer) waits for approval on
-# signpath.io; a run by hand uses SignPath's test certificate. The policy
-# slugs default to release-signing and test-signing; set the variables
-# SIGNPATH_RELEASE_POLICY and SIGNPATH_TEST_POLICY if yours differ. The
-# artifact configuration to give SignPath is in packaging/windows.
+# The Windows installer is unsigned. Signing on macOS is optional: without the
+# secrets below (Settings > Secrets and variables > Actions), its installer is
+# built unsigned too.
 #
 # Each system's job also runs pluginval (https://github.com/Tracktion/pluginval)
-# at its strictest level on the VST3, and on macOS on the AU, before
-# packaging is finished; a failure stops the job and keeps pluginval's logs
-# as an artifact. pluginval doesn't test CLAP.
+# at its strictest level on the VST3, and on macOS on the AU; a failure
+# stops the job and keeps pluginval's logs as an artifact. pluginval doesn't
+# test CLAP.
 #
 # macOS: signing and notarization need a paid Apple Developer account:
 #   MACOS_CERTIFICATES_P12      base64 of a .p12 holding both Developer ID certificates
@@ -47,8 +35,6 @@ env:
 
 permissions:
   contents: write
-  # SignPath fetches the files to sign from this run's artifacts.
-  actions: read
 
 jobs:
   linux:
@@ -93,20 +79,14 @@ jobs:
   windows:
     name: Windows installer and zip
     runs-on: windows-latest
-    env:
-      # Step conditions can't read secrets directly; this says whether it exists.
-      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
-      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-      SIGNPATH_POLICY: ${{ startsWith(github.ref, 'refs/tags/v') && (vars.SIGNPATH_RELEASE_POLICY || 'release-signing') || (vars.SIGNPATH_TEST_POLICY || 'test-signing') }}
     steps:
       - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Install Inno Setup and Ninja
         run: choco install innosetup ninja -y --no-progress
-      - name: Build
+      - name: Build and package
         shell: pwsh
-        run: scripts/package.ps1 -Preset release -OutputDirectory dist -StageOnly
-      # Before signing, so a failing build never asks for an approval.
+        run: scripts/package.ps1 -Preset release -OutputDirectory dist
       - name: Validate the plugin
         shell: pwsh
         run: |
@@ -124,75 +104,6 @@ jobs:
         with:
           name: pluginval-windows
           path: pluginval-logs
-
-      # The programs are signed first, so the installer holds signed copies,
-      # then the installer itself.
-      - name: Collect the programs to sign
-        if: env.HAS_SIGNPATH == 'true'
-        shell: pwsh
-        run: packaging/windows/signpath.ps1 -Collect -Output dist -Folder dist/unsigned-programs
-      - name: Upload the programs to sign
-        if: env.HAS_SIGNPATH == 'true'
-        id: unsigned-programs
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-unsigned-programs
-          path: dist/unsigned-programs/*
-          retention-days: 1
-      - name: Sign the programs
-        if: env.HAS_SIGNPATH == 'true'
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'lithium-drums' }}
-          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
-          github-artifact-id: ${{ steps.unsigned-programs.outputs.artifact-id }}
-          wait-for-completion: true
-          # Time to approve the request on signpath.io.
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: dist/signed-programs
-      - name: Put the signed programs in place
-        if: env.HAS_SIGNPATH == 'true'
-        shell: pwsh
-        run: |
-          $trusted = $env:IS_RELEASE -eq 'true'
-          packaging/windows/signpath.ps1 -Restore -Output dist -Folder dist/signed-programs -RequireTrusted:$trusted
-
-      - name: Package
-        shell: pwsh
-        run: scripts/package.ps1 -Preset release -OutputDirectory dist -FromStaging
-      - name: Upload the installer to sign
-        if: env.HAS_SIGNPATH == 'true'
-        id: unsigned-installer
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-unsigned-installer
-          path: dist/*-setup.exe
-          retention-days: 1
-      - name: Sign the installer
-        if: env.HAS_SIGNPATH == 'true'
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'lithium-drums' }}
-          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
-          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: dist/signed-installer
-      - name: Put the signed installer in place
-        if: env.HAS_SIGNPATH == 'true'
-        shell: pwsh
-        run: |
-          $installer = Get-ChildItem dist/signed-installer/*-setup.exe
-          if (@($installer).Count -ne 1) { throw "SignPath returned no signed installer" }
-          $signature = Get-AuthenticodeSignature $installer.FullName
-          if (-not $signature.SignerCertificate -or ($env:IS_RELEASE -eq 'true' -and $signature.Status -ne 'Valid')) {
-            throw "The installer is not validly signed: $($signature.StatusMessage)"
-          }
-          Move-Item $installer.FullName dist -Force
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -297,5 +208,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/* --repo "${{ github.repository }}" \
-            --draft --title "Lithium Drums ${GITHUB_REF_NAME#v}" --generate-notes \
-            --notes "Windows code signing: see the [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)."
+            --draft --title "Lithium Drums ${GITHUB_REF_NAME#v}" --generate-notes
