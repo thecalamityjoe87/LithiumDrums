@@ -108,6 +108,8 @@ Also included:
 - The fonts, Barlow, Barlow Condensed and IBM Plex Mono, are under the SIL Open Font License.
 - Licenses for JUCE and the other built-in code are in `THIRD-PARTY-NOTICES.txt`, which comes with each download.
 
+Product and company names, such as Ludwig, Zildjian, Roland and Alesis, are trademarks of their respective owners. They're used only to identify the recorded gear and compatible hardware. Lithium Drums isn't affiliated with or endorsed by these companies.
+
 ## Privacy
 
 Lithium Drums sends no information about you or your use of it. It connects to the internet only when you ask it to: to download a kit or groove library from its authors' site, or to open a link in your web browser.
