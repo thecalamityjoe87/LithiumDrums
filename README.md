@@ -12,7 +12,7 @@ VST3, CLAP, AU and standalone · Linux, Windows and macOS
 
 ## Features
 
-- **17 kits from 12 free libraries**, downloaded from inside the app. Nearly all are multi-mic acoustic recordings; one is a synthesized drum machine.
+- **19 kits from 14 free libraries**, downloaded from inside the app. Nearly all are multi-mic acoustic recordings; one is a synthesized drum machine.
 - **Build your own kit** by swapping in a snare, tom or cymbal from any other kit.
 - **Shape each drum** with tuning, envelope, tone, compression and its own mic balance.
 - **Mix inside the plugin** with an EQ on every channel, reverbs, delay and a master chain, or send drums to 16 stereo outputs in your DAW.
@@ -61,6 +61,7 @@ These libraries are other people's work, and they're not in this repository. Lit
 
 | Library | Download | License |
 |---|---|---|
+| Aasimonster 2.1 (DrumGizmo) | 2.4 GB | CC BY 4.0 |
 | AVL Drumkits, as the Basalt Kits | 90 MB | CC BY-SA 3.0 |
 | Big Rusty Drums 1.100 (Karoryfer) | 620 MB | CC0 |
 | CrocellKit 1.1 (DrumGizmo) | 5.6 GB | CC BY 4.0 |
@@ -68,10 +69,11 @@ These libraries are other people's work, and they're not in this repository. Lit
 | FreePats Synth Drums | 2 MB | CC0 |
 | MuldjordKit 3 (DrumGizmo) | 2.5 GB | CC BY 4.0 |
 | Naked Drums (Wilkinson Audio) | 2.5 GB | CC BY 4.0 |
+| Open Source Drum Kit (Real Music Media) | 530 MB | Public domain |
 | Salamander Drumkit | 360 MB | CC BY-SA 3.0 |
+| ShittyKit 1.2 (DrumGizmo) | 370 MB | CC BY 4.0 |
 | SM Drums 1.2 | 2.4 GB | No license text; free to use in your productions |
 | Tchimera Drum Kit (Tchackpoum) | 800 MB | CC BY-SA 4.0 |
-| The Open Source Drum Kit (Real Music Media) | 530 MB | Public domain |
 | Virtuosity Drums 0.925 | 1.2 GB | CC0 |
 | Groove MIDI Dataset (Google Magenta) | 3 MB | CC BY 4.0 |
 

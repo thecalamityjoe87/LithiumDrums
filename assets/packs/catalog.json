@@ -89,6 +89,56 @@
       "importFrom": "CrocellKit"
     },
     {
+      "id": "drumgizmo-aasimonster",
+      "name": "Aasimonster",
+      "type": "kits",
+      "author": "The DrumGizmo team (Deva); prepared by Chaot4",
+      "license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "homepage": "https://drumgizmo.org/wiki/doku.php?id=kits:the_aasimonster",
+      "description": "A large death metal kit with two kicks, four toms, two crashes, three chinas, a ride and a Zilbel, used by the Danish band DIE. 14 mic channels.",
+      "picture": { "finish": "aasimonster", "without": ["splash"] },
+      "kits": [
+        "Aasimonster"
+      ],
+      "presets": [
+        "Aasimonster Minimal"
+      ],
+      "downloads": [
+        {
+          "url": "https://drumgizmo.org/kits/Aasimonster/aasimonster2_1.zip",
+          "size": 2416291882
+        }
+      ],
+      "unpackedSize": 3179737407
+    },
+    {
+      "id": "drumgizmo-shittykit",
+      "name": "ShittyKit",
+      "type": "kits",
+      "author": "Sardonicus",
+      "license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "homepage": "https://drumgizmo.org/wiki/doku.php?id=kits:shittykit",
+      "description": "A fifth-hand Stagg JIA with an 18\" kick and worn-out cymbals, recorded in an attic with plenty of bleed: folk-rock to old-school punk. 8 mic channels.",
+      "picture": { "finish": "shittykit", "without": ["tom2", "china", "splash"] },
+      "kits": [
+        "ShittyKit"
+      ],
+      "presets": [],
+      "downloads": [
+        {
+          "url": "https://drumgizmo.org/kits/ShittyKit/ShittyKit1_2.zip",
+          "size": 369655148
+        }
+      ],
+      "unpackedSize": 545642935
+    },
+    {
       "id": "wilkinson-naked-drums",
       "name": "Naked Drums",
       "type": "kits",
@@ -273,7 +323,7 @@
     },
     {
       "id": "open-source-drumkit",
-      "name": "The Open Source Drum Kit",
+      "name": "Open Source Drum Kit",
       "type": "kits",
       "author": "Real Music Media",
       "license": {

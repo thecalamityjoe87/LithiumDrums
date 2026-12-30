@@ -125,7 +125,7 @@ LithiumImport --list-packs
 LithiumImport --install <id>      # or: all
 ```
 
-If you've already downloaded a library, unpack it and run `LithiumImport <folder>`. For CrocellKit, use the `CrocellKit` folder inside the zip. For The Open Source Drum Kit, use `the-open-source-drumkit-master`. If the download and your kits folder are on the same drive, the kit takes no extra space, and you can delete the download afterwards.
+If you've already downloaded a library, unpack it and run `LithiumImport <folder>`. For CrocellKit, use the `CrocellKit` folder inside the zip. For Open Source Drum Kit, use `the-open-source-drumkit-master`. If the download and your kits folder are on the same drive, the kit takes no extra space, and you can delete the download afterwards.
 
 [packs.md](packs.md) explains how downloads work.
 

@@ -1,5 +1,7 @@
 #include "DrumGizmoImporter.h"
 
+#include "AudioRepair.h"
+
 #include <cmath>
 #include <map>
 #include <numeric>
@@ -38,6 +40,7 @@ namespace
     {
         juce::String name;
         double power = 0.0;
+        VelocityGroup group;     // instrument format 1.0 only: the velocities it plays at (0-1)
         std::vector<DgAudio> audio;
     };
 
@@ -47,6 +50,7 @@ namespace
         juce::String file;                 // the instrument XML, relative to the kit's root folder
         juce::StringArray chokes;          // instruments this one chokes (drumkit format 2.x)
         std::vector<DgSample> samples;
+        bool hasVelocityGroups = false;    // format 1.0: each sample has a velocity group instead of a power
     };
 
     struct DgKit
@@ -133,10 +137,15 @@ namespace
         // velocity ranges (0-1) instead. Use the middle of each sample's range.
         if (auto* velocities = xml->getChildByName ("velocities"))
         {
+            instrument.hasVelocityGroups = ! instrument.samples.empty();
+
             for (auto& sample : instrument.samples)
             {
                 if (sample.power >= 0.0)
+                {
+                    instrument.hasVelocityGroups = false;
                     continue;
+                }
 
                 double sum = 0.0;
                 int count = 0;
@@ -147,13 +156,18 @@ namespace
                     {
                         if (ref->getStringAttribute ("name") == sample.name)
                         {
-                            sum += 0.5 * (v->getDoubleAttribute ("lower") + v->getDoubleAttribute ("upper"));
+                            sample.group = { v->getDoubleAttribute ("lower"), v->getDoubleAttribute ("upper") };
+                            sum += 0.5 * (sample.group.lower + sample.group.upper);
                             ++count;
                         }
                     }
                 }
 
                 sample.power = count > 0 ? sum / count : 0.0;
+
+                // A sample in no group, or shared by several, has no one range to keep.
+                if (count != 1)
+                    instrument.hasVelocityGroups = false;
             }
         }
 
@@ -237,6 +251,7 @@ namespace
     {
         juce::String instrument, id, name, chokeGroup;
         juce::StringArray chokes;
+        juce::StringArray with;      // more instruments whose samples join this one's
     };
 
     struct OutPiece
@@ -301,7 +316,7 @@ namespace
 
         for (const auto* i : instruments)
         {
-            OutArticulation art { i->name, toId (i->name), i->name, {}, {} };
+            OutArticulation art { i->name, toId (i->name), i->name, {}, {}, {} };
 
             if (i->group.isNotEmpty())
             {
@@ -468,13 +483,21 @@ namespace
                         for (const auto& a : *arts)
                         {
                             const auto instrument = a["instrument"].toString();
+                            const auto with = toStringArray (a["with"]);
                             mappedInstruments.insert (instrument);
+                            mappedInstruments.insert (with.begin(), with.end());
 
                             if (dg.find (instrument) == nullptr)
                                 continue;   // not in this variant of the kit
 
-                            piece.articulations.push_back ({ instrument, a["id"].toString(), a["name"].toString(),
-                                                             a["chokeGroup"].toString(), toStringArray (a["chokes"]) });
+                            OutArticulation art { instrument, a["id"].toString(), a["name"].toString(),
+                                                  a["chokeGroup"].toString(), toStringArray (a["chokes"]), {} };
+
+                            for (const auto& other : with)
+                                if (dg.find (other) != nullptr)
+                                    art.with.add (other);
+
+                            piece.articulations.push_back (std::move (art));
                         }
                     }
 
@@ -504,6 +527,16 @@ namespace
             fail (kit.name + ": " + juce::String ((int) mics.size()) + " mics (Lithium Drums takes 1 to 24)");
 
         // --- Articulations, zones and hits ------------------------------------------
+        // Channels that were recorded late (by a second, unsynchronized audio
+        // interface), and how many frames late in each instrument's files.
+        const auto lateChannels = toStringArray (mapping["late"]["channels"]);
+        const auto lateFrames = mapping["late"]["frames"];
+
+        auto isLate = [&] (const OutMic& mic)
+        {
+            return std::all_of (mic.channels.begin(), mic.channels.end(), [&] (const auto& ch) { return lateChannels.contains (ch); });
+        };
+
         std::map<juce::String, std::pair<juce::String, juce::String>> instrumentTarget;   // instrument -> (piece, articulation)
 
         for (const auto& p : pieces)
@@ -513,9 +546,19 @@ namespace
             for (const auto& a : p.articulations)
             {
                 const auto& instrument = *dg.find (a.instrument);
+                auto samples = instrument.samples;
+                auto hasVelocityGroups = instrument.hasVelocityGroups;
                 instrumentTarget[a.instrument] = { p.id, a.id };
 
-                if (instrument.samples.empty())
+                for (const auto& name : a.with)
+                {
+                    const auto& other = *dg.find (name);
+                    samples.insert (samples.end(), other.samples.begin(), other.samples.end());
+                    hasVelocityGroups = hasVelocityGroups && other.hasVelocityGroups;
+                    instrumentTarget[name] = { p.id, a.id };
+                }
+
+                if (samples.empty())
                 {
                     kit.warnings.add ("Instrument \"" + a.instrument + "\" has no samples; skipped");
                     continue;
@@ -527,6 +570,9 @@ namespace
                 // multichannel file, with one file channel per kit channel.
                 auto hitFor = [&] (const DgSample& s)
                 {
+                    // A sample can have its own, where it's out of step with its instrument.
+                    const auto& own = lateFrames[juce::Identifier (s.name)];
+                    const auto late = (std::int64_t) (int) (own.isVoid() ? lateFrames[juce::Identifier (a.instrument)] : own);
                     std::map<juce::String, std::map<juce::String, int>> byFile;   // file -> (kit channel -> file channel)
 
                     for (const auto& audio : s.audio)
@@ -536,7 +582,7 @@ namespace
 
                     for (const auto& [file, channels] : byFile)
                     {
-                        KitModel::Part part { file, {}, 0 };
+                        KitModel::Part part { file, {}, 0 }, latePart { file, {}, late };
 
                         for (size_t m = 0; m < mics.size(); ++m)
                         {
@@ -551,27 +597,40 @@ namespace
 
                             // Mono, a stereo pair, or one side of a pair (which plays centred).
                             const auto pair = mics[m].channels.size() == 2 && found.size() == 2;
-                            part.channels.push_back ({ (int) m, { found[0], pair ? found[1] : 0 } });
+                            auto& target = late > 0 && isLate (mics[m]) ? latePart : part;
+                            target.channels.push_back ({ (int) m, { found[0], pair ? found[1] : 0 } });
                         }
 
-                        if (! part.channels.empty())
-                            hit.parts.push_back (std::move (part));
+                        for (auto* split : { &part, &latePart })
+                            if (! split->channels.empty())
+                                hit.parts.push_back (std::move (*split));
                     }
 
                     return hit;
                 };
 
                 std::vector<double> powers;
+                std::vector<VelocityGroup> groups;
 
-                for (const auto& s : instrument.samples)
+                for (const auto& s : samples)
+                {
                     powers.push_back (s.power);
+                    groups.push_back (s.group);
+                }
 
-                for (const auto& z : makeZones (powers, options.maxZones, options.minRoundRobins))
+                // Format 1.0's velocity groups are zones already. (None come
+                // back if they overlap; then they're split like the rest.)
+                auto split = hasVelocityGroups ? zonesFromGroups (groups) : std::vector<ZoneSplit>();
+
+                if (split.empty())
+                    split = makeZones (powers, options.maxZones, options.minRoundRobins);
+
+                for (const auto& z : split)
                 {
                     KitModel::Zone zone { z.velocityLow, z.velocityHigh, 0.0, (double) z.velocityRangeDb, {} };
 
                     for (const auto index : z.samples)
-                        zone.hits.push_back (hitFor (instrument.samples[(size_t) index]));
+                        zone.hits.push_back (hitFor (samples[(size_t) index]));
 
                     art.zones.push_back (std::move (zone));
                 }
@@ -848,6 +907,47 @@ std::vector<ZoneSplit> makeZones (const std::vector<double>& powers, int maxZone
     return result;
 }
 
+std::vector<ZoneSplit> zonesFromGroups (const std::vector<VelocityGroup>& groups)
+{
+    std::vector<int> order (groups.size());
+    std::iota (order.begin(), order.end(), 0);
+    std::stable_sort (order.begin(), order.end(), [&] (int a, int b) { return groups[(size_t) a].lower < groups[(size_t) b].lower; });
+
+    std::vector<VelocityGroup> ranges;    // one per zone
+    std::vector<ZoneSplit> result;
+
+    for (const auto i : order)
+    {
+        const auto& g = groups[(size_t) i];
+
+        if (! ranges.empty() && std::abs (g.lower - ranges.back().lower) < 1.0e-6 && std::abs (g.upper - ranges.back().upper) < 1.0e-6)
+        {
+            result.back().samples.push_back (i);
+            continue;
+        }
+
+        if (g.upper <= g.lower || (! ranges.empty() && g.lower < ranges.back().upper - 1.0e-6))
+            return {};
+
+        ranges.push_back (g);
+        result.push_back ({ 1, 127, 0.0f, { i } });
+    }
+
+    for (size_t z = 0; z < result.size(); ++z)
+    {
+        const auto remaining = (int) (result.size() - z - 1);
+        result[z].velocityLow = z == 0 ? 1 : result[z - 1].velocityHigh + 1;
+
+        // A gap between two groups is shared between them.
+        if (remaining > 0)
+            result[z].velocityHigh = juce::jlimit (result[z].velocityLow, 127 - remaining,
+                                                   (int) std::floor (127.0 * 0.5 * (ranges[z].upper + ranges[z + 1].lower)));
+
+        result[z].velocityRangeDb = (float) juce::jlimit (0.0, 12.0, 20.0 * std::log10 ((double) result[z].velocityHigh / result[z].velocityLow));
+    }
+
+    return result;
+}
 
 bool isDrumGizmoSource (const juce::File& source)
 {
@@ -935,6 +1035,9 @@ juce::Result importDrumGizmo (const Options& options, std::vector<ImportedKit>& 
         pack.conversionNote = "The audio itself is unchanged. The velocity zones were derived from DrumGizmo's\n"
                               "per-sample power values, and the mics and pieces were renamed and regrouped.";
 
+        if (mapping["late"].isObject())
+            pack.conversionNote << "\nSome mics were recorded late. They skip that much of their audio, so they play in time.";
+
         // Without a mapping, take the usual license notices and recognize the license in them.
         if (pack.licenseFiles.isEmpty())
             for (const auto& f : first.root.findChildFiles (juce::File::findFiles, false))
@@ -987,6 +1090,24 @@ juce::Result importDrumGizmo (const Options& options, std::vector<ImportedKit>& 
         // Presets written by hand in the mapping (other piece choices, tuning, mixes).
         for (auto& p : presetsFromMapping (mapping, pack.kits))
             pack.presets.push_back (std::move (p));
+
+        // Recordings with faults the mapping knows how to repair. The repaired
+        // ones are files of their own, only until the pack is written.
+        std::vector<std::unique_ptr<juce::TemporaryFile>> repairedFiles;
+
+        if (mapping["repairs"].isObject())
+        {
+            log ("Repairing recordings");
+
+            juce::StringArray repaired;
+
+            if (auto r = repairAudio (mapping["repairs"], pack, repairedFiles, repaired); r.failed())
+                fail (r.getErrorMessage());
+
+            if (! repaired.isEmpty())
+                pack.conversionNote = pack.conversionNote.replace ("The audio itself is unchanged.", "The audio itself is unchanged, except as listed below.")
+                                      + "\n\nNoises in these recordings were repaired: " + repaired.joinIntoString (", ") + ".";
+        }
 
         return writePack (pack, options, results);
     }

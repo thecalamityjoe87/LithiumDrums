@@ -1,0 +1,421 @@
+{
+  "comment": "Import mapping for DrumGizmo's The Aasimonster 2.1. Left/right in piece names are as seen by the drummer; stereo mics and pans are from the audience's side, to match the kit stage, as its overheads and ambience were recorded (the hi-hat is on their right). The minimal variant becomes a preset of the full one. Left out: the snare's trigger signal, and the Alesis DM5's output (a drum module's own kick sound, not a recording of the kit).",
+  "matches": [
+    "The Aasimonster"
+  ],
+  "pack": {
+    "id": "drumgizmo-aasimonster",
+    "name": "Aasimonster"
+  },
+  "variants": {
+    "aasimonster.xml": {
+      "name": "Aasimonster",
+      "id": "aasimonster",
+      "midimap": "midimap.xml",
+      "tags": [
+        "acoustic",
+        "metal",
+        "multi-mic"
+      ]
+    },
+    "aasimonster-minimal.xml": {
+      "name": "Aasimonster Minimal",
+      "id": "aasimonster-minimal",
+      "midimap": "midimap-minimal.xml",
+      "presetOf": "aasimonster.xml",
+      "tags": [
+        "acoustic",
+        "metal",
+        "multi-mic"
+      ],
+      "description": "Aasimonster without its two small chinas, and with one stroke each for the closed hi-hat, the ride's bell and the snare."
+    }
+  },
+  "author": "The DrumGizmo team (Deva); prepared by Chaot4",
+  "levelDb": -9,
+  "sourceUrl": "https://drumgizmo.org/wiki/doku.php?id=kits:the_aasimonster",
+  "license": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "files": [
+      "README.md"
+    ]
+  },
+  "credits": "Drum samples provided by DrumGizmo.org. The Aasimonster: the kit of the Danish death metal band DIE, from their album Rise of the Rotten. Set up and sampled by Deva, edited and prepared by Chaot4 and Deva, bleed control by Henry Järvinen.",
+  "description": "A large death metal kit with two kicks, three rack toms and a floor tom, two crashes, three chinas, a ride and a Zilbel, used by the Danish band DIE on Rise of the Rotten.",
+  "ignoreChannels": [
+    "Snare_trigger",
+    "Trigger"
+  ],
+  "late": {
+    "comment": "The kit was recorded on two audio interfaces that weren't in sync, which its page describes as double hits on the kicks. In frames at 44.1 kHz: measured on every hit from when each mic hears the drum, less the time sound takes to reach it, less about 1 ms so that no attack is cut. One soft hit is less late than the rest of its instrument. The cymbals have no close mic on the other interface to be out of time with.",
+    "channels": [
+      "Snare_bottom",
+      "Hihat",
+      "Ride",
+      "OHL",
+      "OHR",
+      "AmbL",
+      "AmbR"
+    ],
+    "frames": {
+      "kick_l": 882,
+      "kick_r": 745,
+      "snare_on_center": 245,
+      "snare_off_center": 115,
+      "snare_rim_shot": 194,
+      "tom_1": 318,
+      "tom_2": 485,
+      "tom_3": 547,
+      "tom_4": 556,
+      "kick_r-2": 545
+    }
+  },
+  "mics": [
+    {
+      "id": "kick_left",
+      "name": "Kick L",
+      "role": "close",
+      "channels": [
+        "KdrumL"
+      ],
+      "pan": 0.1
+    },
+    {
+      "id": "kick_right",
+      "name": "Kick R",
+      "role": "close",
+      "channels": [
+        "KdrumR"
+      ],
+      "pan": -0.1
+    },
+    {
+      "id": "snare_top",
+      "name": "Snare Top",
+      "role": "close",
+      "channels": [
+        "Snare_top"
+      ],
+      "pan": 0.15
+    },
+    {
+      "id": "snare_bottom",
+      "name": "Snare Btm",
+      "role": "close",
+      "channels": [
+        "Snare_bottom"
+      ],
+      "pan": 0.15
+    },
+    {
+      "id": "hihat",
+      "name": "Hi-Hat",
+      "role": "close",
+      "channels": [
+        "Hihat"
+      ],
+      "pan": 0.45
+    },
+    {
+      "id": "tom1",
+      "name": "Tom 1",
+      "role": "close",
+      "channels": [
+        "Tom1"
+      ],
+      "pan": 0.35
+    },
+    {
+      "id": "tom2",
+      "name": "Tom 2",
+      "role": "close",
+      "channels": [
+        "Tom2"
+      ],
+      "pan": 0.15
+    },
+    {
+      "id": "tom3",
+      "name": "Tom 3",
+      "role": "close",
+      "channels": [
+        "Tom3"
+      ],
+      "pan": -0.05
+    },
+    {
+      "id": "tom4",
+      "name": "Floor Tom",
+      "role": "close",
+      "channels": [
+        "Tom4"
+      ],
+      "pan": -0.4
+    },
+    {
+      "id": "ride",
+      "name": "Ride",
+      "role": "close",
+      "channels": [
+        "Ride"
+      ],
+      "pan": -0.45
+    },
+    {
+      "id": "overheads",
+      "name": "Overheads",
+      "role": "overheads",
+      "channels": [
+        "OHL",
+        "OHR"
+      ]
+    },
+    {
+      "id": "room",
+      "name": "Ambience",
+      "role": "room",
+      "channels": [
+        "AmbL",
+        "AmbR"
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "kick_right",
+      "name": "Kick R",
+      "role": "kick",
+      "articulations": [
+        {
+          "instrument": "kick_r",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "kick_left",
+      "name": "Kick L",
+      "role": "kick",
+      "articulations": [
+        {
+          "instrument": "kick_l",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "snare",
+      "name": "Snare",
+      "role": "snare",
+      "articulations": [
+        {
+          "instrument": "snare_on_center",
+          "id": "center",
+          "name": "Center"
+        },
+        {
+          "instrument": "snare_off_center",
+          "id": "off_center",
+          "name": "Off-center"
+        },
+        {
+          "instrument": "snare_rim_shot",
+          "id": "rimshot",
+          "name": "Rimshot"
+        }
+      ]
+    },
+    {
+      "id": "hihat",
+      "name": "Hi-Hat",
+      "role": "hihat",
+      "articulations": [
+        {
+          "instrument": "hihat_closed1",
+          "id": "closed",
+          "name": "Closed",
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "instrument": "hihat_closed2",
+          "id": "closed2",
+          "name": "Closed 2",
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "instrument": "hihat_closed3",
+          "id": "closed3",
+          "name": "Closed 3",
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "instrument": "hihat_open",
+          "id": "open",
+          "name": "Open",
+          "chokeGroup": "hihat_open"
+        }
+      ]
+    },
+    {
+      "id": "tom1",
+      "name": "Tom 1",
+      "role": "tom",
+      "articulations": [
+        {
+          "instrument": "tom_1",
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "tom2",
+      "name": "Tom 2",
+      "role": "tom",
+      "articulations": [
+        {
+          "instrument": "tom_2",
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "tom3",
+      "name": "Tom 3",
+      "role": "tom",
+      "articulations": [
+        {
+          "instrument": "tom_3",
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "Floor Tom",
+      "role": "floor_tom",
+      "articulations": [
+        {
+          "instrument": "tom_4",
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "crash1",
+      "name": "Crash 1",
+      "role": "crash",
+      "articulations": [
+        {
+          "instrument": "crash1",
+          "id": "hit",
+          "name": "Hit"
+        },
+        {
+          "instrument": "crash1_stop",
+          "id": "choke",
+          "name": "Choked"
+        }
+      ]
+    },
+    {
+      "id": "crash2",
+      "name": "Crash 2",
+      "role": "crash",
+      "articulations": [
+        {
+          "instrument": "crash2",
+          "id": "hit",
+          "name": "Hit"
+        },
+        {
+          "instrument": "crash2_stop",
+          "id": "choke",
+          "name": "Choked"
+        }
+      ]
+    },
+    {
+      "id": "ride",
+      "name": "Ride",
+      "role": "ride",
+      "articulations": [
+        {
+          "instrument": "ride",
+          "id": "bow",
+          "name": "Bow"
+        },
+        {
+          "instrument": "ride_bell2",
+          "id": "bell",
+          "name": "Bell"
+        },
+        {
+          "instrument": "ride_bell1",
+          "id": "bell2",
+          "name": "Bell 2"
+        }
+      ]
+    },
+    {
+      "id": "china",
+      "name": "China 18\"",
+      "role": "china",
+      "articulations": [
+        {
+          "instrument": "china_18_inch",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "china2",
+      "name": "China 10\"",
+      "role": "china",
+      "articulations": [
+        {
+          "instrument": "china_10_inch",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "china3",
+      "name": "China 8\"",
+      "role": "china",
+      "articulations": [
+        {
+          "instrument": "china_8_inch",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "zilbel",
+      "name": "Zilbel",
+      "role": "other",
+      "articulations": [
+        {
+          "instrument": "zilbel",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    }
+  ]
+}

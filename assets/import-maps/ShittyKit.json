@@ -1,0 +1,254 @@
+{
+  "comment": "Import mapping for DrumGizmo's ShittyKit 1.2. Its LH and RH instruments are the same stroke with either hand, so they're joined as round-robins. 'snare-Hrd' is the rimshot (its files are named Rim). Stereo mics and pans are from the audience's side, to match the kit stage: its overheads already are (the hi-hat is on the right), and its room pair is the other way round, so that one is swapped.",
+  "matches": [
+    "Shitty kit"
+  ],
+  "pack": {
+    "id": "drumgizmo-shittykit",
+    "name": "ShittyKit"
+  },
+  "variants": {
+    "ShittyKit.xml": {
+      "name": "ShittyKit",
+      "id": "shittykit",
+      "midimap": "midimap.xml",
+      "tags": [
+        "acoustic",
+        "rock",
+        "punk",
+        "multi-mic"
+      ]
+    }
+  },
+  "author": "Sardonicus",
+  "levelDb": -6,
+  "repairs": {
+    "tones": [ "Sn-R-007", "Sn-R-008", "Sn-L-008" ],
+    "ringFrom": { "Kick-005": "Kick-006" },
+    "fadeOut": {
+      "Bell-004": [ 4.52, 4.92 ],
+      "CR16-005": [ 6.11, 6.51 ],
+      "Floor-L-006": [ 1.70, 2.10 ],
+      "Floor-R-004": [ 2.09, 2.49 ],
+      "Floor-R-006": [ 1.07, 1.47 ],
+      "Floor-R-007": [ 1.01, 1.41 ],
+      "Floor-R-008": [ 1.58, 1.98 ],
+      "HH-OR-004": [ 1.23, 2.23 ],
+      "HH-PED-001": [ 0.29, 0.44 ],
+      "Ride-002": [ 5.47, 5.87 ],
+      "Rim-006": [ 0.52, 0.77 ],
+      "Sn-L-005": [ 0.77, 1.17 ],
+      "Sn-L-007": [ 0.57, 0.82 ],
+      "Sn-R-003": [ 1.00, 1.40 ],
+      "Sn-R-005": [ 0.96, 1.36 ],
+      "Sn-R-006": [ 0.66, 0.96 ],
+      "Tom-L-008": [ 1.25, 1.65 ],
+      "xstick-004": [ 0.51, 0.71 ]
+    }
+  },
+  "sourceUrl": "https://drumgizmo.org/wiki/doku.php?id=kits:shittykit",
+  "license": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "files": [
+      "licence.html",
+      "readmefirst.txt"
+    ]
+  },
+  "credits": "ShittyKit, recorded and prepared for DrumGizmo by Sardonicus.",
+  "description": "A fifth-hand Stagg JIA with an 18\" kick and worn-out cymbals, recorded in an attic with plenty of mic bleed: folk-rock to old-school punk.",
+  "mics": [
+    {
+      "id": "kick",
+      "name": "Kick",
+      "role": "close",
+      "channels": [
+        "kick"
+      ]
+    },
+    {
+      "id": "snare",
+      "name": "Snare",
+      "role": "close",
+      "channels": [
+        "snare"
+      ],
+      "pan": 0.15
+    },
+    {
+      "id": "tom",
+      "name": "Tom",
+      "role": "close",
+      "channels": [
+        "Tom"
+      ],
+      "pan": 0.15
+    },
+    {
+      "id": "floor",
+      "name": "Floor Tom",
+      "role": "close",
+      "channels": [
+        "Floor"
+      ],
+      "pan": -0.4
+    },
+    {
+      "id": "overheads",
+      "name": "Overheads",
+      "role": "overheads",
+      "channels": [
+        "OH-L",
+        "OH-R"
+      ]
+    },
+    {
+      "id": "room",
+      "name": "Room",
+      "role": "room",
+      "channels": [
+        "Room-R",
+        "Room-L"
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "kick",
+      "name": "Kick",
+      "role": "kick",
+      "articulations": [
+        {
+          "instrument": "kick",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "snare",
+      "name": "Snare",
+      "role": "snare",
+      "articulations": [
+        {
+          "instrument": "snare-Dyn-RH",
+          "with": [
+            "snare-Dyn-LH"
+          ],
+          "id": "center",
+          "name": "Center"
+        },
+        {
+          "instrument": "snare-Hrd-LH",
+          "id": "rimshot",
+          "name": "Rimshot"
+        },
+        {
+          "instrument": "snare-RmClk",
+          "id": "sidestick",
+          "name": "Rim click"
+        }
+      ]
+    },
+    {
+      "id": "hihat",
+      "name": "Hi-Hat",
+      "role": "hihat",
+      "articulations": [
+        {
+          "instrument": "HH-closed",
+          "id": "closed",
+          "name": "Closed",
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "instrument": "HH-pdl",
+          "id": "pedal",
+          "name": "Pedal",
+          "chokes": [
+            "hihat_open"
+          ]
+        },
+        {
+          "instrument": "HH-open",
+          "id": "open",
+          "name": "Open",
+          "chokeGroup": "hihat_open"
+        }
+      ]
+    },
+    {
+      "id": "tom",
+      "name": "Tom",
+      "role": "tom",
+      "articulations": [
+        {
+          "instrument": "Tom-RH",
+          "with": [
+            "Tom-LH"
+          ],
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "Floor Tom",
+      "role": "floor_tom",
+      "articulations": [
+        {
+          "instrument": "Floor-RH",
+          "with": [
+            "Floor-LH"
+          ],
+          "id": "center",
+          "name": "Center"
+        }
+      ]
+    },
+    {
+      "id": "crash1",
+      "name": "Crash 1",
+      "role": "crash",
+      "articulations": [
+        {
+          "instrument": "Crash1",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "crash2",
+      "name": "Crash 2",
+      "role": "crash",
+      "articulations": [
+        {
+          "instrument": "Crash2",
+          "id": "hit",
+          "name": "Hit"
+        }
+      ]
+    },
+    {
+      "id": "ride",
+      "name": "Ride",
+      "role": "ride",
+      "articulations": [
+        {
+          "instrument": "ride",
+          "id": "bow",
+          "name": "Bow"
+        },
+        {
+          "instrument": "ride-bell",
+          "id": "bell",
+          "name": "Bell"
+        }
+      ]
+    }
+  ]
+}

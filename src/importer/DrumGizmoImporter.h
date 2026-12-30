@@ -40,4 +40,16 @@ struct ZoneSplit
     zone's velocity range reaches halfway to its neighbours. */
 std::vector<ZoneSplit> makeZones (const std::vector<double>& powers, int maxZones, int minRoundRobins);
 
+/** The velocities (0-1) a sample plays at, in DrumGizmo's older instrument format. */
+struct VelocityGroup
+{
+    double lower = 0.0, upper = 0.0;
+};
+
+/** Zones from the older format's velocity groups, kept as the kit's author set
+    them: each is a loudness step of its own, often of a single sample, so
+    they can't be pooled into round-robins as makeZones() does. Samples with
+    the same group share a zone. Empty if groups overlap. */
+std::vector<ZoneSplit> zonesFromGroups (const std::vector<VelocityGroup>& groups);
+
 } // namespace lithium::importer

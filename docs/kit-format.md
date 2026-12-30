@@ -531,7 +531,7 @@ same recordings: same pieces, same samples.
   each sample is one multichannel WAV with one channel per mic (DRSKit: 13
   channels, MuldjordKit: 16, 32-bit float at 44.1 kHz). The older instrument
   format 1.0 has no power values; it assigns samples to velocity ranges
-  instead, and the importer uses the middle of each sample's range.
+  instead (ShittyKit), and the importer keeps those ranges as the zones.
 - **MIDI maps**: `<map note="38" instr="Snare"/>`. Kits with variants have one
   map per variant (`Midimap_basic.xml` for `DRSKit_basic.xml`).
 
@@ -558,6 +558,12 @@ picks a sample near that power. The importer turns this into zones:
 5. `velocityRangeDb` is set from the power at the zone's two velocity edges
    (at most 12 dB), so the level rises smoothly across the zone the way the
    samples' powers do.
+
+Instruments in the older format skip steps 1 to 3: their velocity ranges are
+the zones. Each is a loudness step of its own, often of a single sample, so
+pooling neighbors would make repeated hits jump in level. If the ranges
+overlap, or a sample is in several, the middle of each sample's range stands in
+for its power and the steps above apply.
 
 More zones follow DrumGizmo's continuous selection more closely; fewer zones
 give more round-robins per zone (less "machine gun" on repeated hits). The
@@ -600,9 +606,29 @@ articulations, and how its channels become mics. Abridged:
   instrument file in the other one; if not, it imports a kit of its own and
   says why. `preferArticulations` puts the listed articulations first in each
   piece (so a click on a brushes preset plays a brush).
+- An articulation's `with` lists more instruments whose samples join it, for
+  kits that recorded the left and right hands as separate instruments: they
+  become round-robins of one stroke. Their MIDI notes play it too.
 - A mic with two `channels` is a stereo pair, left first. The built-in mappings
   lay stereo pairs and pans out from the audience's side, to match the kit
   stage, so the drummer's left overhead plays on the right.
+- `late` lines up mics that were recorded late, by a second audio interface
+  that wasn't in sync (Aasimonster): `channels` lists them, and `frames`
+  how late they are in each instrument's files (or in one sample's, by its
+  name). They skip that much, as a hit's
+  `"start"`; the files stay as they are. A mic with only some of its channels
+  listed is left alone.
+- `repairs` mends faults in a library's own recordings (ShittyKit), each named
+  by its file without the extension. The repaired copies go into the kit; the
+  download stays as it is, and LICENSE.txt lists what was repaired.
+  - `tones`: recordings with a buzz of steady tones in the ring. From 55 ms on,
+    what stands out of the sound around it is turned down to its level, by the
+    same amount on every mic.
+  - `ringFrom`: a recording with a buzz no filter can part from the drum, and
+    a clean one of the same drum. It keeps its own attack and lows, and takes
+    the other's ring above 350 Hz, matched in level mic by mic.
+  - `fadeOut`: recordings with a noise late in the tail, and the seconds to
+    fade out from and to. They end there.
 - `levelDb` lowers every mic's default fader by the same amount. Summed at
   unity, a dozen close and room mics of a hard hit clip; this keeps their
   balance and leaves headroom.
@@ -785,7 +811,8 @@ by the mapping's `marker`, a file that's there in every copy of the library.
 - A folder per preset, with just its `kit.json`.
 
 The imports were verified on DRSKit 2.1 (a kit and four presets), MuldjordKit
-3.0 (a kit and three presets), CrocellKit 1.1 (a kit and three presets), the
+3.0 (a kit and three presets), CrocellKit 1.1 (a kit and three presets),
+Aasimonster 2.1 (a kit and a preset), ShittyKit 1.2, the
 five AVL Drumkits (as the Basalt Kits pack), the Salamander Drumkit (a kit and
 two presets), Virtuosity Drums 0.925 (two kits and four presets), Big Rusty
 Drums 1.100, SM Drums 1.2 (Sforzando edition), Naked Drums (sfzinstruments

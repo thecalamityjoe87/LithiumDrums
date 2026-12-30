@@ -4,7 +4,7 @@
   "matches": ["the-open-source-drumkit"],
   "marker": "Plugin/Samples/kick/kick1.wav",
   "root": "Plugin/Samples",
-  "pack": { "id": "open-source-drumkit", "name": "The Open Source Drum Kit" },
+  "pack": { "id": "open-source-drumkit", "name": "Open Source Drum Kit" },
   "author": "Real Music Media",
   "sourceUrl": "https://github.com/s1m0n-github/the-open-source-drumkit",
   "license": {

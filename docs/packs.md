@@ -81,7 +81,7 @@ over. Two Lithium Drums processes never install the same pack at once.
 Most kits were recorded without some strokes a drummer expects: MuldjordKit's
 snare has no rimshot or sidestick in any published version, and hardly any
 library has tom rimshots. The Extended Articulations expansion adds rimshots,
-sidesticks and edge hits to the snares and toms of 15 kits. Nothing is
+sidesticks and edge hits to the snares and toms of 17 kits. Nothing is
 downloaded: each user's own copy of Lithium Drums makes them from the kit's
 recordings (`src/importer/ModeledStrokes.h`), only when asked for, with Add on
 the kit's page in the Library or on the expansion's own page, under Expansions.

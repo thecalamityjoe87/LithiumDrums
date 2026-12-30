@@ -118,8 +118,12 @@ LibraryIndex LibraryIndex::make (const kitlibrary::Library& library, const std::
         result.shelves.push_back (std::move (s));
     }
 
-    std::stable_partition (result.shelves.begin() + firstMissing, result.shelves.end(),
-                           [] (const auto& s) { return s.pack.id == recommendedPack; });
+    // In name order, as the installed ones are, but the recommended one first.
+    std::sort (result.shelves.begin() + firstMissing, result.shelves.end(), [] (const auto& a, const auto& b)
+    {
+        const auto firstA = a.pack.id == recommendedPack, firstB = b.pack.id == recommendedPack;
+        return firstA != firstB ? firstA : a.pack.name.compareNatural (b.pack.name) < 0;
+    });
 
     // Each preset goes with the library its kit is in.
     std::vector<std::map<juce::String, int>> stylesOf (result.shelves.size());

@@ -1,5 +1,7 @@
 #include "KitLibrary.h"
 
+#include "packs/PackInstaller.h"
+
 namespace lithium
 {
 
@@ -59,6 +61,11 @@ bool readPack (const juce::File& folder, Pack& result)
 
     if (result.id.isEmpty())
         result.id = defaultKitId (folder);
+
+    // A library we know goes by the catalog's name, even if it was installed
+    // when it had another ("The Open Source Drum Kit", which was listed under T).
+    if (const auto* known = packs::findPack (result.id))
+        result.name = known->name;
 
     return true;
 }

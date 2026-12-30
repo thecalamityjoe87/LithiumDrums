@@ -299,6 +299,7 @@ public:
         };
 
         const std::vector<packs::CatalogPack> catalog { catalogPack ("have", "Have Kits", "Alpha"), catalogPack ("lack", "Lack Kits", "Beta"),
+                                                        catalogPack ("zzz-first-by-name", "Another Kits", "Delta"),
                                                         catalogPack (LibraryIndex::recommendedPack, "First Kits", "Gamma") };
 
         const std::vector<presets::Entry> entries { entry ("Mine", {}, "alpha", "Old name"), entry ("One", "Rock", "alpha", "Alpha"),
@@ -329,16 +330,18 @@ public:
         {
             const auto index = LibraryIndex::make (installed, entries, catalog);
 
-            // Installed first, then the recommended download, then the rest.
-            expectEquals ((int) index.shelves.size(), 3);
+            // Installed first, then the recommended download, then the rest by name.
+            expectEquals ((int) index.shelves.size(), 4);
             expectEquals (index.shelves[0].pack.id, juce::String ("have"));
             expectEquals (index.shelves[1].pack.id, juce::String (LibraryIndex::recommendedPack));
-            expectEquals (index.shelves[2].pack.id, juce::String ("lack"));
-            expect (index.anyInstalled() && index.shelves[0].missing == nullptr && index.shelves[2].missing == &catalog[1]);
+            expectEquals (index.shelves[2].pack.id, juce::String ("zzz-first-by-name"));
+            expectEquals (index.shelves[3].pack.id, juce::String ("lack"));
+            expect (index.anyInstalled() && index.shelves[0].missing == nullptr && index.shelves[3].missing == &catalog[1]);
 
             expectEquals (index.shelves[0].numPresets, 4);
             expectEquals (index.shelves[1].numPresets, 0);
-            expectEquals (index.shelves[2].numPresets, 1);
+            expectEquals (index.shelves[2].numPresets, 0);
+            expectEquals (index.shelves[3].numPresets, 1);
             expect (index.shelves[0].styles == juce::StringArray { "Jazz", "Rock" }, "the commonest style first");
             expect (index.styles == juce::StringArray { "Jazz", "Metal", "Rock" });
 
@@ -346,16 +349,29 @@ public:
             expect (presetList[0].available && presetList[0].shelf == 0);
             expectEquals (presetList[0].kitName, juce::String ("Alpha"), "the kit's name now, not when it was saved");
             expectEquals (presetList[2].kitName, juce::String ("Alpha Small"));
-            expect (! presetList[4].available && presetList[4].shelf == 2);
+            expect (! presetList[4].available && presetList[4].shelf == 3);
             expect (! presetList[5].available && presetList[5].shelf == -1, "a kit nobody knows");
             expect (presetList[1].inStyle ("rock") && presetList[1].inStyle ("Dry") && ! presetList[1].inStyle ("Jazz"));
 
             // A kit preset is drawn in its base kit's finish; one that isn't installed in the catalog's.
             expectEquals (index.shelves[0].findKit ("Alpha Small")->finish, juce::String ("alpha"));
-            expectEquals (index.shelves[2].findKit ("Beta Small")->finish, juce::String ("lack-kit"));
-            expectEquals (index.findShelfWithKit (juce::String ("Beta")), 2);
+            expectEquals (index.shelves[3].findKit ("Beta Small")->finish, juce::String ("lack-kit"));
+            expectEquals (index.findShelfWithKit (juce::String ("Beta")), 3);
             expectEquals (index.findShelfWithKit (root.getChildFile ("alpha-small")), 0);
             expectEquals (index.findShelfWithKit (juce::File()), -1);
+        }
+
+        beginTest ("A library installed under an older name goes by the catalog's");
+        {
+            const auto folder = root.getChildFile ("The Open Source Drum Kit");
+            folder.createDirectory();
+            folder.getChildFile ("pack.json").replaceWithText (R"({ "id": "open-source-drumkit", "name": "The Open Source Drum Kit" })");
+            kitlibrary::Pack pack;
+            expect (kitlibrary::readPack (folder, pack));
+            expectEquals (pack.name, juce::String ("Open Source Drum Kit"));
+
+            for (const auto& p : packs::catalog())
+                expect (! p.name.startsWith ("The "), p.name + " would be listed under T");
         }
 
         beginTest ("With nothing installed, the recommended library comes first");
@@ -363,7 +379,7 @@ public:
             const auto index = LibraryIndex::make ({}, entries, catalog);
             expect (! index.anyInstalled());
             expectEquals (index.shelves[0].pack.id, juce::String (LibraryIndex::recommendedPack));
-            expectEquals (index.shelves[1].numPresets, 3, "found by the names the catalog gives");
+            expectEquals (index.shelves[2].numPresets, 3, "found by the names the catalog gives");
         }
 
         beginTest ("Every factory preset's kit is in a library the catalog can download");

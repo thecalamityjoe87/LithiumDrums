@@ -404,6 +404,22 @@ public:
             }
 
             kit = nullptr;   // closes the cache files before they're deleted
+
+            // The source kit has modeled strokes, but this piece doesn't use any:
+            // their folder is never cached, and the kit loads without its file.
+            const auto strokes = modeledStrokesFile (source);
+            strokes.getParentDirectory().createDirectory();
+            strokes.replaceWithText (R"({ "formatVersion": 1, "kit": "swap-source", "pieces": [] })");
+            kit = KitLoader::loadKit (host, MidiMap::lithiumStandard(), info, error, options, &plan);
+            expect (kit != nullptr, error);
+
+            if (kit != nullptr)
+            {
+                expectEquals ((int) plan->stream->dataFiles.size(), 3);
+                expect (! plan->stream->dataFiles[2].exists());
+            }
+
+            kit = nullptr;
             cache.deleteRecursively();
         }
 

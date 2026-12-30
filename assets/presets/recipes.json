@@ -3764,6 +3764,216 @@
               "delay_feedback": 35, "delay_return": -6, "delay_lowcut": 500, "delay_highcut": 3500, "master_comp_on": true, "master_comp_threshold": -14,
               "master_comp_ratio": 2.5, "master_comp_attack": 30, "master_comp_release": 160, "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 6,
               "master_tape_tone": -10, "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Open Grave", "group": "Metal", "tags": "Tight, Dark, Aggressive", "kit": "aasimonster",
+      "description": "Death metal at full speed: two clicking kicks, a cracking snare and chinas over a short dark room.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "decay": 55, "eq_hpf": 35, "eq_low_freq": 65, "eq_low_gain": 3, "eq_mid1_freq": 320, "eq_mid1_gain": -6, "eq_mid2_freq": 5000, "eq_mid2_gain": 6, "eq_mid2_q": 1.2,
+                  "trans_on": true, "trans_attack": 25, "trans_sustain": -25, "comp_on": true, "comp_threshold": -15, "comp_ratio": 5, "comp_attack": 5, "comp_release": 60, "comp_makeup": 2 },
+        "snare": { "eq_hpf": 90, "eq_low_freq": 200, "eq_low_gain": 2, "eq_mid2_freq": 4500, "eq_mid2_gain": 4, "trans_on": true, "trans_attack": 15, "comp_on": true, "comp_threshold": -16,
+                   "comp_ratio": 4, "comp_attack": 6, "comp_release": 90, "comp_makeup": 2, "room_send": -12 },
+        "toms": { "tune": -1, "decay": 70, "eq_mid1_freq": 420, "eq_mid1_gain": -5, "eq_mid2_freq": 3800, "eq_mid2_gain": 4, "room_send": -12 },
+        "hihat": { "eq_hpf": 300 },
+        "cymbals": { "volume": -1, "eq_hpf": 280 },
+        "ride": { "volume": 6 }
+      },
+      "mics": { "overheads": { "eq_hpf": 180 }, "room": { "volume": -5 } },
+      "fx": { "room_ir": "Chamber", "room_return": -4, "room_predelay": 10, "room_lowcut": 250, "room_highcut": 6500, "room_decay": 50, "master_comp_on": true, "master_comp_threshold": -13,
+              "master_comp_ratio": 3, "master_comp_attack": 10, "master_comp_release": 120, "master_tape_on": true, "master_tape_drive": 4, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Van Money", "group": "Punk", "tags": "Raw, Driven, Roomy", "kit": "shittykit",
+      "description": "Three bands, one borrowed kit: a small kick hit hard, a papery snare and cymbals that have seen better days.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 3, "eq_mid1_freq": 380, "eq_mid1_gain": -4, "eq_mid2_freq": 3200, "eq_mid2_gain": 4, "comp_on": true, "comp_threshold": -16,
+                  "comp_ratio": 4, "comp_attack": 10, "comp_release": 90, "comp_makeup": 2 },
+        "snare": { "eq_hpf": 100, "eq_low_freq": 200, "eq_low_gain": 2, "eq_mid2_freq": 4200, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -16, "comp_ratio": 4, "comp_attack": 6,
+                   "comp_release": 110, "comp_makeup": 2, "sat_on": true, "sat_drive": 5, "sat_mix": 60 },
+        "toms": { "volume": -3.5, "eq_mid1_freq": 400, "eq_mid1_gain": -3, "eq_mid2_freq": 3500, "eq_mid2_gain": 3 },
+        "hihat": { "volume": 5, "eq_hpf": 280 },
+        "cymbals": { "volume": -1, "eq_hpf": 250 },
+        "ride": { "volume": 6 }
+      },
+      "mics": { "room": { "volume": 2 } },
+      "fx": { "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 110, "master_comp_style": "Smack",
+              "master_tape_on": true, "master_tape_drive": 7, "master_tape_tone": 5, "master_tape_style": "4-Track", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Grindstone", "group": "Metal", "tags": "Driven, Dark, Aggressive", "kit": "aasimonster",
+      "description": "Old-school death metal: tube-driven drums with growling mids, a thick low snare, loose toms and a small hard room.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1.5, "eq_hpf": 35, "eq_low_freq": 75, "eq_low_gain": 3, "eq_mid1_freq": 320, "eq_mid1_gain": -2, "eq_mid2_freq": 3200, "eq_mid2_gain": 6, "eq_mid2_q": 0.8, "decay": 70, "comp_on": true, "comp_threshold": -17,
+                  "comp_ratio": 4, "comp_attack": 10, "comp_release": 80, "comp_makeup": 2, "sat_on": true, "sat_drive": 8, "sat_mix": 70 },
+        "snare": { "tune": -1.5, "eq_hpf": 80, "eq_low_freq": 180, "eq_low_gain": 3, "eq_mid1_freq": 900, "eq_mid1_gain": 2, "eq_mid1_q": 0.8, "eq_mid2_freq": 3500, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -19,
+                   "comp_ratio": 4, "comp_attack": 10, "comp_release": 120, "comp_makeup": 2, "sat_on": true, "sat_drive": 8, "sat_mix": 70, "room_send": -8 },
+        "toms": { "tune": -2, "decay": 70, "eq_hpf": 50, "eq_mid1_freq": 400, "eq_mid1_gain": -3, "eq_mid2_freq": 3000, "eq_mid2_gain": 4, "sat_on": true, "sat_drive": 6, "sat_mix": 60, "room_send": -10 },
+        "hihat": { "volume": -2, "eq_hpf": 280 },
+        "cymbals": { "eq_hpf": 250, "tone_lp": 13000 },
+        "ride": { "volume": 5 }
+      },
+      "fx": { "room_ir": "Studio", "room_return": 0, "room_lowcut": 200, "room_highcut": 7000, "master_comp_on": true, "master_comp_threshold": -15, "master_comp_ratio": 4, "master_comp_attack": 10,
+              "master_comp_release": 110, "master_comp_style": "Smack", "master_tape_on": true, "master_tape_drive": 10, "master_tape_tone": -15, "master_tape_style": "Tube", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Eight Strings", "group": "Djent", "tags": "Tight, Bright, Punchy", "kit": "aasimonster",
+      "description": "A hard, clicking kick, a bright snare and short toms, squashed together so every hit lands with the guitars.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 2, "decay": 55, "eq_hpf": 28, "eq_low_freq": 55, "eq_low_gain": 5, "eq_mid1_freq": 300, "eq_mid1_gain": -7, "eq_mid1_q": 0.9, "eq_mid2_freq": 4500, "eq_mid2_gain": 5, "eq_mid2_q": 0.7, "eq_high_freq": 8000, "eq_high_gain": 2,
+                  "comp_on": true, "comp_threshold": -16, "comp_ratio": 4, "comp_attack": 15, "comp_release": 60, "comp_makeup": 3, "trans_on": true, "trans_attack": 40, "trans_sustain": -25 },
+        "snare": { "volume": 1.5, "tune": 0.5, "eq_hpf": 80, "eq_low_freq": 200, "eq_low_gain": 4, "eq_mid1_freq": 500, "eq_mid1_gain": -6, "eq_mid1_q": 0.7, "eq_mid2_freq": 4000, "eq_mid2_gain": 4, "eq_mid2_q": 0.8, "trans_on": true, "trans_attack": 15,
+                   "comp_on": true, "comp_threshold": -18, "comp_ratio": 5, "comp_attack": 6, "comp_release": 90, "comp_makeup": 3, "reverb_send": -16 },
+        "toms": { "tune": -1.5, "decay": 55, "eq_hpf": 60, "eq_mid1_freq": 350, "eq_mid1_gain": -6, "eq_mid2_freq": 4000, "eq_mid2_gain": 3, "trans_on": true, "trans_attack": 20, "trans_sustain": -25, "comp_on": true, "comp_threshold": -16,
+                  "comp_ratio": 4, "comp_attack": 8, "comp_release": 80, "comp_makeup": 2, "reverb_send": -18 },
+        "hihat": { "volume": -8, "eq_hpf": 350 },
+        "cymbals": { "volume": -5, "eq_hpf": 350, "eq_mid1_freq": 600, "eq_mid1_gain": -3 },
+        "ride": { "volume": 1 }
+      },
+      "mics": { "overheads": { "eq_hpf": 300 }, "room": { "volume": -3 } },
+      "fx": { "reverb_size": 35, "reverb_decay": 0.9, "reverb_predelay": 10, "reverb_lowcut": 250, "master_eq_on": true, "master_eq_mid1_freq": 550, "master_eq_mid1_gain": -1, "master_eq_mid2_freq": 3200, "master_eq_mid2_gain": 2,
+              "master_comp_on": true, "master_comp_threshold": -18, "master_comp_ratio": 4, "master_comp_attack": 5, "master_comp_release": 90, "master_crush_on": true, "master_crush_drive": 18, "master_crush_blend": 35,
+              "master_tape_on": true, "master_tape_drive": 4, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Loading Dock", "group": "Rock", "tags": "Big, Natural, Roomy", "kit": "aasimonster",
+      "description": "Hard rock in a concrete bay: open drums with their full ring, a deep snare and the room mics turned up.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1.5, "eq_low_freq": 70, "eq_low_gain": 3, "eq_mid1_freq": 380, "eq_mid1_gain": -4, "eq_mid2_freq": 3000, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -16, "comp_ratio": 3, "comp_attack": 20, "comp_release": 110, "comp_makeup": 1 },
+        "snare": { "volume": 1, "tune": -0.5, "eq_hpf": 70, "eq_low_freq": 190, "eq_low_gain": 2, "eq_mid1_freq": 550, "eq_mid1_gain": -2, "eq_mid2_freq": 4500, "eq_mid2_gain": 2, "comp_on": true, "comp_threshold": -16, "comp_ratio": 3, "comp_attack": 15,
+                   "comp_release": 130, "comp_makeup": 1, "room_send": -8 },
+        "toms": { "eq_mid1_freq": 420, "eq_mid1_gain": -3, "eq_mid2_freq": 3500, "eq_mid2_gain": 2, "room_send": -10 },
+        "hihat": { "volume": -2, "eq_hpf": 200 },
+        "cymbals": { "eq_hpf": 180 },
+        "ride": { "volume": 6 }
+      },
+      "mics": { "room": { "volume": 5 } },
+      "fx": { "room_ir": "Wood Room", "room_return": 1, "room_lowcut": 150, "room_highcut": 9000, "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 20, "master_comp_release": 140,
+              "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 5, "master_tape_style": "Console", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Siege Engine", "group": "Cinematic", "tags": "Big, Dark, Roomy", "kit": "aasimonster",
+      "description": "War drums from a metal kit: both kicks and all four toms tuned far down, long and heavy, in a large hall.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "tune": -3, "eq_hpf": 25, "eq_low_freq": 50, "eq_low_gain": 4, "eq_mid1_freq": 280, "eq_mid1_gain": -4, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -19, "comp_ratio": 3, "comp_attack": 25,
+                  "comp_release": 130, "comp_makeup": 2, "room_send": -9 },
+        "snare": { "tune": -3, "eq_hpf": 65, "eq_low_freq": 160, "eq_low_gain": 4, "eq_mid1_freq": 600, "eq_mid1_gain": -3, "eq_mid2_freq": 3500, "eq_mid2_gain": 2, "comp_on": true, "comp_threshold": -19, "comp_ratio": 3, "comp_attack": 15,
+                   "comp_release": 140, "comp_makeup": 2, "room_send": -6 },
+        "toms": { "tune": -4, "eq_hpf": 40, "eq_low_freq": 80, "eq_low_gain": 2, "eq_mid1_freq": 360, "eq_mid1_gain": -5, "eq_mid2_freq": 3000, "eq_mid2_gain": 4, "comp_on": true, "comp_threshold": -19, "comp_ratio": 3, "comp_attack": 20,
+                  "comp_release": 130, "comp_makeup": 2, "room_send": -4 },
+        "hihat": { "volume": -4, "eq_hpf": 300 },
+        "cymbals": { "volume": -5, "eq_hpf": 220, "tone_lp": 11000, "room_send": -10 },
+        "ride": { "volume": 1 }
+      },
+      "fx": { "room_ir": "Hall", "room_return": 4, "room_predelay": 20, "room_lowcut": 90, "room_highcut": 6000, "room_duck": 35, "room_decay": 90, "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 3,
+              "master_comp_attack": 20, "master_comp_release": 160, "master_comp_style": "Punch", "master_tape_on": true, "master_tape_drive": 6, "master_tape_tone": -15, "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Assembly Line", "group": "Electronic", "tags": "Driven, Tight, Aggressive", "kit": "aasimonster",
+      "description": "Industrial rock: short, distorted drums with a gated room behind the snare and all their ring cut off.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "volume": 1, "decay": 40, "eq_hpf": 35, "eq_low_freq": 65, "eq_low_gain": 4, "eq_mid1_freq": 350, "eq_mid1_gain": -3, "eq_mid2_freq": 2800, "eq_mid2_gain": 5, "comp_on": true, "comp_threshold": -17, "comp_ratio": 5, "comp_attack": 8,
+                  "comp_release": 60, "comp_makeup": 2, "sat_on": true, "sat_drive": 14, "sat_mix": 100 },
+        "snare": { "decay": 40, "tune": -1, "eq_hpf": 100, "eq_low_freq": 200, "eq_low_gain": 2, "eq_mid1_freq": 1200, "eq_mid1_gain": 3, "eq_mid2_freq": 4000, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -18, "comp_ratio": 5, "comp_attack": 6,
+                   "comp_release": 80, "comp_makeup": 2, "sat_on": true, "sat_drive": 14, "sat_mix": 100, "room_send": -5 },
+        "toms": { "volume": -1.5, "decay": 40, "tune": -2, "eq_hpf": 60, "eq_mid1_freq": 400, "eq_mid1_gain": -3, "eq_mid2_freq": 3000, "eq_mid2_gain": 4, "sat_on": true, "sat_drive": 12, "sat_mix": 100, "room_send": -8 },
+        "hihat": { "volume": -2.5, "decay": 60, "eq_hpf": 400, "tone_lp": 10000 },
+        "cymbals": { "volume": -4, "decay": 60, "eq_hpf": 300, "tone_lp": 10000 },
+        "ride": { "volume": 2 }
+      },
+      "mics": { "room": { "volume": -8 } },
+      "fx": { "room_ir": "Gated", "room_return": 0, "room_lowcut": 180, "room_highcut": 8000, "master_comp_on": true, "master_comp_threshold": -15, "master_comp_ratio": 4, "master_comp_attack": 8, "master_comp_release": 70, "master_comp_style": "Smack",
+              "master_crush_on": true, "master_crush_drive": 14, "master_crush_blend": 30, "master_tape_on": true, "master_tape_drive": 9, "master_tape_style": "Digital", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Hand-Me-Down", "group": "Indie", "tags": "Warm, Natural, Roomy", "kit": "shittykit",
+      "description": "The kit much as it is in the attic: a round small kick, a loose snare and plenty of wood and room.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "eq_low_freq": 75, "eq_low_gain": 2, "eq_mid1_freq": 400, "eq_mid1_gain": -3, "eq_mid2_freq": 2500, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -15, "comp_ratio": 3, "comp_attack": 20, "comp_release": 120, "comp_makeup": 1 },
+        "snare": { "volume": 1.5, "eq_hpf": 80, "eq_mid1_freq": 600, "eq_mid1_gain": -1, "comp_on": true, "comp_threshold": -14, "comp_ratio": 2.5, "comp_attack": 15, "comp_release": 130, "comp_makeup": 1 },
+        "toms": { "volume": -3.5, "eq_mid1_freq": 400, "eq_mid1_gain": -2, "eq_mid2_freq": 3000, "eq_mid2_gain": 2 },
+        "hihat": { "volume": 10, "eq_hpf": 250 },
+        "cymbals": { "volume": 0, "eq_hpf": 200 },
+        "ride": { "volume": 7 }
+      },
+      "mics": { "room": { "volume": 3 } },
+      "fx": { "master_comp_on": true, "master_comp_threshold": -17, "master_comp_ratio": 2, "master_comp_attack": 20, "master_comp_release": 150, "master_comp_style": "Gentle", "master_tape_on": true, "master_tape_drive": 6, "master_tape_tone": -8,
+              "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Folding Chairs", "group": "Americana", "tags": "Dry, Warm, Soft", "kit": "shittykit",
+      "description": "Folk-rock played low: a soft, damped kick, a papery snare with short ring and gentle cymbals, with little room.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "decay": 60, "tune": -1, "eq_low_freq": 70, "eq_low_gain": 2, "eq_mid1_freq": 380, "eq_mid1_gain": -4, "eq_mid2_freq": 2000, "eq_mid2_gain": 2, "volume": -1, "tone_lp": 7000 },
+        "snare": { "volume": 2, "decay": 60, "eq_hpf": 85, "eq_low_freq": 190, "eq_low_gain": 2, "eq_mid1_freq": 700, "eq_mid1_gain": -2, "eq_high_freq": 9000, "eq_high_gain": -2, "comp_on": true, "comp_threshold": -15, "comp_ratio": 2, "comp_attack": 15,
+                   "comp_release": 120, "comp_makeup": 1, "room_send": -14 },
+        "toms": { "volume": -4.5, "decay": 55, "tune": -1, "eq_mid1_freq": 380, "eq_mid1_gain": -3, "eq_mid2_freq": 2500, "eq_mid2_gain": 2 },
+        "hihat": { "volume": 12, "eq_hpf": 250, "tone_lp": 12000 },
+        "cymbals": { "volume": 0, "eq_hpf": 220, "tone_lp": 12000 },
+        "ride": { "volume": 9 }
+      },
+      "mics": { "overheads": { "volume": 4 }, "room": { "volume": -6 } },
+      "fx": { "room_ir": "Wood Room", "room_return": -3, "room_lowcut": 200, "room_highcut": 7000, "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 2, "master_comp_attack": 25, "master_comp_release": 160,
+              "master_comp_style": "Gentle", "master_tape_on": true, "master_tape_drive": 7, "master_tape_tone": -20, "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Fifth Owner", "group": "Rock", "tags": "Raw, Bright, Driven", "kit": "shittykit",
+      "description": "Garage rock with everything up: trashy open cymbals, a barking snare and the overheads squashed until they pump.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "all": { "sat_on": true, "sat_drive": 5, "sat_mix": 50 },
+        "kick": { "eq_low_freq": 85, "eq_low_gain": 3, "eq_mid1_freq": 420, "eq_mid1_gain": -4, "eq_mid2_freq": 3500, "eq_mid2_gain": 8, "eq_high_freq": 8000, "eq_high_gain": 3, "trans_on": true, "trans_attack": 20, "comp_on": true, "comp_threshold": -17, "comp_ratio": 4, "comp_attack": 12, "comp_release": 90, "comp_makeup": 2 },
+        "snare": { "volume": 1, "tune": 1, "eq_hpf": 110, "eq_mid1_freq": 900, "eq_mid1_gain": 2, "eq_mid2_freq": 4500, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -17, "comp_ratio": 5, "comp_attack": 6, "comp_release": 100, "comp_makeup": 2, "room_send": -10 },
+        "toms": { "volume": -3.5, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid2_freq": 4000, "eq_mid2_gain": 6, "room_send": -12 },
+        "hihat": { "volume": 8, "eq_hpf": 300 },
+        "cymbals": { "volume": -1, "eq_hpf": 250 },
+        "ride": { "volume": 6 }
+      },
+      "mics": { "overheads": { "volume": 2, "comp_on": true, "comp_threshold": -24, "comp_ratio": 4, "comp_attack": 20, "comp_release": 120, "comp_makeup": 2 } },
+      "fx": { "room_ir": "Tiled Room", "room_return": -2, "room_lowcut": 200, "room_highcut": 9000, "master_eq_on": true, "master_eq_high_freq": 7000, "master_eq_high_gain": 2, "master_crush_on": true, "master_crush_drive": 12, "master_crush_blend": 25, "master_tape_on": true, "master_tape_drive": 7, "master_tape_tone": 10,
+              "master_tape_style": "Console", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Loose Change", "group": "Lo-Fi", "tags": "Dark, Driven, Dry", "kit": "shittykit",
+      "description": "A slowed-down beat off a worn cassette: everything tuned down and short, dull highs, a thuddy kick and a crushed snare.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "all": { "tune": -2, "tone_hp": 45, "tone_lp": 6000 },
+        "kick": { "volume": 2, "decay": 38, "eq_low_freq": 70, "eq_low_gain": 3, "eq_mid1_freq": 350, "eq_mid1_gain": -3, "eq_mid2_freq": 2200, "eq_mid2_gain": 3, "comp_on": true, "comp_threshold": -18, "comp_ratio": 4, "comp_attack": 20, "comp_release": 120, "comp_makeup": 2 },
+        "snare": { "volume": -4, "decay": 40, "eq_hpf": 90, "eq_mid1_freq": 1200, "eq_mid1_gain": 2, "comp_on": true, "comp_threshold": -19, "comp_ratio": 4, "comp_attack": 10, "comp_release": 100, "comp_makeup": 2 },
+        "toms": { "volume": -11, "decay": 35, "eq_mid1_freq": 380, "eq_mid1_gain": -3 },
+        "hihat": { "volume": 5, "decay": 70, "eq_hpf": 300 },
+        "cymbals": { "volume": -6, "decay": 60, "eq_hpf": 250 },
+        "ride": { "volume": 3 }
+      },
+      "mics": { "room": { "volume": -10 } },
+      "fx": { "master_crush_on": true, "master_crush_drive": 16, "master_crush_blend": 28, "master_tape_on": true, "master_tape_drive": 12, "master_tape_tone": -40, "master_tape_style": "4-Track", "master_limit_on": true, "master_limit_ceiling": -0.5 }
+    },
+    {
+      "name": "Tea Towels", "group": "Vintage", "tags": "Dry, Tight, Warm", "kit": "shittykit",
+      "description": "Seventies-style damping on a cheap kit: a dead, thumping kick, a short fat snare and toms with no ring at all.",
+      "makeup": "master_tape_output",
+      "pieces": {
+        "kick": { "decay": 45, "eq_hpf": 35, "eq_low_freq": 80, "eq_low_gain": 3, "eq_mid1_freq": 380, "eq_mid1_gain": -5, "eq_mid2_freq": 2800, "eq_mid2_gain": 5, "comp_on": true, "comp_threshold": -17, "comp_ratio": 4, "comp_attack": 12, "comp_release": 80,
+                  "comp_makeup": 2, "trans_on": true, "trans_attack": 10, "trans_sustain": -30 },
+        "snare": { "volume": 3, "decay": 40, "tune": -1.5, "eq_hpf": 85, "eq_low_freq": 180, "eq_low_gain": 3, "eq_mid1_freq": 550, "eq_mid1_gain": -3, "eq_mid2_freq": 3500, "eq_mid2_gain": 2, "comp_on": true, "comp_threshold": -17, "comp_ratio": 4, "comp_attack": 10,
+                   "comp_release": 90, "comp_makeup": 2, "trans_on": true, "trans_attack": 5, "trans_sustain": -35 },
+        "toms": { "volume": -3, "decay": 28, "tune": -1, "eq_mid1_freq": 400, "eq_mid1_gain": -4, "eq_mid2_freq": 3200, "eq_mid2_gain": 4 },
+        "hihat": { "volume": 12, "eq_hpf": 300 },
+        "cymbals": { "volume": 1, "decay": 70, "eq_hpf": 260 },
+        "ride": { "volume": 8 }
+      },
+      "mics": { "room": { "volume": -12 }, "overheads": { "volume": 5 } },
+      "fx": { "master_comp_on": true, "master_comp_threshold": -16, "master_comp_ratio": 3, "master_comp_attack": 15, "master_comp_release": 120, "master_comp_style": "Gentle", "master_tape_on": true, "master_tape_drive": 8, "master_tape_tone": -10,
+              "master_tape_style": "Tape", "master_limit_on": true, "master_limit_ceiling": -0.5 }
     }
   ]
 }

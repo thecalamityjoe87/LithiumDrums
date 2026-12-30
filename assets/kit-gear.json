@@ -149,6 +149,18 @@
       "crash3": "Sabian AAX",
       "china_left": "Meinl"
     },
+    "aasimonster": {
+      "crash1": "16\"",
+      "crash2": "16\"",
+      "china2": "Stagg 10\"",
+      "china3": "Stagg 8\""
+    },
+    "shittykit": {
+      "kick": "Stagg JIA 18\"",
+      "snare": "Stagg JIA 14x5",
+      "tom": "Stagg JIA 12\"",
+      "floor": "Stagg JIA 14\""
+    },
     "virtuosity": {
       "kick": "Gretsch",
       "tom": "Gretsch",

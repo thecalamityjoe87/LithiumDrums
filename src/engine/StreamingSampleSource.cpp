@@ -43,11 +43,20 @@ StreamingSampleSource::StreamingSampleSource (std::shared_ptr<const SampleLayout
     readBuffer.resize ((size_t) chunkFrames * 3);
     candidates.reserve ((size_t) numSlots);
 
-    for (const auto& dataFile : map->dataFiles)
+    // Only the files something plays from. A source kit's modeled strokes are in
+    // a folder of their own, for one, and when the swapped piece has none, nothing
+    // of that folder is cached, so it has no file.
+    files.resize (map->dataFiles.size());
+
+    for (const auto& region : map->regions)
     {
-        auto stream = std::make_unique<juce::FileInputStream> (dataFile);
-        valid = valid && stream->openedOk();
-        files.push_back (std::move (stream));
+        auto& file = files[(size_t) region.pack];
+
+        if (file == nullptr)
+        {
+            file = std::make_unique<juce::FileInputStream> (map->dataFiles[(size_t) region.pack]);
+            valid = valid && file->openedOk();
+        }
     }
 
     streamer->add (*this);

@@ -1203,6 +1203,207 @@ public:
             temp.deleteRecursively();
         }
 
+        beginTest ("The older instrument format's velocity groups are the zones, and joined instruments their round-robins");
+        {
+            // A gap (0.4-0.6) is shared by its neighbors; two samples of one group share a zone.
+            const auto zones = importer::zonesFromGroups ({ { 0.6, 1.0 }, { 0.0, 0.2 }, { 0.2, 0.4 }, { 0.0, 0.2 } });
+            expectEquals ((int) zones.size(), 3);
+
+            if (zones.size() == 3)
+            {
+                expectEquals (zones[0].velocityLow, 1);
+                expectEquals (zones[0].velocityHigh, 25);
+                expectEquals (zones[1].velocityLow, 26);
+                expectEquals (zones[1].velocityHigh, 63);
+                expectEquals (zones[2].velocityHigh, 127);
+                expect (zones[0].samples == std::vector<int> { 1, 3 });
+                expect (zones[2].samples == std::vector<int> { 0 });
+            }
+
+            expect (importer::zonesFromGroups ({ { 0.0, 0.5 }, { 0.3, 1.0 } }).empty(), "overlapping groups can't be zones");
+
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                  .getChildFile ("lithium-groups-test-" + juce::String (juce::Random::getSystemRandom().nextInt64()));
+            const auto source = temp.getChildFile ("TinyKit");
+            makeTinyDrumGizmoKit (source);
+
+            // The snare and the closed hat, in the older format: no powers, one group per sample.
+            for (const auto* instrument : { "Snare", "HihatClosed" })
+            {
+                const auto file = source.getChildFile (instrument).getChildFile (juce::String (instrument) + ".xml");
+                auto xml = file.loadFileAsString();
+                juce::String groups;
+
+                for (const auto* power : { "0.1", "0.15", "0.8", "0.9" })
+                    xml = xml.replace (" power=\"" + juce::String (power) + "\"", "");
+
+                for (int s = 0; s < 4; ++s)
+                    groups << "<velocity lower=\"" << 0.25 * s << "\" upper=\"" << 0.25 * (s + 1) << "\"><sampleref probability=\"1\" name=\""
+                           << instrument << s << "\"/></velocity>";
+
+                file.replaceWithText (xml.replace ("</samples>", "</samples><velocities>" + groups + "</velocities>"));
+            }
+
+            const auto mapping = temp.getChildFile ("mapping.json");
+            mapping.replaceWithText (R"({ "pieces": [ { "id": "snare", "name": "Snare", "role": "snare", "articulations": [
+                { "instrument": "Snare", "with": ["HihatClosed"], "id": "center", "name": "Center" } ] } ],
+                "late": { "channels": ["OHL", "OHR"], "frames": { "Snare": 50 } } })");
+
+            importer::Options options;
+            options.source = source;
+            options.kitsFolder = temp.getChildFile ("Kits");
+            options.mappingFile = mapping;
+
+            std::vector<importer::ImportedKit> results;
+            const auto r = importer::importKits (options, results);
+            expect (r.wasOk() && ! results.empty(), r.getErrorMessage());
+
+            if (r.wasOk() && ! results.empty())
+            {
+                KitManifest m;
+                expect (KitManifest::parse (results[0].folder, m).wasOk());
+                expectEquals ((int) m.pieces.size(), 2, "the joined instrument isn't a piece of its own");
+                const auto& snare = m.pieces[(size_t) m.findPiece ("snare")].articulations[0];
+                expectEquals ((int) snare.zones.size(), 4);
+
+                for (const auto& z : snare.zones)
+                    expectEquals ((int) z.roundRobins.size(), 2);
+
+                // Late channels skip ahead; the close mic, in the same file, doesn't.
+                for (const auto& src : snare.zones[0].roundRobins[0].sources)
+                {
+                    const auto isLate = m.mics[(size_t) src.mic].id.startsWith ("oh");
+                    expectEquals ((int) src.start, isLate ? 50 : 0, m.mics[(size_t) src.mic].id);
+                }
+
+                int notes = 0;
+
+                for (const auto& e : m.midiMap)
+                    notes += e.note == 38 || e.note == 42 ? 1 : 0;
+
+                expectEquals (notes, 2, "both instruments' notes still play");
+            }
+
+            temp.deleteRecursively();
+        }
+
+        beginTest ("Repairs the recordings a mapping lists, and nothing else");
+        {
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                  .getChildFile ("lithium-repair-test-" + juce::String (juce::Random::getSystemRandom().nextInt64()));
+            const auto source = temp.getChildFile ("TinyKit");
+            makeTinyDrumGizmoKit (source);
+
+            // Hits of a low note and noise. The first two have a buzz at 3 kHz from 100 ms on.
+            constexpr double rate = 44100.0, buzzHz = 3000.0;
+            constexpr int length = 22050;
+            auto recording = [&] (int s) { return source.getChildFile ("Snare/samples/" + juce::String (s + 1) + "-Snare.wav"); };
+
+            for (int s = 0; s < 4; ++s)
+            {
+                juce::Random random (s + 1);
+                juce::AudioBuffer<float> audio (4, length);
+
+                for (int i = 0; i < length; ++i)
+                {
+                    const auto t = i / rate, fade = std::exp (-t / 0.15);
+                    const auto buzz = s < 2 && t > 0.1 ? 0.05 * std::sin (juce::MathConstants<double>::twoPi * buzzHz * t) : 0.0;
+
+                    for (int c = 0; c < 4; ++c)
+                        audio.setSample (c, i, (float) ((0.2 * std::sin (juce::MathConstants<double>::twoPi * 100.0 * t) + 0.04 * (random.nextDouble() - 0.5)) * fade
+                                                        + buzz / (c + 1)));
+                }
+
+                writeWav (recording (s), audio, 16);
+            }
+
+            const auto mapping = temp.getChildFile ("mapping.json");
+            mapping.replaceWithText (R"({ "repairs": { "tones": ["1-Snare"], "ringFrom": { "2-Snare": "4-Snare" },
+                                                       "fadeOut": { "3-Snare": [0.2, 0.3] } } })");
+
+            importer::Options options;
+            options.source = source;
+            options.kitsFolder = temp.getChildFile ("Kits");
+            options.mappingFile = mapping;
+            std::vector<importer::ImportedKit> results;
+            const auto r = importer::importKits (options, results);
+            expect (r.wasOk() && ! results.empty(), r.getErrorMessage());
+
+            if (r.wasOk() && ! results.empty())
+            {
+                juce::AudioFormatManager formats;
+                formats.registerBasicFormats();
+
+                auto load = [&] (const juce::File& f)
+                {
+                    juce::AudioBuffer<float> audio;
+
+                    if (const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (f)); reader != nullptr)
+                    {
+                        audio.setSize ((int) reader->numChannels, (int) reader->lengthInSamples);
+                        reader->read (&audio, 0, audio.getNumSamples(), 0, true, true);
+                    }
+
+                    return audio;
+                };
+
+                // The first sample that differs, on any channel.
+                auto sameUpTo = [] (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b)
+                {
+                    for (int i = 0; i < std::min (a.getNumSamples(), b.getNumSamples()); ++i)
+                        for (int c = 0; c < a.getNumChannels(); ++c)
+                            if (! juce::exactlyEqual (a.getSample (c, i), b.getSample (c, i)))
+                                return i;
+
+                    return std::min (a.getNumSamples(), b.getNumSamples());
+                };
+
+                // How strong one frequency is, from 200 to 400 ms.
+                auto levelAt = [&] (const juce::AudioBuffer<float>& a, int channel, double hz)
+                {
+                    std::complex<double> sum;
+
+                    for (int i = 8820; i < 17640; ++i)
+                        sum += (double) a.getSample (channel, i) * std::polar (1.0, -juce::MathConstants<double>::twoPi * hz * i / rate);
+
+                    return std::abs (sum) / 4410.0;
+                };
+
+                const auto folder = results[0].folder.getChildFile ("audio");
+                std::array<juce::AudioBuffer<float>, 4> before, after;
+
+                for (int s = 0; s < 4; ++s)
+                {
+                    before[(size_t) s] = load (recording (s));
+                    after[(size_t) s] = load (folder.getChildFile ("Snare/samples/" + juce::String (s + 1) + "-Snare.wav"));
+                    expectEquals (after[(size_t) s].getNumChannels(), 4);
+                }
+
+                expectEquals (after[0].getNumSamples(), length);
+                expectGreaterOrEqual (sameUpTo (before[0], after[0]), (int) (0.055 * rate), "the attack stays as it was");
+                expectGreaterOrEqual (sameUpTo (before[1], after[1]), (int) (0.060 * rate), "the attack stays as it was");
+
+                for (int c = 0; c < 4; ++c)
+                {
+                    expectLessThan (levelAt (after[0], c, buzzHz), 0.2 * levelAt (before[0], c, buzzHz), "the tone is turned down");
+                    expectLessThan (levelAt (after[1], c, buzzHz), 0.1 * levelAt (before[1], c, buzzHz), "the buzz is gone");
+
+                    for (const auto s : { 0u, 1u })
+                        expectWithinAbsoluteError (levelAt (after[s], c, 100.0) / levelAt (before[s], c, 100.0), 1.0, 0.02, "the lows stay");
+                }
+
+                expectEquals (after[2].getNumSamples(), (int) (0.3 * rate), "a faded recording ends there");
+                expectGreaterOrEqual (sameUpTo (before[2], after[2]), (int) (0.2 * rate));
+                expectLessThan (after[2].getMagnitude (after[2].getNumSamples() - 20, 20), 0.001f);
+
+                expectEquals (after[3].getNumSamples(), length);
+                expectEquals (sameUpTo (before[3], after[3]), length, "a recording that isn't listed is left alone");
+                expect (results[0].folder.getChildFile ("LICENSE.txt").loadFileAsString().contains ("1-Snare, 2-Snare, 3-Snare"));
+            }
+
+            temp.deleteRecursively();
+        }
+
         beginTest ("Models a rimshot and a sidestick from a kit's center hits, on every mic");
         {
             const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)

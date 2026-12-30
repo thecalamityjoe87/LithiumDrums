@@ -187,7 +187,7 @@ private:
     bool diskStalled = false;    // a wait for the disk timed out: stop waiting for this kit
 
     // Disk thread only (after the constructor opens them).
-    std::vector<std::unique_ptr<juce::FileInputStream>> files;   // by StreamRegion::pack
+    std::vector<std::unique_ptr<juce::FileInputStream>> files;   // by StreamRegion::pack; null if nothing plays from it
     bool valid = true;
     std::vector<std::byte> readBuffer;
     std::vector<Candidate> candidates;

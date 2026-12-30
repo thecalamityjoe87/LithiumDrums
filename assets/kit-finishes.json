@@ -14,7 +14,9 @@
     "crocellkit-full": "warehouse",
     "muldjordkit": "warehouse",
     "salamander": "attic",
-    "tchimera": "attic"
+    "tchimera": "attic",
+    "aasimonster": "warehouse",
+    "shittykit": "attic"
   },
   "roomLight": {
     "studio": { "contrast": 1.2, "red": 0.80, "green": 0.79, "blue": 0.77 },
@@ -46,9 +48,9 @@
       "reso": [0.82, 0.8, 0.75]
     },
     "naked-drums": {
-      "comment": "Natural maple, the kick and toms matte and the snare satin (Virtuosity's old colours, swapped once a photo of the Virtuosity kit turned up).",
-      "shell": { "style": "stain", "color": [0.4, 0.2, 0.07], "color2": [0.7, 0.45, 0.2], "rough": 0.62, "coat": 0.0 },
-      "snare": { "style": "stain", "color": [0.4, 0.2, 0.07], "color2": [0.7, 0.45, 0.2], "rough": 0.5, "coat": 0.3 },
+      "comment": "Glossy cherry: the library's readme names the finish of its Yamaha Recording Custom as Cherry (the shade is a guess). A black snare, as the Pearl Joey Jordison Signature is.",
+      "shell": { "style": "stain", "color": [0.15, 0.012, 0.006], "color2": [0.36, 0.05, 0.022], "rough": 0.22, "coat": 0.9 },
+      "snare": { "style": "lacquer", "color": [0.01, 0.01, 0.012], "rough": 0.2, "coat": 0.8 },
       "reso": [0.012, 0.012, 0.014]
     },
     "crocellkit-full": {
@@ -115,6 +117,19 @@
       "shell": { "style": "sparkle", "color": [0.46, 0.4, 0.28], "color2": [0.88, 0.84, 0.72] },
       "snare": { "style": "metal", "color": [0.62, 0.63, 0.65], "rough": 0.1 },
       "reso": [0.82, 0.8, 0.75]
+    },
+    "aasimonster": {
+      "comment": "Dark brown stained shells with chrome hardware (the kicks' hoops too) and black front heads, from the session photo; a steel snare (proposed: the photo hides the real one).",
+      "shell": { "style": "stain", "color": [0.016, 0.006, 0.003], "color2": [0.075, 0.026, 0.011], "rough": 0.25, "coat": 0.8 },
+      "kickHoop": { "style": "metal", "color": [0.62, 0.63, 0.65], "rough": 0.12 },
+      "snare": { "style": "metal", "color": [0.62, 0.63, 0.65], "rough": 0.12 },
+      "reso": [0.012, 0.012, 0.014]
+    },
+    "shittykit": {
+      "comment": "Natural maple in a glossy finish, the snare too, from the session photos. The real kick had no front head, so it's black here.",
+      "shell": { "style": "stain", "color": [0.52, 0.29, 0.12], "color2": [0.8, 0.55, 0.29], "rough": 0.28, "coat": 0.8 },
+      "snare": { "style": "stain", "color": [0.52, 0.29, 0.12], "color2": [0.8, 0.55, 0.29], "rough": 0.28, "coat": 0.8 },
+      "reso": [0.012, 0.012, 0.014]
     }
   }
 }

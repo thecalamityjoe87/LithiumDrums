@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(LithiumDrums VERSION 1.1.0 LANGUAGES C CXX)
+project(LithiumDrums VERSION 1.1.1 LANGUAGES C CXX)
 
 if(APPLE)
     # JUCE's macOS sources are Objective-C++.
@@ -100,6 +100,7 @@ target_sources(LithiumDrums PRIVATE
     src/importer/Importer.cpp
     src/importer/KitWriter.cpp
     src/importer/DrumGizmoImporter.cpp
+    src/importer/AudioRepair.cpp
     src/importer/ModeledStrokes.cpp
     src/importer/SfzParser.cpp
     src/importer/SfzImporter.cpp
@@ -255,6 +256,8 @@ juce_add_binary_data(LithiumImportMaps
         assets/import-maps/OpenSourceDrumKit.json
         assets/import-maps/Tchimera.json
         assets/import-maps/FreePatsSynthPercussion.json
+        assets/import-maps/Aasimonster.json
+        assets/import-maps/ShittyKit.json
         assets/samples/long-kick.wav
         assets/samples/crisp-snare.wav)
 
@@ -308,6 +311,7 @@ target_sources(LithiumImport PRIVATE
     src/importer/Importer.cpp
     src/importer/KitWriter.cpp
     src/importer/DrumGizmoImporter.cpp
+    src/importer/AudioRepair.cpp
     src/importer/ModeledStrokes.cpp
     src/importer/SfzParser.cpp
     src/importer/SfzImporter.cpp

@@ -36,9 +36,11 @@ Snares Off variant (the same drums) or the synthesized FreePats kit.
 | DRSKit | 9 | 0 | 9 | 0 |
 | MuldjordKit | 13 | 0 | 6 | 7 |
 | CrocellKit | 16 | 0 | 0 | 16 |
+| Aasimonster | 15 | 2 | 0 | 13 |
+| ShittyKit | 8 | 4 | 0 | 4 |
 | Virtuosity Drums | 8 | 0 | 0 | 8 |
 | Open Source Drum Kit | 8 | 0 | 0 | 8 |
-| **Total** | **167** | **96** | **16** | **55** |
+| **Total** | **190** | **102** | **16** | **72** |
 
 "Make and size known" doesn't always include the model: the four Basalt kits
 mostly give a make and a diameter.
@@ -233,6 +235,29 @@ and [2004](https://mapexblackpanther.com/images/catalogues/2004_Mapex_ProM_and_M
 
 None of those catalogs lists satin black, so the finish may be from another year
 or a respray. The sizes are unknown.
+
+## Aasimonster
+
+Source: the [kit's page](https://drumgizmo.org/wiki/doku.php?id=kits:the_aasimonster).
+It names no make for the drums, and the badges in its photos are too small to read.
+
+| Piece | Gear |
+|---|---|
+| Crash 1, Crash 2 | 16", make unknown |
+| China 18" | 18", make unknown |
+| China 10", China 8" | Stagg |
+| Kicks, Snare, Toms, Floor Tom, Hi-Hat, Ride, Zilbel | Unknown |
+
+## ShittyKit
+
+Source: the readme in the download, with four session photos. It spells the series "Gia".
+
+| Piece | Gear |
+|---|---|
+| Kick | Stagg JIA 18" |
+| Snare | Stagg JIA 14x5 |
+| Tom, Floor Tom | Stagg JIA 12" and 14" |
+| Cymbals | Unknown. The readme calls them Pont-à-Mousson, a maker of manhole covers |
 
 ## Virtuosity Drums
 
