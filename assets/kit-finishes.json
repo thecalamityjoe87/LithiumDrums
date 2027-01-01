@@ -126,9 +126,9 @@
       "reso": [0.012, 0.012, 0.014]
     },
     "shittykit": {
-      "comment": "Natural maple in a glossy finish, the snare too, from the session photos. The real kick had no front head, so it's black here.",
-      "shell": { "style": "stain", "color": [0.52, 0.29, 0.12], "color2": [0.8, 0.55, 0.29], "rough": 0.28, "coat": 0.8 },
-      "snare": { "style": "stain", "color": [0.52, 0.29, 0.12], "color2": [0.8, 0.55, 0.29], "rough": 0.28, "coat": 0.8 },
+      "comment": "Natural maple with a soft sheen, between satin and high gloss, the snare too, from the session photos: plain and even, with no grain to see (so not a stain). The real kick had no front head, so it's black here.",
+      "shell": { "style": "lacquer", "color": [0.604, 0.368, 0.171], "rough": 0.32, "coat": 0.55, "coatRough": 0.21 },
+      "snare": { "style": "lacquer", "color": [0.604, 0.368, 0.171], "rough": 0.32, "coat": 0.55, "coatRough": 0.21 },
       "reso": [0.012, 0.012, 0.014]
     }
   }

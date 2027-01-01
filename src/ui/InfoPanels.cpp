@@ -81,7 +81,15 @@ PromptPanel::PromptPanel() : OverlayPanel ({}, 460, 236)
     okButton.onClick = [this] { finish (true); };
     addAndMakeVisible (okButton);
 
-    getCloseButton().setButtonText ("Cancel");
+    getCloseButton().onClick = [this]
+    {
+        // Copied first, as in finish().
+        const auto callback = request.onCancelClicked;
+        finish (false);
+
+        if (callback != nullptr)
+            callback();
+    };
     onClose = [this] { finish (false); };
 }
 
@@ -92,6 +100,7 @@ void PromptPanel::show (Request r)
     okButton.setButtonText (request.okText);
     okButton.setColour (juce::TextButton::buttonColourId, request.destructive ? theme::colours::warning : theme::colours::accent);
     okButton.setColour (juce::TextButton::textColourOffId, theme::colours::background);
+    getCloseButton().setButtonText (request.cancelText);
     getCloseButton().setVisible (request.cancellable);
     field.setVisible (request.withTextField);
     field.setText (request.text, false);
@@ -697,7 +706,7 @@ namespace
     };
 }
 
-SettingsPanel::SettingsPanel (LithiumDrumsProcessor& p) : OverlayPanel ("Settings", 640, 610), processor (p)
+SettingsPanel::SettingsPanel (LithiumDrumsProcessor& p) : OverlayPanel ("Settings", 640, 684), processor (p)
 {
     styleLabel (folderLabel);
     styleLabel (cacheLabel);
@@ -764,8 +773,15 @@ SettingsPanel::SettingsPanel (LithiumDrumsProcessor& p) : OverlayPanel ("Setting
         folder.revealToUser();
     };
 
+    updatesButton.setClickingTogglesState (true);
+    updatesButton.onClick = [this]
+    {
+        updatesButton.setButtonText (updatesButton.getToggleState() ? "On" : "Off");
+        updateChecker->setEnabled (updatesButton.getToggleState());
+    };
+
     for (auto* c : std::initializer_list<juce::Component*> { &changeButton, &openButton, &defaultButton, &modeBox,
-                                                             &preloadBox, &clearCacheButton, &openCacheButton })
+                                                             &preloadBox, &clearCacheButton, &openCacheButton, &updatesButton })
         addAndMakeVisible (c);
 }
 
@@ -777,6 +793,8 @@ void SettingsPanel::refresh()
     modeBox.setSelectedId ((int) streaming.mode + 1, juce::dontSendNotification);
     preloadBox.setSelectedId (streaming.preloadFrames, juce::dontSendNotification);
     preloadBox.setEnabled (streaming.mode != StreamingMode::never);
+    updatesButton.setToggleState (updateChecker->isEnabled(), juce::dontSendNotification);
+    updatesButton.setButtonText (updateChecker->isEnabled() ? "On" : "Off");
     cacheLabel.setText (" " + streaming.cacheFolder.getFullPathName(), juce::dontSendNotification);
 
     statusFor = nullptr;
@@ -879,6 +897,11 @@ void SettingsPanel::paint (juce::Graphics& g)
 
     heading ("STREAM CACHE", cacheHeading);
     paragraph (cacheSummary, cacheText, colours::textMuted);
+
+    heading ("UPDATES", updatesHeading);
+    g.setColour (colours::text);
+    g.setFont (body (14.0f));
+    g.drawText ("Check for updates", updatesLabel, juce::Justification::centredLeft);
 }
 
 void SettingsPanel::layoutContent (juce::Rectangle<int> area)
@@ -918,7 +941,208 @@ void SettingsPanel::layoutContent (juce::Rectangle<int> area)
     cacheHeading = take (18, 6);
     cacheLabel.setBounds (take (30, 10));
     buttonRow (take (28, 10), { { &clearCacheButton, 110 }, { &openCacheButton, 110 } });
-    cacheText = area.removeFromTop (40);
+    cacheText = take (40, 22);
+
+    updatesHeading = take (18, 6);
+    row = take (28);
+    updatesLabel = row.removeFromLeft (150);
+    updatesButton.setBounds (row.removeFromLeft (56));
+}
+
+//==============================================================================
+void DisplayPanel::SizeSlider::mouseDown (const juce::MouseEvent& e)
+{
+    dragValue = getValue();
+    lastX = e.position.x;
+    ControlSlider::mouseDown (e);
+}
+
+void DisplayPanel::SizeSlider::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! isEnabled())
+        return;
+
+    const auto pixels = (double) (e.position.x - lastX);
+    const auto trackLength = std::max (1.0, (double) (getPositionOfValue (getMaximum()) - getPositionOfValue (getMinimum())));
+    lastX = e.position.x;
+    dragValue += pixels / trackLength * (getMaximum() - getMinimum());
+
+    moveTo (stepSize * juce::roundToInt (dragValue / stepSize));
+}
+
+void DisplayPanel::SizeSlider::moveTo (double percent)
+{
+    setValue (std::min (percent, (double) largest), juce::sendNotificationSync);
+}
+
+void DisplayPanel::SizeSlider::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+{
+    const auto amount = wheel.isReversed ? -wheel.deltaY : wheel.deltaY;
+
+    if (! isEnabled() || juce::approximatelyEqual (amount, 0.0f))
+        return;
+
+    // A notch is a step. A touchpad sends many small movements instead.
+    wheelTravel = wheel.isSmooth ? wheelTravel + amount : std::copysign (1.0f, amount);
+
+    if (std::abs (wheelTravel) >= 0.25f)
+        step (std::exchange (wheelTravel, 0.0f) > 0.0f);
+}
+
+bool DisplayPanel::SizeSlider::keyPressed (const juce::KeyPress& key)
+{
+    const auto up = key == juce::KeyPress::rightKey || key == juce::KeyPress::upKey;
+
+    if (! up && key != juce::KeyPress::leftKey && key != juce::KeyPress::downKey)
+        return ControlSlider::keyPressed (key);
+
+    step (up);
+    return true;
+}
+
+void DisplayPanel::SizeSlider::step (bool up)
+{
+    // To the next tick, also from a size between two (the window's corner can be dragged to any).
+    const auto steps = getValue() / stepSize;
+    moveTo (stepSize * (up ? std::floor (steps) + 1.0 : std::ceil (steps) - 1.0));
+}
+
+DisplayPanel::DisplayPanel()
+    : OverlayPanel ("Display", 560, offersGpu ? 256 : 212),
+      sizeHelp ("Size", { "Makes the whole window bigger or smaller. It changes when you let go of the slider, and new windows open at the same size.",
+                          "Sizes too big for your screen are dimmed. Double-click the slider for 100%." }),
+      gpuHelp ("GPU rendering", { "Your graphics card draws the window instead of the processor. That takes less CPU and looks smoother, and the sound isn't affected.",
+                                  "If the window flickers or stays blank in your DAW, turn this off." }),
+      applySize ([this]
+      {
+          applySize.stopTimer();
+
+          if (onWindowSizeChosen)
+              onWindowSizeChosen (std::min (juce::roundToInt (sizeSlider.getValue()), sizeSlider.largest));
+      })
+{
+    sizeSlider.setSliderStyle (juce::Slider::LinearHorizontal);
+    sizeSlider.setRange (Settings::minWindowSize, Settings::maxWindowSize);
+    sizeSlider.setDoubleClickReturnValue (true, Settings::defaultWindowSize);
+    sizeSlider.getProperties().set ("unityValue", Settings::defaultWindowSize);   // drawn as a fader, with its cap
+
+    // The slider is in the window it resizes: resizing during a drag would
+    // move it under the mouse. So the window follows when the drag ends, or
+    // shortly after the last turn of the wheel.
+    sizeSlider.onValueChange = [this]
+    {
+        repaint (sizeValue);
+
+        if (! sizeSlider.isMouseButtonDown())
+            applySize.startTimer (300);
+    };
+    sizeSlider.onDragEnd = [this] { applySize.startTimer (sizeSlider.isMouseButtonDown() ? 50 : 300); };
+
+    gpuButton.setClickingTogglesState (true);
+    gpuButton.onClick = [this]
+    {
+        gpuButton.setButtonText (gpuButton.getToggleState() ? "On" : "Off");
+
+        if (onGpuRenderingChosen)
+            onGpuRenderingChosen (gpuButton.getToggleState());
+    };
+
+    addAndMakeVisible (sizeSlider);
+    addAndMakeVisible (sizeHelp);
+
+    if (offersGpu)
+    {
+        addAndMakeVisible (gpuButton);
+        addAndMakeVisible (gpuHelp);
+    }
+}
+
+void DisplayPanel::refresh()
+{
+    if (getGpuRendering)
+    {
+        gpuButton.setToggleState (getGpuRendering(), juce::dontSendNotification);
+        gpuButton.setButtonText (gpuButton.getToggleState() ? "On" : "Off");
+    }
+
+    // Left alone while it's being moved.
+    if (! getWindowSize || ! getLargestWindowSize || sizeSlider.isMouseButtonDown() || applySize.isTimerRunning())
+        return;
+
+    const auto size = getWindowSize();
+    sizeSlider.largest = std::max (size, getLargestWindowSize() / SizeSlider::stepSize * SizeSlider::stepSize);
+    sizeSlider.setEnabled (sizeSlider.largest > Settings::minWindowSize);
+    sizeSlider.setValue (size, juce::dontSendNotification);
+    repaint (sizeValue);
+    repaint (sizeScale);
+}
+
+void DisplayPanel::visibilityChanged()
+{
+    // The window can be dragged to another size, or another screen, while this is open.
+    if (isVisible())
+        startTimerHz (4);
+    else
+        stopTimer();
+}
+
+void DisplayPanel::timerCallback()
+{
+    refresh();
+}
+
+void DisplayPanel::paint (juce::Graphics& g)
+{
+    OverlayPanel::paint (g);
+
+    g.setColour (theme::colours::text);
+    g.setFont (theme::body (14.0f));
+    g.drawText ("Size", sizeLabel, juce::Justification::centredLeft);
+    g.drawText (juce::String (juce::roundToInt (sizeSlider.getValue())) + "%", sizeValue, juce::Justification::centredRight);
+
+    // The slider's scale: a tick for every step, a taller one with its number
+    // every 25%, and dimmed where the window wouldn't fit the screen.
+    g.setFont (theme::body (11.5f));
+
+    for (auto percent = Settings::minWindowSize; percent <= Settings::maxWindowSize; percent += SizeSlider::stepSize)
+    {
+        const auto numbered = percent % 25 == 0;
+        const auto x = (float) sizeSlider.getX() + sizeSlider.getPositionOfValue (percent);
+        g.setColour (theme::colours::textMuted.withMultipliedAlpha (percent > sizeSlider.largest ? 0.35f : 1.0f));
+        g.fillRect (juce::Rectangle<float> (x - 0.5f, (float) sizeScale.getY(), 1.0f, numbered ? 7.0f : 4.0f));
+
+        if (numbered)
+            g.drawText (juce::String (percent), juce::Rectangle<float> (40.0f, 14.0f).withCentre ({ x, (float) sizeScale.getY() + 16.0f }),
+                        juce::Justification::centred, false);
+    }
+
+    g.setFont (theme::body (14.0f));
+    g.setColour (theme::colours::text);
+
+    if (offersGpu)
+        g.drawText ("GPU rendering", gpuLabel, juce::Justification::centredLeft);
+}
+
+void DisplayPanel::layoutContent (juce::Rectangle<int> area)
+{
+    // The name, the control, then its "?".
+    constexpr int labelWidth = 116;
+    auto placeHelp = [] (HelpButton& help, juce::Rectangle<int> r) { help.setBounds (r.withSizeKeepingCentre (HelpButton::size, HelpButton::size)); };
+
+    auto row = area.removeFromTop (28);
+    sizeLabel = row.removeFromLeft (labelWidth);
+    placeHelp (sizeHelp, row.removeFromRight (HelpButton::size));
+    row.removeFromRight (8);
+    sizeValue = row.removeFromRight (48);
+    sizeSlider.setBounds (row);
+    sizeScale = area.removeFromTop (24).withX (row.getX() - 20).withWidth (row.getWidth() + 40);
+
+    area.removeFromTop (16);
+    row = area.removeFromTop (28);
+    gpuLabel = row.removeFromLeft (labelWidth);
+    gpuButton.setBounds (row.removeFromLeft (56));
+    row.removeFromLeft (8);
+    placeHelp (gpuHelp, row.removeFromLeft (HelpButton::size));
 }
 
 } // namespace lithium

@@ -13,6 +13,11 @@ set(LITHIUM_COMPANY_NAME "Calamity Audio")
 set(LITHIUM_AUTHOR "Isaac Joseph")
 set(LITHIUM_WEBSITE "https://github.com/thecalamityjoe87")
 
+# The GitHub repository whose releases the update check looks at. Copies
+# already installed keep asking this one, so leave it in place if it moves
+# (GitHub redirects a renamed repository).
+set(LITHIUM_REPOSITORY "thecalamityjoe87/LithiumDrums")
+
 # Four characters, at least one upper-case letter. Apple reserves all-lower-
 # case codes; register this one with Apple before shipping the AU widely.
 set(LITHIUM_MANUFACTURER_CODE "Clmy")

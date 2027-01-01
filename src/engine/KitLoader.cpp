@@ -410,6 +410,65 @@ bool KitLoader::decode (const LoadPlan& plan, MicMask mask, std::array<std::uniq
 }
 
 //==============================================================================
+namespace
+{
+    /** Which piece a manifest's piece is, and whose recordings it plays. */
+    KitPieceInfo identify (const PieceManifest& pm, const KitManifest& manifest)
+    {
+        KitPieceInfo result;
+        result.id = pm.id;
+        result.name = pm.name;
+        result.role = pm.role;
+        result.slot = pm.slot;
+        result.recordedIn = pm.swap.has_value() ? pm.swap->kitId : manifest.isPreset ? manifest.baseId : manifest.id;
+        result.recordedAs = pm.swap.has_value() ? pm.swap->pieceId : pm.id;
+
+        if (pm.swap.has_value())
+        {
+            result.swappedFrom = pm.swap->kitName;
+            result.swappedPiece = pm.swap->pieceName;
+        }
+
+        return result;
+    }
+
+    std::array<int, numStageSlots> stageSlotsFor (const std::vector<KitPieceInfo>& pieces)
+    {
+        std::vector<PieceRole> roles;
+        std::vector<bool> splash;
+
+        for (const auto& p : pieces)
+        {
+            roles.push_back (p.role);
+            splash.push_back (isSplash (p));
+        }
+
+        return assignStageSlots (roles, splash);
+    }
+}
+
+std::shared_ptr<const KitInfo> KitLoader::describeKit (const juce::File& folder, const PieceSwaps& pieceSwaps)
+{
+    KitManifest manifest;
+
+    if (KitManifest::parse (folder, manifest).failed())
+        return nullptr;
+
+    swaps::apply (manifest, pieceSwaps);
+
+    auto info = std::make_shared<KitInfo>();
+    info->credits = manifest.credits;
+    info->id = manifest.id;
+    info->folder = folder;
+    info->isPreset = manifest.isPreset;
+
+    for (const auto& pm : manifest.pieces)
+        info->pieces.push_back (identify (pm, manifest));
+
+    info->slotPiece = stageSlotsFor (info->pieces);
+    return info;
+}
+
 std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap& midiMap, KitInfo& info,
                                          juce::String& error, const Options& options,
                                          std::shared_ptr<const LoadPlan>* planOut)
@@ -502,26 +561,17 @@ std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap
         pd.sampleRate = pm.swap.has_value() ? pm.swap->sampleRate : manifest.sampleRate;
         pd.micGain.fill (1.0f);
 
-        KitPieceInfo pieceInfo;
-        pieceInfo.id = pm.id;
-        pieceInfo.name = pm.name;
-        pieceInfo.role = pm.role;
+        auto pieceInfo = identify (pm, manifest);
         pieceInfo.defaultChokeNote = pm.chokeNote;
         pieceInfo.startVolumeDb = start.volumeDb;
         pieceInfo.startTune = start.tuneSemitones;
         pieceInfo.startDecay = start.decay;
         pieceInfo.firstArticulation = pd.firstArticulation;
-        pieceInfo.slot = pm.slot;
         pieceInfo.legacyIndex = pm.legacyIndex;
-
-        pieceInfo.recordedIn = pm.swap.has_value() ? pm.swap->kitId : manifest.isPreset ? manifest.baseId : manifest.id;
-        pieceInfo.recordedAs = pm.swap.has_value() ? pm.swap->pieceId : pm.id;
 
         if (pm.swap.has_value())
         {
             pd.micGain = pm.swap->micGain;
-            pieceInfo.swappedFrom = pm.swap->kitName;
-            pieceInfo.swappedPiece = pm.swap->pieceName;
 
             if (! pm.swap->dropped.isEmpty())
                 pieceInfo.swapNotes.add ("Not used: " + pm.swap->dropped.joinIntoString (", ") + " (" + kit->name
@@ -1010,17 +1060,7 @@ std::unique_ptr<Kit> KitLoader::loadKit (const juce::File& folder, const MidiMap
         info.pieces[p].hasDirectSignal = found;
     }
 
-    std::vector<PieceRole> roles;
-    std::vector<bool> splash;
-
-    for (size_t p = 0; p < kit->pieces.size(); ++p)
-    {
-        roles.push_back (kit->pieces[p].role);
-        splash.push_back (isSplash (info.pieces[p]));
-    }
-
-    info.slotPiece = assignStageSlots (roles, splash);
-
+    info.slotPiece = stageSlotsFor (info.pieces);
 
     info.bitsPerSample = layout->bytesPerSample * 8;
     info.sampleRate = manifest.sampleRate;

@@ -34,7 +34,7 @@ namespace
     constexpr int numIcons = 1;
 
     // The menu's items, by the names the snapshot tool also opens them by.
-    const juce::StringArray menuItems { "MIDI mapping", "Settings", "About and credits" };
+    const juce::StringArray menuItems { "MIDI mapping", "Display", "Settings", "About and credits" };
     constexpr double midiLightMs = 120.0;   // how long the MIDI light stays on after a note
 
     juce::String formatBytes (std::size_t bytes)
@@ -125,9 +125,18 @@ class HeaderBar::MenuButton final : public juce::Button,
 public:
     explicit MenuButton (const EngineFeedback& f) : juce::Button ("Menu"), feedback (f)
     {
-        setTooltip ("MIDI mapping, settings, about and credits. Lights up when MIDI notes come in.");
+        setNewVersion ({});
         seen = feedback.lastNote.load();
         startTimerHz (25);
+    }
+
+    /** Marks the button with a dot while there's a new version (empty: none). */
+    void setNewVersion (const juce::String& version)
+    {
+        hasUpdate = version.isNotEmpty();
+        setTooltip ((hasUpdate ? "Lithium Drums " + version + " is out.\n" : juce::String())
+                    + "MIDI mapping, settings, about and credits. Lights up when MIDI notes come in.");
+        repaint();
     }
 
     void paintButton (juce::Graphics& g, bool isMouseOver, bool isDown) override
@@ -147,6 +156,17 @@ public:
 
         for (const auto dy : { -4.5f, 0.0f, 4.5f })
             g.fillRoundedRectangle (juce::Rectangle<float> (12.0f, 1.8f).withCentre ({ c.x, c.y + dy }), 0.9f);
+
+        // The dot for an update, on the ring at the upper right, with a gap
+        // around it so it stands apart from the ring when that lights up.
+        if (hasUpdate)
+        {
+            const auto dot = juce::Rectangle<float> (8.0f, 8.0f).withCentre ({ getWidth() - 5.0f, 5.0f });
+            g.setColour (colours::panel);
+            g.fillEllipse (dot.expanded (2.0f));
+            g.setColour (colours::accent);
+            g.fillEllipse (dot);
+        }
     }
 
 private:
@@ -171,7 +191,7 @@ private:
     const EngineFeedback& feedback;
     std::uint32_t seen = 0;
     double litUntil = 0.0;
-    bool wasLit = false;
+    bool wasLit = false, hasUpdate = false;
 };
 
 //==============================================================================
@@ -310,6 +330,9 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
     processor.addChangeListener (this);
     processor.getUndoHistory().addChangeListener (this);
     installer->addChangeListener (this);
+    updateChecker->addChangeListener (this);
+    updateChecker->checkIfDue();
+    updateMenuButton();
     refreshKitBox();
     updateUndoButtons();
     startTimerHz (4);
@@ -317,6 +340,7 @@ HeaderBar::HeaderBar (LithiumDrumsProcessor& p)
 
 HeaderBar::~HeaderBar()
 {
+    updateChecker->removeChangeListener (this);
     installer->removeChangeListener (this);
     processor.getUndoHistory().removeChangeListener (this);
     processor.removeChangeListener (this);
@@ -568,6 +592,9 @@ void HeaderBar::showMainMenu()
     // In a call-out pointing at the button, like the preset box's.
     std::vector<MenuPopover::Item> items;
 
+    if (const auto version = updateChecker->getAvailableVersion(); version.isNotEmpty())
+        items.push_back ({ "Update to " + version, [safe = juce::Component::SafePointer<HeaderBar> (this)] { if (safe != nullptr) safe->showUpdate(); }, true, true });
+
     for (const auto& name : menuItems)
         items.push_back ({ name, [safe = juce::Component::SafePointer<HeaderBar> (this), name] { if (safe != nullptr) safe->openMenuItem (name); } });
 
@@ -578,9 +605,37 @@ void HeaderBar::showMainMenu()
     MenuPopover::show (*this, target, std::move (items), 180);
 }
 
+void HeaderBar::showUpdate()
+{
+    const auto version = updateChecker->getAvailableVersion();
+
+    if (version.isEmpty() || ! onPrompt)
+        return;
+
+    PromptPanel::Request request;
+    request.title = "Update to " + version;
+    request.message = "You have Lithium Drums " LITHIUM_VERSION_STRING ". The download page opens in your web browser.";
+    request.okText = "Download";
+    request.onOk = [] (const juce::String&) { UpdateChecker::openDownloadPage(); };
+    request.cancelText = "Skip";
+    request.onCancelClicked = [version] { juce::SharedResourcePointer<UpdateChecker>()->skip (version); };
+    onPrompt (request);
+}
+
+void HeaderBar::updateMenuButton()
+{
+    menuButton->setNewVersion (updateChecker->getAvailableVersion());
+}
+
 bool HeaderBar::openMenuItem (const juce::String& name)
 {
-    const std::function<void()>* actions[] { &onShowMidi, &onShowSettings, &onShowAbout };
+    if (name == "Update" && updateChecker->getAvailableVersion().isNotEmpty())
+    {
+        showUpdate();
+        return true;
+    }
+
+    const std::function<void()>* actions[] { &onShowMidi, &onShowDisplay, &onShowSettings, &onShowAbout };
     const auto index = menuItems.indexOf (name);
 
     if (index < 0 || ! *actions[index])
@@ -601,6 +656,9 @@ void HeaderBar::updateUndoButtons()
 
 void HeaderBar::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
+    if (source == &updateChecker.get())
+        return updateMenuButton();
+
     updateUndoButtons();
 
     // A step added, undone or redone: nothing else here changes.

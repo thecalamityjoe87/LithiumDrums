@@ -48,6 +48,11 @@ public:
     /** A drum was clicked, and the hit's velocity. */
     std::function<void (const Target&, int velocity)> onStrike;
 
+    /** With the GPU drawing, the scaled picture isn't kept as an image: the
+        GPU scales the layers itself, and would have to be sent the whole
+        image again after every flash. */
+    void setDrawnByGpu (bool gpu)       { setBufferedToImage (! gpu); }
+
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseMove (const juce::MouseEvent&) override;

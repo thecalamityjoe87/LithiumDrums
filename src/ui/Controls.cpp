@@ -651,6 +651,12 @@ void MenuPopover::paint (juce::Graphics& g)
         g.setColour (colours::text.withAlpha (items[(size_t) i].enabled ? 0.88f : 0.35f));
         g.setFont (body (13.5f));
         g.drawText (items[(size_t) i].text, area.reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
+
+        if (items[(size_t) i].marked)
+        {
+            g.setColour (colours::accent);
+            g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre ({ area.getRight() - 13.5f, area.getCentreY() }));
+        }
     }
 }
 

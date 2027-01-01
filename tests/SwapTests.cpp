@@ -358,6 +358,39 @@ public:
             }
         }
 
+        beginTest ("A kit is described before it loads just as it turns out, swapped pieces too");
+        {
+            // The stage draws the description until the kit is here, so a difference would show as a jump.
+            for (const auto& wanted : { PieceSwaps {}, PieceSwaps { { "snare", "swap-source", "snare", true } } })
+            {
+                KitInfo loaded;
+                juce::String problem;
+                KitLoader::Options plain;
+                plain.swaps = wanted;
+                expect (KitLoader::loadKit (host, MidiMap::lithiumStandard(), loaded, problem, plain) != nullptr, problem);
+
+                const auto described = KitLoader::describeKit (host, wanted);
+                expect (described != nullptr);
+
+                if (described == nullptr)
+                    continue;
+
+                expect (described->id == loaded.id && described->folder == loaded.folder);
+                expect (described->slotPiece == loaded.slotPiece);
+                expectEquals (described->pieces.size(), loaded.pieces.size());
+
+                for (size_t i = 0; i < std::min (described->pieces.size(), loaded.pieces.size()); ++i)
+                {
+                    const auto& d = described->pieces[i];
+                    const auto& l = loaded.pieces[i];
+                    expect (d.id == l.id && d.role == l.role && d.slot == l.slot && d.recordedIn == l.recordedIn
+                                && d.swappedFrom == l.swappedFrom, l.id);
+                }
+            }
+
+            expect (KitLoader::describeKit (host.getChildFile ("nothing here"), {}) == nullptr);
+        }
+
         beginTest ("A swap from a kit that isn't installed leaves the piece as it was, and says so");
         {
             KitLoader::Options options;

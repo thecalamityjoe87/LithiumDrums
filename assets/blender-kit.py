@@ -97,6 +97,8 @@ def finish_mat(name, spec):
     if style == 'metal':
         return mat(name, c1, metal=1.0, rough=spec.get('rough', 0.16), coat=0.2)
     m = mat(name, c1, rough=spec.get('rough', 0.35), coat=spec.get('coat', 0.6), spec=spec.get('spec', 0.1))
+    # How sharply the clear coat mirrors: 0.04 is a high gloss, 0.3 a soft sheen.
+    m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = spec.get('coatRough', 0.04)
     if style == 'lacquer':
         return m
     nt = m.node_tree; p = nt.nodes['Principled BSDF']

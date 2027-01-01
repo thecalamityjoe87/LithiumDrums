@@ -34,6 +34,9 @@ public:
     /** Asks something over the whole UI (see PromptPanel). */
     void showPrompt (PromptPanel::Request);
 
+    /** For the editor, which owns the window the panel is about. */
+    DisplayPanel& getDisplayPanel() noexcept        { return displayPanel; }
+
 private:
     void showPanel (OverlayPanel*);
     void openReturn (params::FxReturn);
@@ -47,6 +50,7 @@ private:
     FxPage fxPage;
     AboutPanel aboutPanel;
     SettingsPanel settingsPanel;
+    DisplayPanel displayPanel;
     MidiPanel midiPanel;
     GrooveImportPanel importPanel;
     PieceBrowser pieceBrowser;

@@ -26,6 +26,7 @@ MainView::MainView (LithiumDrumsProcessor& p)
             kitPage.leaveSlots();
     };
     header.onShowAbout = [this] { showPanel (&aboutPanel); };
+    header.onShowDisplay = [this] { showPanel (&displayPanel); };
     header.onShowSettings = [this] { showPanel (&settingsPanel); };
     header.onShowMidi = [this] { showPanel (&midiPanel); };
     header.onPrompt = [this] (PromptPanel::Request r) { showPrompt (std::move (r)); };
@@ -56,6 +57,7 @@ MainView::MainView (LithiumDrumsProcessor& p)
 
     aboutPanel.onClose = [this] { showPanel (nullptr); };
     settingsPanel.onClose = [this] { showPanel (nullptr); };
+    displayPanel.onClose = [this] { showPanel (nullptr); };
     libraryPage.onPrompt = [this] (PromptPanel::Request r) { showPrompt (std::move (r)); };
     libraryPage.onBack = [this] { header.leaveLibrary(); };
     midiPanel.onClose = [this] { showPanel (nullptr); };
@@ -88,6 +90,7 @@ MainView::MainView (LithiumDrumsProcessor& p)
     addChildComponent (fxPage);
     addChildComponent (aboutPanel);      // added last, so they sit on top
     addChildComponent (settingsPanel);
+    addChildComponent (displayPanel);
     addChildComponent (midiPanel);
     addChildComponent (importPanel);
     addChildComponent (pieceBrowser);
@@ -121,11 +124,14 @@ void MainView::showPanel (OverlayPanel* panel)
         aboutPanel.refresh();
     else if (panel == &settingsPanel)
         settingsPanel.refresh();
+    else if (panel == &displayPanel)
+        displayPanel.refresh();
     else if (panel == &midiPanel)
         midiPanel.refresh();
 
     aboutPanel.setVisible (panel == &aboutPanel);
     settingsPanel.setVisible (panel == &settingsPanel);
+    displayPanel.setVisible (panel == &displayPanel);
     midiPanel.setVisible (panel == &midiPanel);
     importPanel.setVisible (panel == &importPanel);
     pieceBrowser.setVisible (panel == &pieceBrowser);
@@ -137,7 +143,7 @@ void MainView::showPanel (OverlayPanel* panel)
 
 bool MainView::goBack()
 {
-    for (const auto* panel : std::initializer_list<const juce::Component*> { &aboutPanel, &settingsPanel, &midiPanel, &importPanel, &pieceBrowser, &prompt })
+    for (const auto* panel : std::initializer_list<const juce::Component*> { &aboutPanel, &settingsPanel, &displayPanel, &midiPanel, &importPanel, &pieceBrowser, &prompt })
         if (panel->isVisible())
             return false;
 
@@ -181,6 +187,7 @@ void MainView::resized()
 
     aboutPanel.setBounds (getLocalBounds());
     settingsPanel.setBounds (getLocalBounds());
+    displayPanel.setBounds (getLocalBounds());
     midiPanel.setBounds (getLocalBounds());
     importPanel.setBounds (getLocalBounds());
     pieceBrowser.setBounds (getLocalBounds());

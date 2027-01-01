@@ -145,6 +145,11 @@ public:
                                          juce::String& error, const Options& = {},
                                          std::shared_ptr<const LoadPlan>* planOut = nullptr);
 
+    /** What a kit will look like, for drawing it before it has loaded: only
+        its name, its pieces (with no articulations) and their stage slots.
+        Reads just the kit.json files. Null if they can't be read. */
+    static std::shared_ptr<const KitInfo> describeKit (const juce::File& folder, const PieceSwaps&);
+
     /** Decodes the audio of the mics in micMask into new stores. */
     static bool decode (const LoadPlan&, MicMask, std::array<std::unique_ptr<MicStore>, maxMics>& stores,
                         juce::String& error, const Options& = {});

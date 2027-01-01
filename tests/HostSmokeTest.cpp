@@ -156,8 +156,9 @@ int main (int argc, char* argv[])
         check (editor != nullptr, "opens its editor");
 
         if (editor != nullptr)
-            check (editor->getWidth() == 1280 && editor->getHeight() == 800,
-                   "editor is 1280x800 (got " + juce::String (editor->getWidth()) + "x" + juce::String (editor->getHeight()) + ")");
+            // It opens at the size saved in the user's settings, 75% to 200% of 1280x800.
+            check (editor->getWidth() * 800 == editor->getHeight() * 1280 && editor->getWidth() >= 960 && editor->getWidth() <= 2560,
+                   "editor has a valid size (got " + juce::String (editor->getWidth()) + "x" + juce::String (editor->getHeight()) + ")");
     }
 
     plugin->releaseResources();

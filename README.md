@@ -114,4 +114,4 @@ Product and company names, such as Ludwig, Zildjian, Roland and Alesis, are trad
 
 ## Privacy
 
-Lithium Drums sends no information about you or your use of it. It connects to the internet only when you ask it to: to download a kit or groove library from its authors' site, or to open a link in your web browser.
+Lithium Drums sends no information about you or your use of it. It connects to the internet when you download a kit or groove library from its authors' site, when you open a link in your web browser, and, at most once a day, to ask GitHub whether a new version is out. You can turn that check off in Settings.

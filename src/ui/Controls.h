@@ -267,6 +267,7 @@ public:
         juce::String text;
         std::function<void()> action;
         bool enabled = true;
+        bool marked = false;        // a dot at the right, for something new
     };
 
     MenuPopover (std::vector<Item>, int width);

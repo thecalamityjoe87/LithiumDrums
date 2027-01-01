@@ -54,9 +54,23 @@ namespace
 //==============================================================================
 KitStage::KitStage (LithiumDrumsProcessor& p) : processor (p)
 {
-    loadRenders();
-
     slotPiece.fill (-1);
+
+    // Known before the pictures are made, so they're made once, for the right kit.
+    if (processor.getKitInfo() == nullptr && processor.isKitLoading())
+    {
+        kitInfo = processor.describeComingKit();
+        coming = kitInfo != nullptr;
+    }
+    else
+    {
+        kitInfo = processor.getKitInfo();
+    }
+
+    if (kitInfo != nullptr)
+        slotPiece = kitInfo->slotPiece;
+
+    loadRenders();
 
     processor.getSelection().addListener (this);
     selectedPieceChanged (processor.getSelection().getSelected());
@@ -218,8 +232,20 @@ void KitStage::resized()
     }
 }
 
+void KitStage::showComingKit()
+{
+    const auto folder = processor.getKitFolder();
+
+    if (coming && kitInfo != nullptr && kitInfo->folder == folder)
+        return;
+
+    setKitInfo (processor.describeComingKit());
+    coming = kitInfo != nullptr;
+}
+
 void KitStage::setKitInfo (std::shared_ptr<const KitInfo> info)
 {
+    coming = false;
     kitInfo = std::move (info);
 
     if (kitInfo != nullptr)
@@ -331,6 +357,9 @@ std::optional<StageSlot> KitStage::getSlotAt (juce::Point<float> position) const
 
 std::optional<int> KitStage::getPieceAt (juce::Point<float> position) const
 {
+    if (coming)
+        return std::nullopt;
+
     // A dimmed slot (no piece) still blocks what's behind it: the click lands
     // on something visibly in front, it just does nothing.
     if (const auto* layer = layerAt (position))
@@ -356,6 +385,9 @@ void KitStage::mouseMove (const juce::MouseEvent& e)
 
 void KitStage::mouseDown (const juce::MouseEvent& e)
 {
+    if (coming)
+        return;
+
     const auto* hit = layerAt (e.position);
     const auto piece = hit != nullptr ? pieceIn (*hit) : -1;
 

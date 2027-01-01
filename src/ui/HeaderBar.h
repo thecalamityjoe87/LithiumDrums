@@ -5,6 +5,7 @@
 #include "KitLibrary.h"
 #include "PluginProcessor.h"
 #include "PresetPanel.h"
+#include "UpdateChecker.h"
 #include "packs/PackInstaller.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -31,7 +32,7 @@ public:
 
     std::function<void (Tab)> onTabChanged;
     std::function<void (Tab)> onTabClickedAgain;    // a click on the tab that's already open
-    std::function<void()> onShowAbout, onShowSettings, onShowMidi;
+    std::function<void()> onShowAbout, onShowSettings, onShowDisplay, onShowMidi;
     std::function<void (PromptPanel::Request)> onPrompt;   // asks something (a preset's name), or reports a problem
     void setTab (Tab);
 
@@ -41,8 +42,9 @@ public:
     /** That page's name: a tab's, or Pieces for the Kit tab in that view. */
     juce::String getPageBeforeLibrary() const;
 
-    /** Opens one of the menu's items: "MIDI mapping", "Settings" or "About
-        and credits". False if there's no such item. */
+    /** Opens one of the menu's items: "MIDI mapping", "Settings", "About
+        and credits", or "Update" when there's a new version. False if there's
+        no such item. */
     bool openMenuItem (const juce::String& name);
 
     /** Re-reads the kits folder (after it changes). */
@@ -80,6 +82,8 @@ private:
     void tabChosen (Tab);
     void updateUndoButtons();
     void showMainMenu();
+    void showUpdate();
+    void updateMenuButton();
     void showPresetMenu();
     void loadPreset (const juce::File&);
     std::vector<juce::File> findPlayablePresets();
@@ -104,6 +108,7 @@ private:
     std::optional<int> presetGroupCenter;
     kitlibrary::Library library;
     juce::SharedResourcePointer<packs::Installer> installer;
+    juce::SharedResourcePointer<UpdateChecker> updateChecker;
 
     int cpuPercent = 0, voices = 0;
     std::size_t sampleBytes = 0;

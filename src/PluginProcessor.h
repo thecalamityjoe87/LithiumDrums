@@ -113,6 +113,8 @@ public:
 
     juce::File getKitFolder() const;
     std::shared_ptr<const KitInfo> getKitInfo() const                { std::scoped_lock lock (stateMutex); return kitInfo; }
+    /** What the kit that's loading looks like (see KitLoader::describeKit). Reads its kit.json. */
+    std::shared_ptr<const KitInfo> describeComingKit() const         { return KitLoader::describeKit (getKitFolder(), getPieceSwaps()); }
     bool isKitLoading() const noexcept                               { return kitLoadPending.load(); }
     float getKitLoadProgress() const noexcept                        { return loader.getProgress(); }
     LoadPhase getKitLoadPhase() const noexcept                       { return loader.getPhase(); }

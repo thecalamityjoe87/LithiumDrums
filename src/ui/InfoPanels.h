@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Controls.h"
 #include "KitLibrary.h"
 #include "PluginProcessor.h"
+#include "UpdateChecker.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -57,6 +59,8 @@ public:
         bool cancellable = true;
         bool destructive = false;            // OK in the warning colour (Delete)
         std::function<void (const juce::String& text)> onOk;
+        juce::String cancelText = "Cancel";
+        std::function<void()> onCancelClicked;   // only its button, not Escape or a click outside
     };
 
     PromptPanel();
@@ -121,7 +125,8 @@ private:
     std::vector<std::unique_ptr<juce::Component>> creditRows;
 };
 
-/** Settings: where the kits are, and how they stream from disk. */
+/** Settings: where the kits are, how they stream from disk, and whether to
+    look for updates. */
 class SettingsPanel final : public OverlayPanel, private juce::Timer
 {
 public:
@@ -145,11 +150,74 @@ private:
     juce::TextButton changeButton { "Change..." }, openButton { "Open folder" }, defaultButton { "Use default" };
     juce::TextButton clearCacheButton { "Clear cache" }, openCacheButton { "Open folder" };
     juce::ComboBox modeBox, preloadBox;
+    juce::TextButton updatesButton { "On" };
+    juce::SharedResourcePointer<UpdateChecker> updateChecker;
     std::unique_ptr<juce::FileChooser> chooser;   // must stay alive while the async dialog is open
 
-    juce::Rectangle<int> kitsHeading, kitsText, streamingHeading, modeLabel, preloadLabel, statusText, cacheHeading, cacheText;
+    juce::Rectangle<int> kitsHeading, kitsText, streamingHeading, modeLabel, preloadLabel, statusText, cacheHeading, cacheText, updatesHeading, updatesLabel;
     juce::String status, cacheSummary;
     std::shared_ptr<const KitInfo> statusFor;     // the kit the status line describes
+};
+
+/** Display: the window's size, and whether the GPU draws it. The window
+    belongs to the editor, which fills in the functions. */
+class DisplayPanel final : public OverlayPanel, private juce::Timer
+{
+public:
+    DisplayPanel();
+
+    /** Sizes are in percent, as in Settings. */
+    std::function<int()> getWindowSize, getLargestWindowSize;
+    std::function<void (int)> onWindowSizeChosen;
+
+    std::function<bool()> getGpuRendering;
+    std::function<void (bool)> onGpuRenderingChosen;
+
+    /** Linux only. On Windows JUCE already draws with the GPU (Direct2D), and
+        on macOS the system composites the window with Metal. */
+   #if JUCE_LINUX
+    static constexpr bool offersGpu = true;
+   #else
+    static constexpr bool offersGpu = false;
+   #endif
+
+    void refresh();
+    void paint (juce::Graphics&) override;
+
+private:
+    /** Moves in steps of 5%, however it's moved. ControlSlider adds up small
+        movements from the slider's own value, which would never get past a
+        step, so this keeps the unrounded value of a drag itself. */
+    class SizeSlider final : public ControlSlider
+    {
+    public:
+        static constexpr int stepSize = 5;
+
+        /** The scale always runs to 200%, but the slider stops here. */
+        int largest = 200;
+
+        void mouseDown (const juce::MouseEvent&) override;
+        void mouseDrag (const juce::MouseEvent&) override;
+        void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+        bool keyPressed (const juce::KeyPress&) override;
+
+    private:
+        void step (bool up);
+        void moveTo (double percent);
+
+        double dragValue = 0.0;     // before rounding
+        float lastX = 0.0f, wheelTravel = 0.0f;
+    };
+
+    void layoutContent (juce::Rectangle<int>) override;
+    void visibilityChanged() override;
+    void timerCallback() override;
+
+    SizeSlider sizeSlider;
+    juce::TextButton gpuButton { "Off" };
+    HelpButton sizeHelp, gpuHelp;
+    juce::TimedCallback applySize;      // resizes the window once the slider rests
+    juce::Rectangle<int> sizeLabel, sizeValue, sizeScale, gpuLabel;
 };
 
 } // namespace lithium

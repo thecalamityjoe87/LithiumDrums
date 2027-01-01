@@ -35,6 +35,10 @@ public:
 
     void setKitInfo (std::shared_ptr<const KitInfo>);
 
+    /** While the first kit loads: draws it as it will be, so the window
+        doesn't open on another kit and room. Its pieces can't be clicked yet. */
+    void showComingKit();
+
     /** The front-most slot with a visible pixel at a point in stage
         coordinates, or nothing if the point only hits transparent pixels. */
     std::optional<StageSlot> getSlotAt (juce::Point<float>) const;
@@ -48,6 +52,11 @@ public:
 
     /** Where a slot's piece is drawn, in this component's coordinates. */
     std::optional<juce::Rectangle<float>> getSlotBounds (StageSlot) const;
+
+    /** With the GPU drawing, the scaled picture isn't kept as an image: the
+        GPU scales the layers itself, and would have to be sent the whole
+        image again after every flash. */
+    void setDrawnByGpu (bool gpu)       { setBufferedToImage (! gpu); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -100,6 +109,7 @@ private:
     int glowPadding = 0;
     std::array<int, numStageSlots> slotPiece {};   // the kit piece in each slot, -1 for none
     std::shared_ptr<const KitInfo> kitInfo;
+    bool coming = false;                         // kitInfo only describes a kit that's still loading
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KitStage)
 };

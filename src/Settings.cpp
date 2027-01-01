@@ -9,6 +9,12 @@ namespace
     const juce::Identifier streamingKey { "streaming" };
     const juce::Identifier preloadKey { "preloadFrames" };
     const juce::Identifier midiMapKey { "defaultMidiMap" };
+    const juce::Identifier windowSizeKey { "windowSize" };
+    const juce::Identifier gpuKey { "gpuRendering" };
+    const juce::Identifier checkForUpdatesKey { "checkForUpdates" };
+    const juce::Identifier lastUpdateCheckKey { "lastUpdateCheck" };
+    const juce::Identifier latestVersionKey { "latestVersion" };
+    const juce::Identifier skippedVersionKey { "skippedVersion" };
 
     constexpr std::array<std::pair<StreamingMode, const char*>, 3> modeNames {{
         { StreamingMode::automatic, "auto" },
@@ -98,6 +104,72 @@ juce::String Settings::getDefaultMidiMap() const
 void Settings::setDefaultMidiMap (const juce::String& json)
 {
     file->setValue (midiMapKey.toString(), json);
+    file->saveIfNeeded();
+}
+
+int Settings::getWindowSize() const
+{
+    return juce::jlimit (minWindowSize, maxWindowSize, file->getIntValue (windowSizeKey.toString(), defaultWindowSize));
+}
+
+void Settings::setWindowSize (int percent)
+{
+    file->setValue (windowSizeKey.toString(), percent);
+    file->saveIfNeeded();
+}
+
+bool Settings::getGpuRendering() const
+{
+    return file->getBoolValue (gpuKey.toString(), false);
+}
+
+void Settings::setGpuRendering (bool on)
+{
+    file->setValue (gpuKey.toString(), on);
+    file->saveIfNeeded();
+}
+
+bool Settings::getCheckForUpdates() const
+{
+    return file->getBoolValue (checkForUpdatesKey.toString(), true);
+}
+
+void Settings::setCheckForUpdates (bool on)
+{
+    file->setValue (checkForUpdatesKey.toString(), on);
+    file->saveIfNeeded();
+}
+
+juce::Time Settings::getLastUpdateCheck() const
+{
+    return juce::Time (file->getValue (lastUpdateCheckKey.toString()).getLargeIntValue());
+}
+
+void Settings::setLastUpdateCheck (juce::Time time)
+{
+    file->setValue (lastUpdateCheckKey.toString(), juce::String (time.toMilliseconds()));
+    file->saveIfNeeded();
+}
+
+juce::String Settings::getLatestVersion() const
+{
+    return file->getValue (latestVersionKey.toString());
+}
+
+void Settings::setLatestVersion (const juce::String& version)
+{
+    file->setValue (latestVersionKey.toString(), version);
+    file->saveIfNeeded();
+}
+
+juce::String Settings::getSkippedVersion() const
+{
+    return file->getValue (skippedVersionKey.toString());
+}
+
+void Settings::setSkippedVersion (const juce::String& version)
+{
+    file->setValue (skippedVersionKey.toString(), version);
     file->saveIfNeeded();
 }
 

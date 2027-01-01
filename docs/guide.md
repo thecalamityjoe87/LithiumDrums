@@ -9,6 +9,8 @@
 - [Audio settings in the standalone app](#audio-settings-in-the-standalone-app)
 - [Installing kits](#installing-kits)
 - [Memory and streaming](#memory-and-streaming)
+- [Window size and GPU rendering](#window-size-and-gpu-rendering)
+- [Updates](#updates)
 - [Where files are kept](#where-files-are-kept)
 
 "The menu" below means the one at the top right of the header.
@@ -134,6 +136,16 @@ If you've already downloaded a library, unpack it and run `LithiumImport <folder
 Kits over 512 MB stream from disk. The first time you load one, the header says "Caching" for a few seconds while its audio is decoded. The cache takes about as much disk space as the whole kit would take in RAM. After that, the kit loads almost immediately.
 
 **Settings** in the menu has the streaming mode, the preload size and a button to clear the cache. Muting a mic for a couple of seconds unloads it from memory. [streaming.md](streaming.md) has the details.
+
+## Window size and GPU rendering
+
+Open **Display** in the menu and drag **Size**, in steps of 5% from 75% to 200%, or as large as your screen allows. New windows open at that size. Dragging the window's corner changes only that window.
+
+On Linux, **GPU rendering** draws the window with OpenGL, which takes less CPU and looks smoother. It's off to start with. If it doesn't work on your computer, it switches itself off again. On Windows the GPU is always used.
+
+## Updates
+
+When a new version is out, the menu button gets a dot and the menu starts with **Update to** and the version. It opens the download page in your web browser; install it the way you did the first time. **Skip** hides it until the next version. Lithium Drums looks for a new version at most once a day, when its window opens. To stop that, turn off **Check for updates** in Settings.
 
 ## Where files are kept
 

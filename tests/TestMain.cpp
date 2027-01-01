@@ -50,6 +50,9 @@
 //   LithiumDrumsTests --fx-cost
 //                                     time the mixer with each FX return and master chain stage on by itself, and
 //                                     with everything on, as a share of real time (48 kHz, 256-sample blocks)
+//   LithiumDrumsTests --gpu-check [seconds] [--scale 1.5] [--click <tab>]
+//                                     what drawing the window costs without and with GPU rendering
+//                                     (it opens on the desktop, and saves the GPU setting)
 //   LithiumDrumsTests --idle-check [seconds] [--replay <aseqdump log>] [--kit <folder>]
 //                                     restore the standalone app's saved state (with its editor open; needs a
 //                                     display), play four kicks (or replay MIDI captured with
@@ -259,7 +262,7 @@ private:
                 }
 
             // Several buttons may be given, comma-separated, and are clicked
-            // in order. The header menu's items ("MIDI mapping", "Settings",
+            // in order. The header menu's items ("MIDI mapping", "Display", "Settings",
             // "About and credits") open as if picked from the menu.
             for (const auto& name : juce::StringArray::fromTokens (clickName, ",", {}))
             {
@@ -1687,6 +1690,132 @@ static int idleCheck (const juce::StringArray& args)
 }
 
 //==============================================================================
+/** What drawing costs, with the GPU off and then on (Display > GPU
+    rendering): opens the window on the desktop, hits every drum five times a
+    second, so the stage keeps flashing, and reports the process's CPU time
+    and how long the message thread was held up. */
+class GpuCheck final : private juce::Timer
+{
+public:
+    GpuCheck (double secondsEach, float windowScale, juce::String tabToShow)
+        : seconds (secondsEach), scale (windowScale), tab (std::move (tabToShow))
+    {
+        processor.prepareToPlay (48000.0, 512);
+        startTimer (4);
+    }
+
+private:
+    static double cpuSeconds()    { return (double) std::clock() / CLOCKS_PER_SEC; }
+
+    void timerCallback() override
+    {
+        const auto now = juce::Time::getMillisecondCounterHiRes();
+
+        if (editor == nullptr)
+        {
+            if (processor.isKitLoading())
+                return;
+
+            editor = std::make_unique<lithium::LithiumDrumsEditor> (processor);
+            editor->setSize (juce::roundToInt (1280 * scale), juce::roundToInt (800 * scale));
+            editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar);
+            editor->setVisible (true);
+
+            if (auto* header = find<lithium::HeaderBar> (*editor); header != nullptr && tab.isNotEmpty())
+                for (auto* child : header->getChildren())
+                    if (auto* button = dynamic_cast<juce::Button*> (child); button != nullptr && button->getName() == tab)
+                        button->triggerClick();
+
+            begin (false, now);
+            return;
+        }
+
+        if (now - lastHit >= 200.0)
+        {
+            lastHit = now;
+            juce::AudioBuffer<float> buffer (processor.getTotalNumOutputChannels(), 512);
+            juce::MidiBuffer midi;
+
+            for (const auto note : { 36, 38, 42, 43, 45, 48, 49, 51, 57 })
+                midi.addEvent (juce::MidiMessage::noteOn (10, note, (juce::uint8) 110), 0);
+
+            processor.processBlock (buffer, midi);
+        }
+
+        // The first two seconds are the window opening and the textures going over.
+        if (now - phaseStart < 2000.0)
+        {
+            cpuStart = cpuSeconds();
+            longestGap = 0.0;
+            ticks = 0;
+            lastTick = now;
+            return;
+        }
+
+        longestGap = std::max (longestGap, now - lastTick);
+        lastTick = now;
+        ++ticks;
+
+        if (now - phaseStart < 2000.0 + seconds * 1000.0)
+            return;
+
+        std::cout << (gpu ? "GPU on:  " : "GPU off: ") << juce::String ((cpuSeconds() - cpuStart) / seconds * 100.0, 1)
+                  << "% of a core, message thread held up at most " << juce::String (longestGap, 1) << " ms, "
+                  << juce::String (ticks / seconds, 0) << " timer ticks/s" << std::endl;
+
+        if (gpu)
+        {
+            stopTimer();
+            editor = nullptr;
+            juce::MessageManager::getInstance()->stopDispatchLoop();
+        }
+        else
+        {
+            begin (true, now);
+        }
+    }
+
+    void begin (bool useGpu, double now)
+    {
+        gpu = useGpu;
+        phaseStart = now;
+        editor->setGpuRendering (gpu);
+    }
+
+    template <typename ComponentType>
+    static ComponentType* find (juce::Component& c)
+    {
+        if (auto* found = dynamic_cast<ComponentType*> (&c))
+            return found;
+
+        for (auto* child : c.getChildren())
+            if (auto* found = find<ComponentType> (*child))
+                return found;
+
+        return nullptr;
+    }
+
+    const double seconds;
+    const float scale;
+    const juce::String tab;
+    lithium::LithiumDrumsProcessor processor;
+    std::unique_ptr<lithium::LithiumDrumsEditor> editor;
+    bool gpu = false;
+    double phaseStart = 0.0, lastHit = 0.0, lastTick = 0.0, longestGap = 0.0, cpuStart = 0.0;
+    int ticks = 0;
+};
+
+static int gpuCheck (const juce::StringArray& args)
+{
+    const auto seconds = args[args.indexOf ("--gpu-check") + 1].getDoubleValue();
+    GpuCheck check (seconds > 0.0 ? seconds : 10.0,
+                    args.contains ("--scale") ? args[args.indexOf ("--scale") + 1].getFloatValue() : 1.0f,
+                    args.contains ("--click") ? args[args.indexOf ("--click") + 1] : juce::String());
+    juce::MessageManager::getInstance()->runDispatchLoop();
+    return 0;
+}
+
+//==============================================================================
 // Resident memory of this process, in KB (Linux only; -1 elsewhere).
 static long residentKb()
 {
@@ -2303,6 +2432,10 @@ int main (int argc, char* argv[])
     // and shuts it down again at the end of main.
     juce::ScopedJuceInitialiser_GUI juceInit;
 
+    // No looking for updates, unless asked to (see UpdateChecker).
+    if (juce::SystemStats::getEnvironmentVariable ("LITHIUM_UPDATE_CHECK", {}).isEmpty())
+        lithium::test::setEnvironment ("LITHIUM_UPDATE_CHECK", "off");
+
     juce::StringArray args;
 
     for (int i = 1; i < argc; ++i)
@@ -2344,6 +2477,9 @@ int main (int argc, char* argv[])
 
     if (args.contains ("--play-audit"))
         return playAudit (args);
+
+    if (args.contains ("--gpu-check"))
+        return gpuCheck (args);
 
     if (args.contains ("--idle-check"))
         return idleCheck (args);

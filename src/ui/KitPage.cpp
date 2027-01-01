@@ -174,7 +174,7 @@ public:
         editButton.onClick = [this] { if (onEdit) onEdit(); };
 
         for (auto* c : std::initializer_list<juce::Component*> { &model, &volume, &mute, &solo, &strike, &editButton })
-            addAndMakeVisible (c);
+            addChildComponent (c);   // shown once there's a piece
 
         processor.getSelection().addListener (this);
     }
@@ -236,7 +236,8 @@ public:
         }
 
         // No piece: say why, and what to do about it.
-        const auto loading = processor.isKitLoading();
+        // (A kit that has just arrived is on its way here.)
+        const auto loading = processor.isKitLoading() || (kit == nullptr && processor.getKitInfo() != nullptr);
         const auto error = processor.getKitError();
         g.drawText (loading ? "Loading kit..." : error.isNotEmpty() ? "The kit couldn't be loaded" : "No kit loaded",
                     area.removeFromTop ((float) stagecard::name), juce::Justification::centredLeft, true);
@@ -404,6 +405,9 @@ public:
         drawTrackedText (g, "GROOVE", label (stagecard::titleFont), 0.1f, top, juce::Justification::centredLeft);
         area.removeFromTop ((float) stagecard::titleGap);
 
+        if (! libraryRead)
+            return;   // not known yet whether there are any
+
         const auto noGrooves = now.groove.isEmpty();
         g.setColour (noGrooves ? colours::textMuted : colours::text);
         g.setFont (body (stagecard::nameFont, Weight::semibold));
@@ -480,6 +484,9 @@ private:
         // the card can't be seen.
         if (grooves->scanIfNeeded() || isShowing())
             update();
+
+        if (! std::exchange (libraryRead, true))
+            repaint();
     }
 
     template <typename Action>
@@ -525,6 +532,7 @@ private:
     // A SafePointer, as the Grooves page is another tab's (MainView owns both).
     juce::Component::SafePointer<GroovesPage> grooves;
     GroovesPage::NowPlaying now;
+    bool libraryRead = false;
     juce::Rectangle<int> readoutArea, progressArea;
 
     ChevronButton previous { "Previous tile", ChevronButton::Direction::left };
@@ -613,6 +621,15 @@ void KitPage::updateKitInfo()
 {
     // Hold our own reference while using it, in case the processor swaps it.
     const auto info = processor.getKitInfo();
+
+    // The first kit is drawn while it loads; if it couldn't be, it goes again.
+    if (info == nullptr)
+    {
+        if (processor.isKitLoading())
+            stage.showComingKit();
+        else
+            stage.setKitInfo (nullptr);
+    }
 
     if (info == shownKit)
         return;

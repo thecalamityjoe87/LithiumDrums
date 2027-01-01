@@ -8,7 +8,8 @@
 
 // Per-user settings, shared by every Lithium Drums instance and by the
 // LithiumImport tool: where the kits live, how they stream from disk, and
-// the MIDI map new instances start with.
+// the MIDI map new instances start with, and how the
+// plugin window is shown.
 
 namespace lithium
 {
@@ -48,6 +49,25 @@ public:
     juce::String getDefaultMidiMap() const;
     void setDefaultMidiMap (const juce::String& json);
 
+    /** The size the plugin window opens at, in percent of its designed size. */
+    int getWindowSize() const;
+    void setWindowSize (int percent);
+
+    /** Whether the UI is drawn with OpenGL (see LithiumDrumsEditor). */
+    bool getGpuRendering() const;
+    void setGpuRendering (bool);
+
+    /** The update check (see UpdateChecker): whether it's on, when it last
+        looked, the latest version it found, and the one the user skipped. */
+    bool getCheckForUpdates() const;
+    void setCheckForUpdates (bool);
+    juce::Time getLastUpdateCheck() const;
+    void setLastUpdateCheck (juce::Time);
+    juce::String getLatestVersion() const;
+    void setLatestVersion (const juce::String&);
+    juce::String getSkippedVersion() const;
+    void setSkippedVersion (const juce::String&);
+
     /** Where saved MIDI maps go: a "MIDI Maps" folder next to the default
         kits folder. LITHIUM_MIDI_MAPS_FOLDER overrides it. */
     static juce::File getMidiMapsFolder();
@@ -71,6 +91,9 @@ public:
     /** The preload sizes offered in the settings, in frames. */
     static constexpr std::array<int, 4> preloadChoices { 8192, 16384, 32768, 65536 };
     static constexpr int defaultPreloadFrames = 16384;
+
+    /** The window's sizes, in percent. */
+    static constexpr int minWindowSize = 75, maxWindowSize = 200, defaultWindowSize = 100;
 
 private:
     // Declared before the file, which keeps a pointer to it: members are

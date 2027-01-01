@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(LithiumDrums VERSION 1.1.1 LANGUAGES C CXX)
+project(LithiumDrums VERSION 1.1.2 LANGUAGES C CXX)
 
 if(APPLE)
     # JUCE's macOS sources are Objective-C++.
@@ -87,6 +87,7 @@ _juce_add_resources_rc(LithiumDrums LithiumDrums_CLAP)
 target_sources(LithiumDrums PRIVATE
     src/PluginProcessor.cpp
     src/StandaloneAudioFix.cpp
+    src/UpdateChecker.cpp
     src/PluginEditor.cpp
     src/Parameters.cpp
     src/Settings.cpp
@@ -284,6 +285,10 @@ target_compile_definitions(LithiumDrums
         LITHIUM_COMPANY_STRING="${LITHIUM_COMPANY_NAME}"
         LITHIUM_WEBSITE_STRING="${LITHIUM_WEBSITE}")
 
+# Only this file needs it.
+set_source_files_properties(src/UpdateChecker.cpp PROPERTIES
+    COMPILE_DEFINITIONS LITHIUM_REPOSITORY_STRING="${LITHIUM_REPOSITORY}")
+
 target_link_libraries(LithiumDrums
     PRIVATE
         LithiumAssets
@@ -294,6 +299,7 @@ target_link_libraries(LithiumDrums
         juce::juce_audio_utils
         juce::juce_audio_formats
         juce::juce_dsp
+        juce::juce_opengl
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 
@@ -456,7 +462,7 @@ endif()
 if(LITHIUM_BUILD_TESTS)
     # The tests link the plugin's shared-code library (the processor, engine
     # and UI, compiled once) rather than recompiling the sources.
-    add_executable(LithiumDrumsTests tests/TestMain.cpp tests/EngineTests.cpp tests/MixerTests.cpp tests/MidiTests.cpp tests/GrooveTests.cpp tests/PackTests.cpp tests/SwapTests.cpp tests/FxTests.cpp tests/EmulationTests.cpp tests/EmulationCompare.cpp)
+    add_executable(LithiumDrumsTests tests/TestMain.cpp tests/EngineTests.cpp tests/MixerTests.cpp tests/MidiTests.cpp tests/GrooveTests.cpp tests/PackTests.cpp tests/SwapTests.cpp tests/FxTests.cpp tests/EmulationTests.cpp tests/EmulationCompare.cpp tests/UpdateTests.cpp)
     target_include_directories(LithiumDrumsTests PRIVATE src)
     target_compile_definitions(LithiumDrumsTests PRIVATE
         LITHIUM_FACTORY_PRESETS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/assets/presets"
