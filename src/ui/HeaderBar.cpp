@@ -593,7 +593,7 @@ void HeaderBar::showMainMenu()
     std::vector<MenuPopover::Item> items;
 
     if (const auto version = updateChecker->getAvailableVersion(); version.isNotEmpty())
-        items.push_back ({ "Update to " + version, [safe = juce::Component::SafePointer<HeaderBar> (this)] { if (safe != nullptr) safe->showUpdate(); }, true, true });
+        items.push_back ({ "Update available", [safe = juce::Component::SafePointer<HeaderBar> (this)] { if (safe != nullptr) safe->showUpdate(); }, true, true });
 
     for (const auto& name : menuItems)
         items.push_back ({ name, [safe = juce::Component::SafePointer<HeaderBar> (this), name] { if (safe != nullptr) safe->openMenuItem (name); } });
@@ -612,14 +612,135 @@ void HeaderBar::showUpdate()
     if (version.isEmpty() || ! onPrompt)
         return;
 
+    using State = UpdateInstaller::State;
+
+    // Downloaded, then "Later"; or being downloaded from another window.
+    if (const auto state = updateInstaller->getState(); state == State::ready || state == State::installed)
+        return showUpdateReady();
+    else if (state == State::downloading)
+        return showUpdateDownload();
+
+    // A copy that can't update itself (from a zip, say) gets the download page.
+    const bool canInstall = UpdateInstaller::isSupported();
+
     PromptPanel::Request request;
-    request.title = "Update to " + version;
-    request.message = "You have Lithium Drums " LITHIUM_VERSION_STRING ". The download page opens in your web browser.";
-    request.okText = "Download";
-    request.onOk = [] (const juce::String&) { UpdateChecker::openDownloadPage(); };
+    request.title = "Software update";
+    request.message = "Lithium Drums " + version + " is available.\nYou're using version " LITHIUM_VERSION_STRING "."
+                        + (canInstall ? "" : " You can get the new one from the download page.");
+    request.okText = canInstall ? "Update" : "Download";
+    request.onOk = [safe = juce::Component::SafePointer<HeaderBar> (this), canInstall] (const juce::String&)
+    {
+        if (! canInstall)
+            UpdateChecker::openDownloadPage();
+        else if (safe != nullptr)
+            safe->showUpdateDownload();
+    };
     request.cancelText = "Skip";
     request.onCancelClicked = [version] { juce::SharedResourcePointer<UpdateChecker>()->skip (version); };
     onPrompt (request);
+}
+
+void HeaderBar::showUpdateDownload()
+{
+    if (updateInstaller->getState() != UpdateInstaller::State::downloading)
+        updateInstaller->start();
+
+    PromptPanel::Request request;
+    request.title = "Downloading update";
+    request.message = "Lithium Drums " + updateChecker->getAvailableVersion();
+    request.progress = [installer = updateInstaller]() mutable -> std::optional<float>
+    {
+        if (installer->getState() != UpdateInstaller::State::downloading)
+            return std::nullopt;
+
+        return installer->getProgress();
+    };
+    request.onProgressEnded = [safe = juce::Component::SafePointer<HeaderBar> (this)]
+    {
+        if (safe == nullptr)
+            return;
+
+        const auto state = safe->updateInstaller->getState();
+
+        if (state == UpdateInstaller::State::failed)
+            safe->showUpdateProblem (safe->updateInstaller->getError());
+        else if (state != UpdateInstaller::State::idle)   // idle: canceled from another window
+            safe->showUpdateReady();
+    };
+    request.onCancelClicked = [installer = updateInstaller]() mutable { installer->cancel(); };
+    onPrompt (request);
+}
+
+void HeaderBar::showUpdateReady()
+{
+    const auto version = updateInstaller->getVersion();
+
+    if (updateInstaller->getState() == UpdateInstaller::State::installed)
+        return report ("Update installed", "Restart your DAW to start using Lithium Drums " + version + ".");
+
+    const bool standalone = processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+
+    PromptPanel::Request request;
+    request.title = "Update ready";
+    request.message = "Lithium Drums " + version + " is ready to install.\n";
+
+   #if JUCE_MAC
+    request.message += standalone ? "Lithium Drums will close, and the installer will open."
+                                  : "The installer will open. Restart your DAW when it has finished.";
+    request.okText = "Install";
+   #else
+    request.message += standalone ? "Lithium Drums will restart to finish the update."
+                                  : "The installer will open. Close your DAW before you click Install.";
+    request.okText = standalone ? "Restart" : "Install";
+   #endif
+
+    request.onOk = [safe = juce::Component::SafePointer<HeaderBar> (this)] (const juce::String&)
+    {
+        if (safe != nullptr)
+            safe->installUpdate();
+    };
+    request.cancelText = "Later";
+    onPrompt (request);
+}
+
+void HeaderBar::installUpdate()
+{
+    const auto version = updateInstaller->getVersion();
+
+    if (! updateInstaller->launch())
+        return showUpdateProblem ("The installer couldn't be started.");
+
+    // In a DAW the installer is open now, and the user takes it from there.
+    if (processor.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+        return;
+
+    updateChecker->setInstalling (version);
+
+    if (auto* app = juce::JUCEApplicationBase::getInstance())
+        app->systemRequestedQuit();
+}
+
+void HeaderBar::showUpdateProblem (const juce::String& message)
+{
+    if (! onPrompt)
+        return;
+
+    PromptPanel::Request request;
+    request.title = "Update failed";
+    request.message = message + " You can also get it from the download page.";
+    request.okText = "Download";
+    request.onOk = [] (const juce::String&) { UpdateChecker::openDownloadPage(); };
+    request.cancelText = "Close";
+    onPrompt (request);
+}
+
+void HeaderBar::reportFailedUpdate()
+{
+    if (processor.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+        return;
+
+    if (const auto version = updateChecker->takeFailedInstall(); version.isNotEmpty())
+        showUpdateProblem ("Lithium Drums " + version + " wasn't installed. You're still using version " LITHIUM_VERSION_STRING ".");
 }
 
 void HeaderBar::updateMenuButton()

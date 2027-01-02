@@ -87,7 +87,9 @@ _juce_add_resources_rc(LithiumDrums LithiumDrums_CLAP)
 target_sources(LithiumDrums PRIVATE
     src/PluginProcessor.cpp
     src/StandaloneAudioFix.cpp
+    src/LooseThread.cpp
     src/UpdateChecker.cpp
+    src/UpdateInstaller.cpp
     src/PluginEditor.cpp
     src/Parameters.cpp
     src/Settings.cpp
@@ -285,8 +287,8 @@ target_compile_definitions(LithiumDrums
         LITHIUM_COMPANY_STRING="${LITHIUM_COMPANY_NAME}"
         LITHIUM_WEBSITE_STRING="${LITHIUM_WEBSITE}")
 
-# Only this file needs it.
-set_source_files_properties(src/UpdateChecker.cpp PROPERTIES
+# Only these files need it.
+set_source_files_properties(src/UpdateChecker.cpp src/UpdateInstaller.cpp PROPERTIES
     COMPILE_DEFINITIONS LITHIUM_REPOSITORY_STRING="${LITHIUM_REPOSITORY}")
 
 target_link_libraries(LithiumDrums

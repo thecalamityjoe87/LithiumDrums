@@ -95,6 +95,15 @@ Name: "{autodesktop}\Lithium Drums"; Filename: "{app}\Lithium Drums.exe"; Tasks:
 
 [Run]
 Filename: "{app}\Lithium Drums.exe"; Description: "Open the Lithium Drums standalone app now"; Components: standalone; Flags: postinstall nowait skipifsilent unchecked
+; Updating from inside the app (src/UpdateInstaller) runs this silently with
+; /RELAUNCH=1, to open the app again, as the user and not as an administrator.
+Filename: "{app}\Lithium Drums.exe"; Components: standalone; Flags: nowait runasoriginaluser; Check: RelaunchAfterUpdate
+
+[Code]
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
 
 [UninstallDelete]
 ; Only what the installer put there. The user's kits, presets and settings

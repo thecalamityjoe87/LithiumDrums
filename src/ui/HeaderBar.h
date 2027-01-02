@@ -6,6 +6,7 @@
 #include "PluginProcessor.h"
 #include "PresetPanel.h"
 #include "UpdateChecker.h"
+#include "UpdateInstaller.h"
 #include "packs/PackInstaller.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -47,6 +48,10 @@ public:
         no such item. */
     bool openMenuItem (const juce::String& name);
 
+    /** Says so if an update the standalone app quit for wasn't installed.
+        Called once the window is up. */
+    void reportFailedUpdate();
+
     /** Re-reads the kits folder (after it changes). */
     void refreshKitBox();
 
@@ -82,7 +87,11 @@ private:
     void tabChosen (Tab);
     void updateUndoButtons();
     void showMainMenu();
-    void showUpdate();
+    void showUpdate();          // the menu's Update: the offer, the download, then installing it
+    void showUpdateDownload();
+    void showUpdateReady();
+    void showUpdateProblem (const juce::String& message);
+    void installUpdate();
     void updateMenuButton();
     void showPresetMenu();
     void loadPreset (const juce::File&);
@@ -109,6 +118,7 @@ private:
     kitlibrary::Library library;
     juce::SharedResourcePointer<packs::Installer> installer;
     juce::SharedResourcePointer<UpdateChecker> updateChecker;
+    juce::SharedResourcePointer<UpdateInstaller> updateInstaller;
 
     int cpuPercent = 0, voices = 0;
     std::size_t sampleBytes = 0;

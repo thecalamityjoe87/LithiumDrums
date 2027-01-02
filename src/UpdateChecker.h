@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LooseThread.h"
 #include "Settings.h"
 
 #include <juce_core/juce_core.h>
@@ -7,8 +8,8 @@
 
 // Tells the user when a newer Lithium Drums is out. GitHub publishes each
 // repository's latest release at a public address; this reads the version from
-// there, and the header's menu offers the download page. Nothing is downloaded
-// or installed from here.
+// there, and the header's menu offers it. UpdateInstaller downloads and
+// installs it.
 
 namespace lithium
 {
@@ -33,9 +34,7 @@ namespace updates
 
     The LITHIUM_UPDATE_CHECK environment variable is for the tests: "off" never
     looks, and a version number is taken as the latest without looking. */
-class UpdateChecker final : public juce::ChangeBroadcaster,
-                            private juce::Thread,
-                            private juce::AsyncUpdater
+class UpdateChecker final : public juce::ChangeBroadcaster
 {
 public:
     UpdateChecker();
@@ -51,6 +50,15 @@ public:
     /** Doesn't offer this version again, only later ones. */
     void skip (const juce::String& version);
 
+    /** Remembers that a version is about to be installed, just before the
+        standalone app quits for it. */
+    void setInstalling (const juce::String& version);
+
+    /** When the standalone app opens: the version that was being installed when
+        it last quit, if it isn't the one running now: it didn't work. Only says
+        so once. Empty otherwise. */
+    juce::String takeFailedInstall();
+
     bool isEnabled() const;
     void setEnabled (bool);
 
@@ -58,15 +66,17 @@ public:
     static void openDownloadPage();
 
 private:
-    void run() override;
-    void handleAsyncUpdate() override;
+    // One check. Its thread shares it, so it can outlive the checker.
+    struct Check;
+
+    static void run (std::shared_ptr<Check>);
+    void finished (const juce::String& version);
 
     juce::SharedResourcePointer<Settings> settings;
     const juce::String testValue;                      // LITHIUM_UPDATE_CHECK
 
-    juce::CriticalSection lock;                        // guards the two below
-    std::unique_ptr<juce::WebInputStream> stream;      // while connecting or reading, so the destructor can cancel it
-    juce::String found;                                // from the thread, for the message thread to save
+    std::shared_ptr<Check> check;                      // while one is running
+    LooseThread thread;
 };
 
 } // namespace lithium

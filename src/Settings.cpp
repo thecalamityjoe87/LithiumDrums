@@ -15,6 +15,7 @@ namespace
     const juce::Identifier lastUpdateCheckKey { "lastUpdateCheck" };
     const juce::Identifier latestVersionKey { "latestVersion" };
     const juce::Identifier skippedVersionKey { "skippedVersion" };
+    const juce::Identifier installingVersionKey { "installingVersion" };
 
     constexpr std::array<std::pair<StreamingMode, const char*>, 3> modeNames {{
         { StreamingMode::automatic, "auto" },
@@ -170,6 +171,17 @@ juce::String Settings::getSkippedVersion() const
 void Settings::setSkippedVersion (const juce::String& version)
 {
     file->setValue (skippedVersionKey.toString(), version);
+    file->saveIfNeeded();
+}
+
+juce::String Settings::getInstallingVersion() const
+{
+    return file->getValue (installingVersionKey.toString());
+}
+
+void Settings::setInstallingVersion (const juce::String& version)
+{
+    file->setValue (installingVersionKey.toString(), version);
     file->saveIfNeeded();
 }
 

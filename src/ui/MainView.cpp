@@ -102,6 +102,7 @@ MainView::MainView (LithiumDrumsProcessor& p)
 
     // With no kit installed there's nothing to play yet: start where they're downloaded.
     header.setTab (header.hasKits() ? Tab::kit : Tab::library);
+    header.reportFailedUpdate();
 }
 
 void MainView::openReturn (params::FxReturn r)

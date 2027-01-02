@@ -46,8 +46,9 @@ private:
 
 /** A small question over the UI: a message, an optional text field, and
     OK and Cancel (or just OK, for a message). Used for naming, renaming and
-    deleting presets, and for saying what went wrong. */
-class PromptPanel final : public OverlayPanel
+    deleting presets, and for saying what went wrong. It can also show the
+    progress of something, with just Cancel. */
+class PromptPanel final : public OverlayPanel, private juce::Timer
 {
 public:
     struct Request
@@ -60,7 +61,13 @@ public:
         bool destructive = false;            // OK in the warning colour (Delete)
         std::function<void (const juce::String& text)> onOk;
         juce::String cancelText = "Cancel";
-        std::function<void()> onCancelClicked;   // only its button, not Escape or a click outside
+        std::function<void()> onCancelClicked;   // only its button, not Escape or a click outside (with progress, those too)
+
+        /** Shows a progress bar instead of OK. Asked a few times a second:
+            from 0 to 1, or nothing once it has ended, which closes the prompt
+            and calls onProgressEnded. */
+        std::function<std::optional<float>()> progress;
+        std::function<void()> onProgressEnded;
     };
 
     PromptPanel();
@@ -79,9 +86,12 @@ public:
 
 private:
     void layoutContent (juce::Rectangle<int>) override;
+    void timerCallback() override;
     void finish (bool ok);
+    void cancelClicked();
 
     Request request;
+    float shownProgress = 0.0f;
     juce::TextEditor field;
     juce::TextButton okButton;
     juce::Rectangle<int> messageArea;

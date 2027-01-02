@@ -68,6 +68,11 @@ public:
     juce::String getSkippedVersion() const;
     void setSkippedVersion (const juce::String&);
 
+    /** The version being installed, from the standalone app quitting for it
+        until it opens again (see UpdateInstaller). */
+    juce::String getInstallingVersion() const;
+    void setInstallingVersion (const juce::String&);
+
     /** Where saved MIDI maps go: a "MIDI Maps" folder next to the default
         kits folder. LITHIUM_MIDI_MAPS_FOLDER overrides it. */
     static juce::File getMidiMapsFolder();

@@ -81,16 +81,40 @@ PromptPanel::PromptPanel() : OverlayPanel ({}, 460, 236)
     okButton.onClick = [this] { finish (true); };
     addAndMakeVisible (okButton);
 
-    getCloseButton().onClick = [this]
+    getCloseButton().onClick = [this] { cancelClicked(); };
+    onClose = [this]
     {
-        // Copied first, as in finish().
-        const auto callback = request.onCancelClicked;
-        finish (false);
-
-        if (callback != nullptr)
-            callback();
+        if (request.progress != nullptr)
+            cancelClicked();
+        else
+            finish (false);
     };
-    onClose = [this] { finish (false); };
+}
+
+void PromptPanel::cancelClicked()
+{
+    // Copied first, as in finish().
+    const auto callback = request.onCancelClicked;
+    finish (false);
+
+    if (callback != nullptr)
+        callback();
+}
+
+void PromptPanel::timerCallback()
+{
+    if (const auto now = request.progress())
+    {
+        shownProgress = juce::jlimit (0.0f, 1.0f, *now);
+        repaint();
+        return;
+    }
+
+    const auto callback = request.onProgressEnded;   // copied first, as in finish()
+    finish (false);
+
+    if (callback != nullptr)
+        callback();
 }
 
 void PromptPanel::show (Request r)
@@ -105,6 +129,14 @@ void PromptPanel::show (Request r)
     field.setVisible (request.withTextField);
     field.setText (request.text, false);
     field.selectAll();
+    okButton.setVisible (request.progress == nullptr);
+    shownProgress = 0.0f;
+
+    if (request.progress != nullptr)
+        startTimerHz (15);
+    else
+        stopTimer();
+
     resized();
     repaint();
 }
@@ -117,6 +149,11 @@ void PromptPanel::focusGained (FocusChangeType)
 
 void PromptPanel::finish (bool ok)
 {
+    if (ok && request.progress != nullptr)
+        return;   // Return: there's nothing to say OK to
+
+    stopTimer();
+
     // Copied first: onOk may show another request, which replaces this one.
     auto callback = ok ? request.onOk : nullptr;
     const auto text = field.getText().trim();
@@ -160,6 +197,15 @@ void PromptPanel::paint (juce::Graphics& g)
     g.setColour (colours::textMuted);
     g.setFont (body (type::body));
     g.drawFittedText (request.message, messageArea, juce::Justification::topLeft, 4, 1.0f);
+
+    if (request.progress != nullptr)
+    {
+        const auto bar = messageArea.withTrimmedTop (36).withHeight (6).toFloat();
+        g.setColour (colours::raised);
+        g.fillRoundedRectangle (bar, 3.0f);
+        g.setColour (colours::accent);
+        g.fillRoundedRectangle (bar.withWidth (juce::jmax (6.0f, bar.getWidth() * shownProgress)), 3.0f);
+    }
 }
 
 //==============================================================================

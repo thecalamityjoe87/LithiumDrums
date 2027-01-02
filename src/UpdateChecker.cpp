@@ -40,31 +40,46 @@ bool updates::isNewer (const juce::String& version, const juce::String& than)
 }
 
 //==============================================================================
+struct UpdateChecker::Check
+{
+    UpdateChecker* owner = nullptr;                    // message thread only; null once canceled
+    juce::CriticalSection lock;                        // guards the two below
+    std::unique_ptr<juce::WebInputStream> stream;      // while connecting or reading, so it can be canceled
+    bool canceled = false;
+};
+
 UpdateChecker::UpdateChecker()
-    : juce::Thread ("Lithium update check"),
-      testValue (juce::SystemStats::getEnvironmentVariable ("LITHIUM_UPDATE_CHECK", {}))
+    : testValue (juce::SystemStats::getEnvironmentVariable ("LITHIUM_UPDATE_CHECK", {}))
 {
 }
 
 UpdateChecker::~UpdateChecker()
 {
-    signalThreadShouldExit();
+    if (check == nullptr)
+        return;
+
+    check->owner = nullptr;
 
     {
-        // Ends a connection in progress, so closing the host doesn't wait for it.
-        const juce::ScopedLock sl (lock);
-
-        if (stream != nullptr)
-            stream->cancel();
+        const juce::ScopedLock sl (check->lock);
+        check->canceled = true;
     }
 
-    stopThread (timeoutMs * 2);
-    cancelPendingUpdate();
+    // Ends a connection in progress. Canceling can itself wait for the network
+    // (on Linux, for the server's name to be looked up), so it has a thread too.
+    LooseThread canceler;
+    canceler.start ([c = check]
+    {
+        const juce::ScopedLock sl (c->lock);
+
+        if (c->stream != nullptr)
+            c->stream->cancel();
+    });
 }
 
 void UpdateChecker::checkIfDue()
 {
-    if (! isEnabled() || isThreadRunning() || (testValue.isNotEmpty() && testValue != "on"))
+    if (! isEnabled() || check != nullptr || (testValue.isNotEmpty() && testValue != "on"))
         return;
 
     const auto now = juce::Time::getCurrentTime();
@@ -76,7 +91,10 @@ void UpdateChecker::checkIfDue()
 
     // Saved before looking, so other instances and hosts don't look as well.
     settings->setLastUpdateCheck (now);
-    startThread (juce::Thread::Priority::background);
+
+    check = std::make_shared<Check>();
+    check->owner = this;
+    thread.start ([c = check] { run (c); });
 }
 
 juce::String UpdateChecker::getAvailableVersion() const
@@ -99,6 +117,21 @@ void UpdateChecker::skip (const juce::String& version)
     sendChangeMessage();
 }
 
+void UpdateChecker::setInstalling (const juce::String& version)
+{
+    settings->setInstallingVersion (version);
+}
+
+juce::String UpdateChecker::takeFailedInstall()
+{
+    const auto version = settings->getInstallingVersion();
+
+    if (version.isNotEmpty())
+        settings->setInstallingVersion ({});
+
+    return updates::isNewer (version, LITHIUM_VERSION_STRING) ? version : juce::String();
+}
+
 bool UpdateChecker::isEnabled() const
 {
     return settings->getCheckForUpdates();
@@ -117,49 +150,52 @@ void UpdateChecker::openDownloadPage()
 }
 
 //==============================================================================
-void UpdateChecker::run()
+void UpdateChecker::run (std::shared_ptr<Check> c)
 {
     {
-        const juce::ScopedLock sl (lock);
+        const juce::ScopedLock sl (c->lock);
 
-        if (threadShouldExit())
+        if (c->canceled)
             return;
 
-        stream = std::make_unique<juce::WebInputStream> (juce::URL ("https://api.github.com/repos/" LITHIUM_REPOSITORY_STRING "/releases/latest"), false);
-        stream->withConnectionTimeout (timeoutMs);
+        c->stream = std::make_unique<juce::WebInputStream> (juce::URL ("https://api.github.com/repos/" LITHIUM_REPOSITORY_STRING "/releases/latest"), false);
+        c->stream->withConnectionTimeout (timeoutMs);
 
         // GitHub turns down requests that don't name a program.
-        stream->withExtraHeaders ("User-Agent: LithiumDrums\r\nAccept: application/vnd.github+json");
+        c->stream->withExtraHeaders ("User-Agent: LithiumDrums\r\nAccept: application/vnd.github+json");
     }
 
-    // Outside the lock, so the destructor can cancel it. Only this thread
-    // replaces the stream, so it stays valid here.
+    // Outside the lock, so it can be canceled. Only this thread replaces the
+    // stream, so it stays valid here.
     juce::String version;
 
-    if (stream->connect (nullptr) && stream->getStatusCode() == 200)
+    if (c->stream->connect (nullptr) && c->stream->getStatusCode() == 200)
     {
         juce::MemoryOutputStream answer;
-        answer.writeFromInputStream (*stream, maxAnswerBytes);
+        answer.writeFromInputStream (*c->stream, maxAnswerBytes);
         version = updates::parseLatestVersion (answer.toUTF8());
     }
 
-    const juce::ScopedLock sl (lock);
-    stream = nullptr;
+    const juce::ScopedLock sl (c->lock);
+    c->stream = nullptr;
 
-    if (version.isNotEmpty() && ! threadShouldExit())
-    {
-        found = version;
-        triggerAsyncUpdate();
-    }
+    // On the message thread, where the checker may have gone in the meantime.
+    if (! c->canceled)
+        juce::MessageManager::callAsync ([c, version]
+        {
+            if (c->owner != nullptr)
+                c->owner->finished (version);
+        });
 }
 
-void UpdateChecker::handleAsyncUpdate()
+void UpdateChecker::finished (const juce::String& version)
 {
-    {
-        const juce::ScopedLock sl (lock);
-        settings->setLatestVersion (found);
-    }
+    check = nullptr;
 
+    if (version.isEmpty())
+        return;
+
+    settings->setLatestVersion (version);
     sendChangeMessage();
 }
 

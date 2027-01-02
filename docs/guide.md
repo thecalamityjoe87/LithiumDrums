@@ -145,7 +145,15 @@ On Linux, **GPU rendering** draws the window with OpenGL, which takes less CPU a
 
 ## Updates
 
-When a new version is out, the menu button gets a dot and the menu starts with **Update to** and the version. It opens the download page in your web browser; install it the way you did the first time. **Skip** hides it until the next version. Lithium Drums looks for a new version at most once a day, when its window opens. To stop that, turn off **Check for updates** in Settings.
+When a new version is out, the menu button gets a dot and the menu starts with **Update available**. Click it, then **Update**, to download it and update the standalone app and the plugins together:
+
+- **Standalone app:** it closes, updates and opens again.
+- **In a DAW, on Linux:** it's installed right away. Restart your DAW to use it.
+- **In a DAW, on Windows or macOS:** the installer opens. On Windows, close your DAW before you click Install in it; on macOS, restart your DAW afterwards.
+
+On macOS, Apple's installer opens for the last step. If you use a zip or a build of your own, you get the download page instead. **Skip** hides the update until the next version.
+
+Lithium Drums looks for a new version at most once a day, when its window opens. To stop that, turn off **Check for updates** in Settings.
 
 ## Where files are kept
 
